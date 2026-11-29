@@ -1,0 +1,208 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from motif.viewer import viewer_html
+from motif.viewer.cli import main
+
+APP = """
+from motif.viewer import agent, step
+
+
+@step
+def answer(question):
+    return question
+
+
+@agent
+def {name}(question):
+    return answer(question)
+
+
+AGENTS = [{name}]
+"""
+
+
+def write_app(directory: Path, module: str, name: str = "rag") -> None:
+    (directory / f"{module}.py").write_text(APP.format(name=name), encoding="utf-8")
+
+
+def test_manifest_prints_the_graph_of_the_named_agent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_app(tmp_path, "cli_app_print")
+    monkeypatch.chdir(tmp_path)
+    assert main(["manifest", "cli_app_print:rag", "--version", "2.0"]) == 0
+    manifest = json.loads(capsys.readouterr().out)
+    assert manifest["version"] == "2.0"
+    assert manifest["edges"] == [
+        {"from": "cli_app_print.rag", "to": "cli_app_print.answer", "certainty": "confirmed"}
+    ]
+    assert manifest["nodes"][0]["location"]["file"] == "cli_app_print.py"
+
+
+def test_manifest_accepts_a_list_of_agents_and_writes_a_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_app(tmp_path, "cli_app_list")
+    monkeypatch.chdir(tmp_path)
+    assert main(["manifest", "cli_app_list:AGENTS", "-o", "manifest.json"]) == 0
+    manifest = json.loads((tmp_path / "manifest.json").read_text("utf-8"))
+    assert [agent["id"] for agent in manifest["agents"]] == ["rag"]
+
+
+@pytest.mark.parametrize(
+    "reference",
+    ["no_separator", "missing_module_for_viewer:rag", "json:not_there", "json:__name__"],
+)
+def test_a_bad_reference_is_a_usage_error(
+    reference: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["manifest", reference]) == 2
+    assert capsys.readouterr().err.startswith(f"motif/viewer/cli.py: {reference}: ")
+
+
+def test_an_entry_that_is_not_an_agent_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_app(tmp_path, "cli_app_step")
+    monkeypatch.chdir(tmp_path)
+    assert main(["manifest", "cli_app_step:answer"]) == 1
+    assert "is a step node, not an agent" in capsys.readouterr().err
+
+
+def test_dev_reports_a_port_that_cannot_be_bound(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_app(tmp_path, "cli_app_port")
+    monkeypatch.chdir(tmp_path)
+    assert main(["dev", "cli_app_port:rag", "--host", "203.0.113.1", "--port", "1"]) == 1
+    assert capsys.readouterr().err.startswith("motif/viewer/cli.py: dev: 203.0.113.1:1: ")
+
+
+def test_the_module_runs_as_a_command(tmp_path: Path) -> None:
+    write_app(tmp_path, "cli_app_module")
+    completed = subprocess.run(
+        [sys.executable, "-m", "motif.viewer", "manifest", "cli_app_module:rag"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert json.loads(completed.stdout)["agents"][0]["node_id"] == "cli_app_module.rag"
+
+
+class StoppedServer:
+    server_port = 8000
+
+    def serve_forever(self) -> None:
+        raise KeyboardInterrupt
+
+    def server_close(self) -> None:
+        return None
+
+
+@pytest.mark.parametrize(
+    ("host", "warned"),
+    [("127.0.0.1", False), ("localhost", False), ("::1", False), ("0.0.0.0", True), ("", True)],
+)
+def test_dev_warns_when_it_binds_beyond_loopback(
+    host: str,
+    warned: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    write_app(tmp_path, f"cli_app_warn_{abs(hash(host))}")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("motif.viewer.cli.make_server", lambda *args, **kwargs: StoppedServer())
+    reference = f"cli_app_warn_{abs(hash(host))}:rag"
+    assert main(["dev", reference, "--host", host]) == 0
+    err = capsys.readouterr().err
+    assert err.startswith(f"motif/viewer/cli.py: dev: {host}: ") is warned
+    assert ("is not a loopback address" in err) is warned
+
+
+AUDIT_LINE = '{"event_type": "run.started", "run_id": "run-1"}\n'
+
+
+def run_page(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, str, str]:
+    code = main(["page", *argv])
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err
+
+
+def test_page_writes_the_viewer_and_copies_the_inputs_beside_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    inputs = tmp_path / "in"
+    inputs.mkdir()
+    manifest = inputs / "manifest.json"
+    manifest.write_text("{}", encoding="utf-8")
+    audit = inputs / "audit log.jsonl"
+    audit.write_text(AUDIT_LINE, encoding="utf-8")
+    site = tmp_path / "site"
+    code, out, _ = run_page(
+        capsys, "-o", str(site), "--manifest", str(manifest), "--audit", str(audit)
+    )
+    assert code == 0
+    assert (site / "index.html").read_text("utf-8") == viewer_html()
+    assert (site / "manifest.json").read_text("utf-8") == "{}"
+    assert (site / "audit log.jsonl").read_bytes() == audit.read_bytes()
+    assert "index.html?manifest=manifest.json&audit=audit+log.jsonl" in out
+    assert "python -m http.server" in out
+
+
+def test_page_without_inputs_and_rerun_in_place(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out, _ = run_page(capsys, "-o", str(tmp_path))
+    assert code == 0
+    assert "열 주소: index.html\n" in out
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("{}", encoding="utf-8")
+    code, _, _ = run_page(capsys, "-o", str(tmp_path), "--manifest", str(manifest))
+    assert code == 0
+    assert manifest.read_text("utf-8") == "{}"
+
+
+def test_page_refuses_missing_and_clashing_files(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, _, err = run_page(capsys, "-o", str(tmp_path / "s"), "--manifest", "nope.json")
+    assert (code, err.strip()) == (2, "motif/viewer/cli.py: page: nope.json: file not found")
+    page = tmp_path / "index.html"
+    page.write_text("{}", encoding="utf-8")
+    code, _, err = run_page(capsys, "-o", str(tmp_path / "s"), "--manifest", str(page))
+    assert code == 2
+    assert "file name index.html is already taken" in err
+
+
+def test_page_prints_a_loopback_server_command_with_a_quoted_directory(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    site = tmp_path / "my site"
+    code, out, _ = run_page(capsys, "-o", str(site))
+    assert code == 0
+    assert f"python -m http.server --bind 127.0.0.1 --directory '{site}' 8000" in out
+
+
+@pytest.mark.parametrize("linked", ["index.html", "audit.jsonl"])
+def test_page_refuses_to_write_through_a_symlink_in_the_output_directory(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], linked: str
+) -> None:
+    audit = tmp_path / "audit.jsonl"
+    audit.write_text(AUDIT_LINE, encoding="utf-8")
+    victim = tmp_path / "victim.txt"
+    victim.write_text("precious", encoding="utf-8")
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / linked).symlink_to(victim)
+    code, _, err = run_page(capsys, "-o", str(site), "--audit", str(audit))
+    assert code == 2
+    assert f"motif/viewer/cli.py: page: {site / linked}: " in err
+    assert victim.read_text("utf-8") == "precious"

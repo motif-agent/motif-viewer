@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:">
+<title>Agent Viewer</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9;
+  --fg: #1d2330;
+  --muted: #5b6475;
+  --panel: #ffffff;
+  --border: #d6dae2;
+  --accent: #2f5bd3;
+  --accent-soft: #e6edfc;
+  --code-bg: #f0f2f6;
+  --node-bg: #ffffff;
+  --node-border: #8792a6;
+  --agent-bg: #eef1ff;
+  --agent-border: #3b4fc4;
+  --slot-bg: #fbf7ee;
+  --slot-border: #a87a1f;
+  --core-bg: #eaf4f0;
+  --core-border: #1f6e53;
+  --ghost-bg: #f3f3f3;
+  --edge: #6b7487;
+  --edge-unresolved: #b0402c;
+  --ok: #1d7d45;
+  --ok-soft: #e3f4ea;
+  --fail: #c0362c;
+  --fail-soft: #fbe6e4;
+  --block: #b25c00;
+  --block-soft: #fdf0de;
+  --run: #2f5bd3;
+  --run-soft: #e6edfc;
+  --idle: #9aa1ad;
+  --warn: #9a6500;
+  --error: #c0362c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171d;
+    --fg: #e4e7ee;
+    --muted: #9aa3b5;
+    --panel: #1c2029;
+    --border: #343a48;
+    --accent: #8aa8ff;
+    --accent-soft: #24304d;
+    --code-bg: #232836;
+    --node-bg: #222734;
+    --node-border: #7c869b;
+    --agent-bg: #262c4a;
+    --agent-border: #8f9dff;
+    --slot-bg: #2e2818;
+    --slot-border: #d9a94a;
+    --core-bg: #1a3229;
+    --core-border: #5cc39b;
+    --ghost-bg: #2a2a2a;
+    --edge: #8f98ab;
+    --edge-unresolved: #f08a73;
+    --ok: #5cc98a;
+    --ok-soft: #173326;
+    --fail: #f07f73;
+    --fail-soft: #3a1d1b;
+    --block: #f0a54a;
+    --block-soft: #3a2a14;
+    --run: #8aa8ff;
+    --run-soft: #24304d;
+    --idle: #6c7382;
+    --warn: #f0b84a;
+    --error: #f07f73;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100vh; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+header h1 { font-size: 18px; margin: 0; }
+header .tagline { color: var(--muted); font-size: 13px; }
+.loaders { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-left: auto; }
+.loaders label.file {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer;
+}
+.loaders label.file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.loaders input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.loaders .filename { color: var(--muted); font-size: 12px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+select, button {
+  font: inherit; color: inherit; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px;
+}
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
+#notices { padding: 0 16px; }
+#notices:empty { display: none; }
+.notice {
+  margin: 8px 0 0; padding: 6px 10px; border-radius: 6px; border-left: 4px solid var(--warn);
+  background: var(--block-soft);
+}
+.notice.error { border-left-color: var(--error); background: var(--fail-soft); }
+.notice.info { border-left-color: var(--accent); background: var(--accent-soft); }
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: auto auto;
+  grid-template-areas: "graph side" "bottom side";
+  gap: 12px; padding: 12px 16px 16px;
+}
+@media (max-width: 900px) {
+  main { grid-template-columns: 1fr; grid-template-areas: "graph" "side" "bottom"; }
+}
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; min-width: 0; }
+.card > h2 { font-size: 14px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+#graph-card { grid-area: graph; display: flex; flex-direction: column; min-height: 0; }
+#graph-wrap { overflow: auto; min-height: 320px; max-height: 80vh; position: relative; }
+#empty {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); text-align: center; padding: 24px;
+}
+#empty[hidden] { display: none; }
+#side { grid-area: side; overflow: auto; max-height: calc(100vh - 24px); position: sticky; top: 12px; align-self: start; }
+#bottom { grid-area: bottom; display: grid; grid-template-columns: 1fr; gap: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); align-items: center; }
+.legend svg { vertical-align: middle; }
+.swatch { display: inline-block; width: 18px; height: 12px; border-radius: 3px; border: 2px solid var(--node-border); vertical-align: middle; margin-right: 4px; background: var(--node-bg); }
+.swatch.slot { border-style: dashed; border-color: var(--slot-border); background: var(--slot-bg); }
+.swatch.agent { border-color: var(--agent-border); background: var(--agent-bg); }
+.swatch.core { border-style: double; border-width: 3px; border-color: var(--core-border); background: var(--core-bg); }
+.swatch.st-completed { border-color: var(--ok); background: var(--ok-soft); }
+.swatch.st-failed { border-color: var(--fail); background: var(--fail-soft); }
+.swatch.st-blocked { border-color: var(--block); background: var(--block-soft); }
+.swatch.st-idle { border-color: var(--idle); opacity: .55; }
+svg#graph { display: block; }
+.node { cursor: pointer; }
+.node .frame { fill: var(--node-bg); stroke: var(--node-border); stroke-width: 1.5; }
+.node.k-agent .frame { fill: var(--agent-bg); stroke: var(--agent-border); stroke-width: 2.5; }
+.node.slot .frame { fill: var(--slot-bg); stroke: var(--slot-border); stroke-dasharray: 7 4; stroke-width: 2; }
+.node.core .frame { fill: var(--core-bg); stroke: var(--core-border); stroke-width: 2.5; }
+.node.core .inner { fill: none; stroke: var(--core-border); stroke-width: 1; }
+.node.ghost .frame { fill: var(--ghost-bg); stroke: var(--edge-unresolved); stroke-dasharray: 2 3; }
+.node text { fill: var(--fg); font-size: 13px; }
+.node .kind { fill: var(--muted); font-size: 11px; }
+.node .role { fill: var(--muted); font-size: 11px; }
+.node .status { font-size: 11px; font-weight: 600; }
+.node.st-completed .frame { stroke: var(--ok); stroke-width: 3; }
+.node.st-completed .status { fill: var(--ok); }
+.node.st-failed .frame { stroke: var(--fail); stroke-width: 3.5; fill: var(--fail-soft); }
+.node.st-failed .status { fill: var(--fail); }
+.node.st-blocked .frame { stroke: var(--block); stroke-width: 3.5; fill: var(--block-soft); }
+.node.st-blocked .status { fill: var(--block); }
+.node.st-started .frame { stroke: var(--run); stroke-width: 3; }
+.node.st-started .status { fill: var(--run); }
+.node.st-idle { opacity: .5; }
+.node.st-idle .status { fill: var(--muted); }
+.node:hover .frame { filter: brightness(0.97); }
+.node.selected .frame { stroke: var(--accent); stroke-width: 4; }
+.node .focus-ring { fill: none; stroke: none; }
+.node:focus { outline: none; }
+.node:focus-visible .focus-ring { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; fill: none; }
+.edge { fill: none; stroke: var(--edge); stroke-width: 1.6; }
+.edge.possible { stroke-dasharray: 7 5; }
+.edge.unresolved { stroke: var(--edge-unresolved); stroke-dasharray: 2 4; stroke-width: 2; }
+.edge.core-link { stroke: var(--core-border); stroke-width: 1.4; stroke-dasharray: 1 0; opacity: .8; }
+.edge-label { font-size: 11px; fill: var(--edge-unresolved); font-weight: 600; }
+.edge-label-bg { fill: var(--panel); }
+.arrow { fill: var(--edge); }
+.arrow.unresolved { fill: var(--edge-unresolved); }
+.arrow.core-link { fill: var(--core-border); }
+.panel-body { padding: 10px 12px 14px; }
+.panel-body h3 { font-size: 13px; margin: 14px 0 6px; color: var(--muted); text-transform: none; }
+.panel-body h3:first-child { margin-top: 0; }
+.title-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.title-row .name { font-size: 16px; font-weight: 600; word-break: break-all; }
+.badge {
+  display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px;
+  border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+}
+.badge.ok { border-color: var(--ok); color: var(--ok); }
+.badge.fail { border-color: var(--fail); color: var(--fail); }
+.badge.block { border-color: var(--block); color: var(--block); }
+.badge.run { border-color: var(--run); color: var(--run); }
+.badge.replayed { border-color: var(--accent); color: var(--accent); }
+.badge.level-error { border-color: var(--error); color: var(--error); }
+.badge.level-warning { border-color: var(--warn); color: var(--warn); }
+.badge.level-info { border-color: var(--accent); color: var(--accent); }
+dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 0; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; word-break: break-all; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+code { background: var(--code-bg); padding: 0 4px; border-radius: 4px; }
+ul.plain { list-style: none; padding: 0; margin: 0; }
+ul.plain > li { padding: 3px 0; }
+.muted { color: var(--muted); }
+.candidate { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin: 6px 0; }
+.candidate.incompatible { border-style: dashed; }
+.candidate .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.candidate ul { margin: 6px 0 0; padding-left: 18px; }
+.candidate button { margin-top: 6px; }
+.snippet { margin-top: 10px; border: 1px solid var(--accent); border-radius: 6px; overflow: hidden; }
+.snippet .snippet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--accent-soft); font-size: 12px; }
+pre.signature { margin: 0 0 6px; padding: 8px; background: var(--code-bg); border-radius: 4px; white-space: pre-wrap; word-break: break-all; }
+.snippet pre { margin: 0; padding: 10px; background: var(--code-bg); overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+.linkish { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+td.time { white-space: nowrap; }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover { background: var(--accent-soft); }
+tr.o-failed td:first-child { box-shadow: inset 4px 0 var(--fail); }
+tr.o-blocked td:first-child { box-shadow: inset 4px 0 var(--block); }
+tr.o-completed td:first-child { box-shadow: inset 4px 0 var(--ok); }
+tr.o-started td:first-child { box-shadow: inset 4px 0 var(--run); }
+.scroll { max-height: 320px; overflow: auto; }
+.run-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 0; }
+.two-col > div { min-width: 0; }
+.two-col > div + div { border-left: 1px solid var(--border); }
+@media (max-width: 1100px) { .two-col { grid-template-columns: 1fr; } .two-col > div + div { border-left: none; border-top: 1px solid var(--border); } }
+.tree, .tree ul { list-style: none; margin: 0; padding-left: 16px; }
+.tree { padding: 8px 12px 10px 4px; }
+.tree li { margin: 2px 0; }
+.tree .op { display: inline-flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.tree .events { color: var(--muted); font-size: 12px; padding-left: 4px; }
+.diag-list { padding: 6px 12px 10px; }
+.diag-list li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+body.dragging::after {
+  content: "여기에 놓으면 파일을 읽습니다";
+  position: fixed; inset: 8px; border: 3px dashed var(--accent); border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  display: flex; align-items: center; justify-content: center; font-size: 20px; pointer-events: none;
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Agent Viewer</h1>
+    <div class="tagline">흐름은 코드, 구성 요소는 슬롯 — 선언된 구조와 실행 기록을 읽기 전용으로 봅니다</div>
+  </div>
+  <div class="loaders">
+    <label class="file">매니페스트 열기
+      <input type="file" id="manifest-input" accept=".json,application/json">
+    </label>
+    <span class="filename" id="manifest-name">불러온 매니페스트 없음</span>
+    <label class="file">감사 로그 열기
+      <input type="file" id="audit-input" accept=".jsonl,.json,.log,.txt">
+    </label>
+    <span class="filename" id="audit-name">불러온 감사 로그 없음</span>
+  </div>
+</header>
+<div id="notices" role="status" aria-live="polite"></div>
+<main>
+  <section class="card" id="graph-card" aria-labelledby="graph-title">
+    <h2 id="graph-title">선언된 구조</h2>
+    <div class="legend" id="legend" aria-label="범례"></div>
+    <div id="graph-wrap">
+      <svg id="graph" role="group" aria-label="에이전트 구조 그래프" width="0" height="0"></svg>
+      <div id="empty">매니페스트 JSON 파일을 선택하거나 이 창에 끌어다 놓으세요.<br>감사 로그(JSON Lines)를 함께 불러오면 실행 결과가 겹쳐 표시됩니다.</div>
+    </div>
+  </section>
+  <aside class="card" id="side" aria-labelledby="side-title">
+    <h2 id="side-title">상세</h2>
+    <div class="panel-body" id="side-body"></div>
+  </aside>
+  <div id="bottom">
+    <section class="card" aria-labelledby="diag-title">
+      <h2 id="diag-title">진단</h2>
+      <div id="diagnostics"></div>
+    </section>
+    <section class="card" aria-labelledby="exec-title">
+      <h2 id="exec-title">실행 오버레이</h2>
+      <div id="execution"></div>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+
+const SVG_NS = document.getElementById("graph").namespaceURI;
+const GATE_ID = "core:release-gate";
+const NODE_W = 212;
+const NODE_H = 74;
+const GAP_X = 40;
+const GAP_Y = 76;
+const MARGIN = 32;
+const WATCH_INTERVAL_MS = 1000;
+
+const KNOWN_EVENT_TYPES = new Set([
+  "run.started", "run.completed", "run.failed",
+  "block.started", "block.completed", "block.failed",
+  "operation.authorized", "operation.denied", "operation.completed", "operation.failed",
+  "verification.completed", "release.decided", "approval.consumed",
+  "effect.transitioned", "policy.changed"
+]);
+const OPTIONAL_TEXT_FIELDS = [
+  "agent_id", "principal_id", "node_id", "operation_id", "parent_operation_id",
+  "target", "policy_version", "decision", "reason_code", "trace_id", "span_id"
+];
+const KIND_LABELS = {
+  agent: "에이전트", block: "블록", step: "스텝", tool: "도구", registered: "등록 함수", verifier: "검증기",
+  model: "모델", "model-slot": "모델 슬롯", "tool-slot": "도구 슬롯", "verifier-slot": "검증기 슬롯",
+  core: "Core", unknown: "미해결 대상"
+};
+const STATUS = {
+  failed: { label: "실패", rank: 4, badge: "fail" },
+  blocked: { label: "차단·거부", rank: 3, badge: "block" },
+  completed: { label: "완료", rank: 2, badge: "ok" },
+  started: { label: "종료 미기록", rank: 1, badge: "run" },
+  idle: { label: "미실행", rank: 0, badge: "" }
+};
+const CERTAINTY_LABELS = { confirmed: "확정", possible: "가능", unresolved: "미해결" };
+
+const state = {
+  manifest: null,
+  manifestWarnings: [],
+  graph: null,
+  audit: null,
+  runId: "",
+  selection: null,
+  catalogSelection: null,
+  catalogFilter: "",
+  candidateIndex: null,
+  loadErrors: []
+};
+
+function el(tag, options, children) {
+  const node = document.createElement(tag);
+  applyOptions(node, options);
+  appendChildren(node, children);
+  return node;
+}
+
+function svgEl(tag, attrs, children) {
+  const node = document.createElementNS(SVG_NS, tag);
+  applyOptions(node, attrs);
+  appendChildren(node, children);
+  return node;
+}
+
+function applyOptions(node, options) {
+  if (!options) return;
+  for (const [key, value] of Object.entries(options)) {
+    if (value === null || value === undefined || value === false) continue;
+    if (key === "text") node.textContent = String(value);
+    else if (key === "on") for (const [name, handler] of Object.entries(value)) node.addEventListener(name, handler);
+    else node.setAttribute(key, value === true ? "" : String(value));
+  }
+}
+
+function appendChildren(node, children) {
+  if (children === null || children === undefined) return;
+  const list = Array.isArray(children) ? children : [children];
+  for (const child of list) {
+    if (child === null || child === undefined || child === false) continue;
+    node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+  }
+}
+
+function clear(node) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+}
+
+function isObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function list(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function text(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return JSON.stringify(value);
+}
+
+function texts(value) {
+  return list(value).map(text).filter(v => v !== null);
+}
+
+function shorten(value, limit) {
+  const chars = Array.from(value);
+  return chars.length > limit ? chars.slice(0, limit - 1).join("") + "…" : value;
+}
+
+function normalizeInterface(raw) {
+  if (!isObject(raw)) return null;
+  return {
+    text: text(raw.text),
+    returns: text(raw.returns),
+    parameters: list(raw.parameters).filter(isObject).map(p => ({
+      name: text(p.name),
+      kind: text(p.kind),
+      annotation: text(p.annotation),
+      default: text(p.default)
+    }))
+  };
+}
+
+function normalizeNode(n) {
+  return {
+    id: text(n.id),
+    kind: text(n.kind) || "block",
+    name: text(n.name) || text(n.id),
+    role: text(n.role),
+    description: text(n.description),
+    grants: texts(n.grants),
+    requires: texts(n.requires),
+    route: text(n.route),
+    dimension: text(n.dimension),
+    location: isObject(n.location) ? { file: text(n.location.file), line: text(n.location.line) } : null,
+    interface: normalizeInterface(n.interface),
+    calls: Array.isArray(n.calls) ? texts(n.calls) : null,
+    permission: text(n.permission)
+  };
+}
+
+function normalizeManifest(raw) {
+  if (!isObject(raw)) throw new Error("매니페스트 최상위 값이 JSON 객체가 아닙니다.");
+  const warnings = [];
+  for (const key of ["schema_version", "agents", "nodes", "edges"]) {
+    if (!(key in raw)) warnings.push(`매니페스트에 "${key}" 항목이 없습니다.`);
+  }
+  if (raw.schema_version !== undefined && raw.schema_version !== "1") {
+    warnings.push(`지원하지 않는 schema_version "${text(raw.schema_version)}"입니다. 이 뷰어는 "1"을 읽습니다.`);
+  }
+  const seen = new Set();
+  const unique = (items, label) => items.filter(item => {
+    const id = text(item.id);
+    if (!id) { warnings.push(`id가 없는 ${label} 항목을 건너뛰었습니다.`); return false; }
+    if (seen.has(id)) { warnings.push(`중복된 id "${id}"를 건너뛰었습니다.`); return false; }
+    seen.add(id);
+    return true;
+  });
+  const nodes = unique(list(raw.nodes).filter(isObject), "노드").map(normalizeNode);
+  const catalog = list(raw.catalog).filter(isObject).map(c => ({ ...normalizeNode(c), used: c.used === true })).filter(c => c.id);
+  const slots = unique(list(raw.slots).filter(isObject), "슬롯").map(s => ({
+    id: text(s.id),
+    kind: text(s.kind) || "model",
+    target: text(s.target),
+    active: list(s.active).filter(isObject).map(a => ({ implementation: text(a.implementation), version: text(a.version) })),
+    candidates: list(s.candidates).filter(isObject).map(c => ({
+      implementation: text(c.implementation),
+      version: text(c.version),
+      compatible: c.compatible === true,
+      diagnostics: texts(c.diagnostics),
+      snippet: text(c.snippet)
+    }))
+  }));
+  const edges = list(raw.edges).filter(isObject).map(e => ({
+    from: text(e.from),
+    to: text(e.to),
+    certainty: ["confirmed", "possible", "unresolved"].includes(e.certainty) ? e.certainty : "unresolved"
+  })).filter(e => e.from && e.to);
+  const policy = isObject(raw.policy) ? raw.policy : {};
+  return {
+    manifest: {
+      schema_version: text(raw.schema_version),
+      generated_at: text(raw.generated_at),
+      version: text(raw.version),
+      agents: list(raw.agents).filter(isObject).map(a => ({
+        id: text(a.id), node_id: text(a.node_id), entrypoint: text(a.entrypoint), requires: texts(a.requires)
+      })),
+      nodes,
+      catalog,
+      slots,
+      edges,
+      hasPolicy: isObject(raw.policy),
+      policy: {
+        required_dimensions: texts(policy.required_dimensions),
+        layers: list(policy.layers).filter(isObject).map(l => ({ name: text(l.name), source: text(l.source) })),
+        policy_version: text(policy.policy_version)
+      },
+      diagnostics: list(raw.diagnostics).filter(isObject).map(d => ({
+        level: ["info", "warning", "error"].includes(d.level) ? d.level : "info",
+        code: text(d.code),
+        message: text(d.message),
+        node_id: text(d.node_id)
+      }))
+    },
+    warnings
+  };
+}
+
+function buildGraph(manifest) {
+  const items = new Map();
+  for (const n of manifest.nodes) {
+    items.set(n.id, { id: n.id, kind: n.kind, isSlot: false, label: n.name, role: n.role, data: n });
+  }
+  for (const s of manifest.slots) {
+    const kindKey = `${s.kind}-slot`;
+    const implementation = s.active.length ? s.active.map(a => a.implementation).join(", ") : "활성 구현 없음";
+    items.set(s.id, { id: s.id, kind: kindKey, isSlot: true, label: shortName(implementation), role: s.target, data: s });
+  }
+  const edges = [];
+  for (const e of manifest.edges) {
+    for (const end of [e.from, e.to]) {
+      if (!items.has(end)) items.set(end, { id: end, kind: "unknown", isSlot: false, ghost: true, label: end, role: null, data: null });
+    }
+    edges.push({ ...e });
+  }
+  if (manifest.hasPolicy) items.set(GATE_ID, {
+    id: GATE_ID, kind: "core", isSlot: false, core: true,
+    label: "release gate", role: "출력 판정 · 교체 불가", data: null
+  });
+  const incoming = new Map();
+  const outgoing = new Map();
+  for (const id of items.keys()) { incoming.set(id, []); outgoing.set(id, []); }
+  for (const e of edges) { outgoing.get(e.from).push(e.to); incoming.get(e.to).push(e.from); }
+  const layer = new Map();
+  const agentIds = manifest.agents.map(a => a.node_id).filter(id => id && items.has(id));
+  for (const n of manifest.nodes) if (n.kind === "agent" && !agentIds.includes(n.id)) agentIds.push(n.id);
+  const roots = agentIds.length ? agentIds.slice() : [];
+  for (const id of items.keys()) {
+    if (id !== GATE_ID && !roots.includes(id) && incoming.get(id).length === 0 && !items.get(id).isSlot) roots.push(id);
+  }
+  const queue = [];
+  for (const id of roots) { layer.set(id, agentIds.includes(id) ? 0 : 1); queue.push(id); }
+  while (queue.length) {
+    const current = queue.shift();
+    for (const next of outgoing.get(current)) {
+      if (!layer.has(next)) { layer.set(next, layer.get(current) + 1); queue.push(next); }
+    }
+  }
+  for (const id of items.keys()) if (id !== GATE_ID && !layer.has(id)) layer.set(id, 1);
+  let maxLayer = 0;
+  for (const value of layer.values()) maxLayer = Math.max(maxLayer, value);
+  if (manifest.hasPolicy) layer.set(GATE_ID, maxLayer + 1);
+  const layers = [];
+  for (const id of items.keys()) {
+    const index = layer.get(id);
+    (layers[index] = layers[index] || []).push(id);
+  }
+  const order = new Map();
+  layers.forEach((ids, index) => {
+    if (!ids) return;
+    if (index > 0) {
+      const position = id => {
+        const parents = incoming.get(id).filter(p => order.has(p));
+        if (!parents.length) return Number.MAX_SAFE_INTEGER;
+        return parents.reduce((sum, p) => sum + order.get(p), 0) / parents.length;
+      };
+      const original = new Map(ids.map((id, i) => [id, i]));
+      ids.sort((a, b) => (position(a) - position(b)) || (original.get(a) - original.get(b)));
+    }
+    ids.forEach((id, i) => order.set(id, i - ids.length / 2));
+  });
+  const widest = Math.max(1, ...layers.filter(Boolean).map(ids => ids.length));
+  const width = MARGIN * 2 + widest * NODE_W + (widest - 1) * GAP_X + 90;
+  const contentWidth = width - 90;
+  layers.forEach((ids, index) => {
+    if (!ids) return;
+    const rowWidth = ids.length * NODE_W + (ids.length - 1) * GAP_X;
+    const startX = (contentWidth - rowWidth) / 2;
+    ids.forEach((id, i) => {
+      const item = items.get(id);
+      item.x = startX + i * (NODE_W + GAP_X);
+      item.y = MARGIN + index * (NODE_H + GAP_Y);
+      item.layer = index;
+    });
+  });
+  const rows = maxLayer + (manifest.hasPolicy ? 2 : 1);
+  const height = MARGIN * 2 + rows * NODE_H + (rows - 1) * GAP_Y;
+  const coreLinks = manifest.hasPolicy ? agentIds.map(id => ({ from: id, to: GATE_ID, certainty: "core-link" })) : [];
+  return { items, edges, coreLinks, width, height, contentWidth, agentIds };
+}
+
+function shortName(value) {
+  if (!value) return "";
+  const parts = value.split(/[.:]/);
+  return parts[parts.length - 1] || value;
+}
+
+function edgePath(graph, edge) {
+  const a = graph.items.get(edge.from);
+  const b = graph.items.get(edge.to);
+  if (edge.certainty === "core-link") {
+    const sx = a.x + NODE_W;
+    const sy = a.y + NODE_H / 2;
+    const tx = b.x + NODE_W;
+    const ty = b.y + NODE_H / 2;
+    const side = graph.contentWidth + 20;
+    return { d: `M ${sx} ${sy} H ${side - 12} Q ${side} ${sy} ${side} ${sy + 12} V ${ty - 12} Q ${side} ${ty} ${side - 12} ${ty} H ${tx + 6}`, mid: { x: side, y: (sy + ty) / 2 } };
+  }
+  if (b.layer > a.layer) {
+    const sx = a.x + NODE_W / 2;
+    const sy = a.y + NODE_H;
+    const tx = b.x + NODE_W / 2;
+    const ty = b.y - 4;
+    const cy = (sy + ty) / 2;
+    return { d: `M ${sx} ${sy} C ${sx} ${cy}, ${tx} ${cy}, ${tx} ${ty}`, mid: { x: (sx + tx) / 2, y: cy } };
+  }
+  const sx = a.x;
+  const sy = a.y + NODE_H / 2;
+  const tx = b.x;
+  const ty = b.y + NODE_H / 2;
+  const bend = Math.min(a.x, b.x) - 36;
+  return { d: `M ${sx} ${sy} C ${bend} ${sy}, ${bend} ${ty}, ${tx - 4} ${ty}`, mid: { x: bend + 8, y: (sy + ty) / 2 } };
+}
+
+function renderLegend() {
+  const legend = document.getElementById("legend");
+  clear(legend);
+  const line = (cls, label) => {
+    const s = svgEl("svg", { width: 34, height: 10, "aria-hidden": "true" }, [
+      svgEl("line", { x1: 0, y1: 5, x2: 34, y2: 5, class: `edge ${cls}` })
+    ]);
+    return el("span", null, [s, " " + label]);
+  };
+  appendChildren(legend, [
+    el("span", null, [el("span", { class: "swatch agent" }), "에이전트(코드)"]),
+    el("span", null, [el("span", { class: "swatch" }), "블록·스텝·도구·모델·검증기(코드)"]),
+    el("span", null, [el("span", { class: "swatch slot" }), "슬롯(교체 가능 구현)"]),
+    state.manifest && state.manifest.hasPolicy ? el("span", null, [el("span", { class: "swatch core" }), "Core(교체 불가)"]) : null,
+    line("confirmed", "확정"),
+    line("possible", "가능"),
+    line("unresolved", "미해결")
+  ]);
+  if (state.audit && state.runId) {
+    appendChildren(legend, [
+      el("span", null, [el("span", { class: "swatch st-completed" }), "완료"]),
+      el("span", null, [el("span", { class: "swatch st-failed" }), "실패"]),
+      el("span", null, [el("span", { class: "swatch st-blocked" }), "차단·거부"]),
+      el("span", null, [el("span", { class: "swatch st-idle" }), "미실행"])
+    ]);
+  }
+}
+
+function renderGraph() {
+  const svg = document.getElementById("graph");
+  const empty = document.getElementById("empty");
+  clear(svg);
+  const graph = state.graph;
+  if (!graph) {
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    empty.hidden = false;
+    return;
+  }
+  empty.hidden = true;
+  svg.setAttribute("width", String(graph.width));
+  svg.setAttribute("height", String(graph.height));
+  svg.setAttribute("viewBox", `0 0 ${graph.width} ${graph.height}`);
+  const defs = svgEl("defs");
+  for (const cls of ["confirmed", "unresolved", "core-link"]) {
+    defs.appendChild(svgEl("marker", {
+      id: `arrow-${cls}`, viewBox: "0 0 10 10", refX: 9, refY: 5,
+      markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse"
+    }, [svgEl("path", { d: "M 0 0 L 10 5 L 0 10 z", class: `arrow ${cls}` })]));
+  }
+  svg.appendChild(defs);
+  const edgeLayer = svgEl("g", { "aria-hidden": "true" });
+  const labelLayer = svgEl("g", { "aria-hidden": "true" });
+  for (const edge of [...graph.edges, ...graph.coreLinks]) {
+    const { d, mid } = edgePath(graph, edge);
+    const markerClass = edge.certainty === "possible" ? "confirmed" : edge.certainty;
+    edgeLayer.appendChild(svgEl("path", {
+      d, class: `edge ${edge.certainty}`, "marker-end": `url(#arrow-${markerClass})`,
+      "data-from": edge.from, "data-to": edge.to
+    }));
+    const label = edge.certainty === "unresolved" ? "미해결" : edge.certainty === "core-link" ? "출력 판정" : null;
+    if (label) {
+      const fill = edge.certainty === "core-link" ? "var(--core-border)" : null;
+      labelLayer.appendChild(svgEl("rect", { x: mid.x - 30, y: mid.y - 9, width: 60, height: 17, rx: 4, class: "edge-label-bg" }));
+      labelLayer.appendChild(svgEl("text", { x: mid.x, y: mid.y + 4, "text-anchor": "middle", class: "edge-label", style: fill ? `fill:${fill}` : null, text: label }));
+    }
+  }
+  svg.appendChild(edgeLayer);
+  svg.appendChild(labelLayer);
+  const nodeLayer = svgEl("g");
+  const statuses = currentStatuses();
+  for (const item of graph.items.values()) nodeLayer.appendChild(renderNode(item, statuses));
+  svg.appendChild(nodeLayer);
+}
+
+function renderNode(item, statuses) {
+  const classes = ["node", `k-${item.kind}`];
+  if (item.isSlot) classes.push("slot");
+  if (item.core) classes.push("core");
+  if (item.ghost) classes.push("ghost");
+  const status = statuses ? (statuses.get(item.id) || "idle") : null;
+  if (status) classes.push(`st-${status}`);
+  if (state.selection === item.id) classes.push("selected");
+  const kindLabel = KIND_LABELS[item.kind] || item.kind;
+  const accessible = [kindLabel, item.label, item.role ? `역할 ${item.role}` : "", status ? `실행 결과 ${STATUS[status].label}` : ""].filter(Boolean).join(", ");
+  const group = svgEl("g", {
+    class: classes.join(" "), tabindex: 0, role: "button",
+    "aria-label": accessible, "aria-pressed": state.selection === item.id ? "true" : "false",
+    "data-id": item.id, transform: `translate(${item.x} ${item.y})`,
+    on: {
+      click: () => select(item.id),
+      keydown: event => {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(item.id); }
+      }
+    }
+  });
+  group.appendChild(svgEl("title", { text: `${item.id}\n${kindLabel}` }));
+  group.appendChild(svgEl("rect", { class: "focus-ring", x: -5, y: -5, width: NODE_W + 10, height: NODE_H + 10, rx: 12 }));
+  group.appendChild(svgEl("rect", { class: "frame", width: NODE_W, height: NODE_H, rx: item.isSlot ? 4 : 9 }));
+  if (item.core) group.appendChild(svgEl("rect", { class: "inner", x: 4, y: 4, width: NODE_W - 8, height: NODE_H - 8, rx: 6 }));
+  const kindText = item.isSlot ? `${kindLabel} · 교체 가능` : item.core ? "Core · 고정" : kindLabel;
+  group.appendChild(svgEl("text", { x: 12, y: 18, class: "kind", text: kindText }));
+  group.appendChild(svgEl("text", { x: 12, y: 38, "font-weight": 600, text: shorten(item.label || item.id, 26) }));
+  group.appendChild(svgEl("text", { x: 12, y: 56, class: "role", text: item.role ? shorten(item.role, 32) : "역할 미지정" }));
+  if (status) {
+    group.appendChild(svgEl("text", { x: NODE_W - 10, y: 18, "text-anchor": "end", class: "status", text: STATUS[status].label }));
+  }
+  return group;
+}
+
+function select(id) {
+  state.selection = id;
+  state.catalogSelection = null;
+  state.candidateIndex = null;
+  renderGraph();
+  renderSide();
+  const target = document.querySelector(`#graph .node[data-id="${CSS.escape(id)}"]`);
+  if (target) {
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+}
+
+function showOverview() {
+  state.selection = null;
+  state.catalogSelection = null;
+  state.candidateIndex = null;
+  renderGraph();
+  renderSide();
+}
+
+function kv(pairs) {
+  const dl = el("dl", { class: "kv" });
+  for (const [key, value] of pairs) {
+    if (value === undefined) continue;
+    dl.appendChild(el("dt", { text: key }));
+    dl.appendChild(el("dd", null, value === null || value === "" ? el("span", { class: "muted", text: "없음" }) : value));
+  }
+  return dl;
+}
+
+function codeList(values) {
+  if (!values.length) return el("span", { class: "muted", text: "없음" });
+  const span = el("span");
+  values.forEach((v, i) => { if (i) span.appendChild(document.createTextNode(" ")); span.appendChild(el("code", { text: v })); });
+  return span;
+}
+
+function jumpButton(id, label) {
+  return el("button", { class: "linkish", type: "button", text: label || id, on: { click: () => select(id) } });
+}
+
+function renderSide() {
+  const body = document.getElementById("side-body");
+  clear(body);
+  const title = document.getElementById("side-title");
+  if (!state.manifest) {
+    title.textContent = "상세";
+    body.appendChild(el("p", { class: "muted", text: "매니페스트를 불러오면 노드, 슬롯, 정책 정보가 여기에 표시됩니다. 뷰어는 흐름과 정책을 수정하지 않습니다." }));
+    return;
+  }
+  const item = state.selection ? state.graph.items.get(state.selection) : null;
+  const entry = !item && state.catalogSelection ? state.manifest.catalog.find(c => c.id === state.catalogSelection) : null;
+  if (entry) {
+    title.textContent = "블록 카탈로그";
+    body.appendChild(el("p", null, el("button", { type: "button", text: "← 개요로", on: { click: showOverview } })));
+    renderCatalogEntry(body, entry);
+    return;
+  }
+  if (!item) {
+    title.textContent = "개요";
+    renderOverview(body);
+    return;
+  }
+  title.textContent = item.isSlot ? "슬롯 상세" : item.core ? "Core 상세" : "노드 상세";
+  body.appendChild(el("p", null, el("button", { type: "button", text: "← 개요로", on: { click: showOverview } })));
+  if (item.isSlot) renderSlot(body, item.data);
+  else if (item.core) renderGate(body);
+  else if (item.ghost) renderGhost(body, item);
+  else renderCodeNode(body, item.data);
+  renderConnections(body, item.id);
+  renderNodeDiagnostics(body, item.id);
+  renderNodeEvents(body, item.id);
+}
+
+function renderOverview(body) {
+  const m = state.manifest;
+  body.appendChild(el("h3", { text: "매니페스트" }));
+  body.appendChild(kv([
+    ["schema_version", m.schema_version],
+    ["생성 시각", m.generated_at],
+    ["코드·구성 버전", m.version],
+    ["노드 / 슬롯 / 간선", `${m.nodes.length} / ${m.slots.length} / ${m.edges.length}`]
+  ]));
+  body.appendChild(el("h3", { text: "에이전트" }));
+  if (!m.agents.length) body.appendChild(el("p", { class: "muted", text: "선언된 에이전트가 없습니다." }));
+  for (const agent of m.agents) {
+    body.appendChild(kv([
+      ["id", agent.id],
+      ["노드", agent.node_id && state.graph.items.has(agent.node_id) ? jumpButton(agent.node_id) : agent.node_id],
+      ["진입점", agent.entrypoint ? el("code", { text: agent.entrypoint }) : null],
+      ["요구 차원", codeList(agent.requires)]
+    ]));
+  }
+  renderRoles(body);
+  renderCatalog(body);
+  if (m.hasPolicy) renderPolicy(body);
+  body.appendChild(el("p", { class: "muted", text: "노드를 클릭하거나 Tab으로 이동해 Enter를 누르면 상세가 열립니다. Esc는 개요로 돌아갑니다." }));
+}
+
+function selectCatalog(id) {
+  state.selection = null;
+  state.catalogSelection = id;
+  state.candidateIndex = null;
+  renderGraph();
+  renderSide();
+}
+
+function catalogMatches(entry, filter) {
+  const needle = filter.trim().toLowerCase();
+  if (!needle) return true;
+  return [entry.name, entry.role, entry.description, entry.id].some(v => v && v.toLowerCase().includes(needle));
+}
+
+function catalogRows(list, entries) {
+  clear(list);
+  const shown = entries.filter(entry => catalogMatches(entry, state.catalogFilter));
+  if (!shown.length) {
+    list.appendChild(el("p", { class: "muted", text: "검색어에 맞는 블록이 없습니다." }));
+    return;
+  }
+  const dl = el("dl", { class: "kv" });
+  for (const entry of shown) {
+    dl.appendChild(el("dt", null, el("button", { class: "linkish", type: "button", text: entry.name, on: { click: () => selectCatalog(entry.id) } })));
+    dl.appendChild(el("dd", null, [entry.description || "설명 없음", entry.used ? el("span", { class: "badge", text: "사용 중" }) : null]));
+  }
+  list.appendChild(dl);
+}
+
+function renderCatalog(body) {
+  const entries = state.manifest.catalog;
+  body.appendChild(el("h3", { text: `블록 카탈로그 (${entries.length})` }));
+  if (!entries.length) {
+    body.appendChild(el("p", { class: "muted", text: "매니페스트에 카탈로그가 없습니다. 앱 정의에 catalog=standard_blocks()를 넘기면 표준 블록 전체가 보입니다." }));
+    return;
+  }
+  const list = el("div", { class: "catalog-list" });
+  const search = el("input", {
+    type: "search", placeholder: "이름·역할·설명 검색", "aria-label": "블록 카탈로그 검색", value: state.catalogFilter,
+    on: { input: event => { state.catalogFilter = event.target.value; catalogRows(list, entries); } }
+  });
+  body.appendChild(el("p", null, search));
+  body.appendChild(list);
+  catalogRows(list, entries);
+}
+
+function renderCatalogEntry(body, entry) {
+  body.appendChild(el("div", { class: "title-row" }, [
+    el("span", { class: "name", text: entry.name }),
+    el("span", { class: "badge", text: KIND_LABELS[entry.kind] || entry.kind }),
+    el("span", { class: "badge", text: entry.used ? "사용 중" : "미사용" })
+  ]));
+  body.appendChild(kv([
+    ["id", el("code", { text: entry.id })],
+    ["역할", entry.role],
+    ["설명", entry.description],
+    ["위치", locationText(entry.location)]
+  ]));
+  renderInterface(body, entry.interface);
+  if (entry.used && state.graph.items.has(entry.id)) body.appendChild(el("p", null, jumpButton(entry.id, "그래프에서 보기")));
+  else body.appendChild(el("p", { class: "muted", text: "이 앱의 에이전트는 아직 이 블록을 부르지 않습니다." }));
+}
+
+function roleGroups() {
+  const groups = new Map();
+  for (const node of state.manifest.nodes) {
+    if (node.kind !== "block" || !node.role) continue;
+    if (!groups.has(node.role)) groups.set(node.role, []);
+    groups.get(node.role).push(node);
+  }
+  return [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+function wrappersOf(node) {
+  if (node.kind !== "block" || !node.role) return [];
+  const callers = new Set(state.manifest.edges.filter(e => e.to === node.id).map(e => e.from));
+  return state.manifest.nodes.filter(n => n.kind === "block" && n.role === node.role && callers.has(n.id));
+}
+
+function nodeLinks(nodes) {
+  return el("span", null, nodes.flatMap((n, index) => [index ? ", " : "", jumpButton(n.id, n.name)]));
+}
+
+function renderRoles(body) {
+  body.appendChild(el("h3", { text: "역할별 블록" }));
+  const groups = roleGroups();
+  if (!groups.length) {
+    body.appendChild(el("p", { class: "muted", text: "역할이 지정된 블록이 없습니다." }));
+    return;
+  }
+  body.appendChild(kv(groups.map(([role, nodes]) => [role, nodeLinks(nodes)])));
+}
+
+function renderWrappers(body, node) {
+  const wrappers = wrappersOf(node);
+  if (!wrappers.length) return;
+  body.appendChild(el("h3", { text: "이 블록을 감싼 같은 역할의 블록" }));
+  body.appendChild(kv(wrappers.map(w => [jumpButton(w.id, w.name), w.description || "설명 없음"])));
+}
+
+function renderPolicy(body) {
+  const p = state.manifest.policy;
+  body.appendChild(el("h3", { text: "정책" }));
+  const layers = p.layers.length
+    ? el("ol", { style: "margin:0;padding-left:18px" }, p.layers.map(l => el("li", null, [el("code", { text: l.name || "(이름 없음)" }), ` · 출처 ${l.source || "미상"}`])))
+    : null;
+  body.appendChild(kv([
+    ["필수 차원", codeList(p.required_dimensions)],
+    ["정책 계층", layers],
+    ["policy_version", p.policy_version]
+  ]));
+}
+
+function locationText(location) {
+  if (!location || !location.file) return null;
+  return el("code", { text: location.line ? `${location.file}:${location.line}` : location.file });
+}
+
+function renderCodeNode(body, node) {
+  body.appendChild(el("div", { class: "title-row" }, [
+    el("span", { class: "name", text: node.name }),
+    el("span", { class: "badge", text: KIND_LABELS[node.kind] || node.kind }),
+    el("span", { class: "badge", text: "흐름(코드)" })
+  ]));
+  const routeSlot = node.route && state.graph.items.get(node.route);
+  const dimensionSlot = node.dimension && state.manifest.slots.find(s => s.kind === "verifier" && s.target === node.dimension);
+  body.appendChild(el("h3", { text: "선언" }));
+  body.appendChild(kv([
+    ["id", el("code", { text: node.id })],
+    ["역할", node.role],
+    ["설명", node.description],
+    ["위치", locationText(node.location)],
+    ["부여(grants)", codeList(node.grants)],
+    ["요구(requires)", codeList(node.requires)],
+    ["경로(route)", node.route ? el("span", null, [el("code", { text: node.route }), routeSlot && routeSlot.isSlot ? el("span", null, [" ", jumpButton(node.route, "슬롯 보기")]) : null]) : null],
+    ["호출 범위(calls)", callScope(node.calls)],
+    ["퍼미션(permission)", node.permission ? el("code", { text: node.permission }) : null],
+    ["차원(dimension)", node.dimension ? el("span", null, [el("code", { text: node.dimension }), dimensionSlot ? el("span", null, [" ", jumpButton(dimensionSlot.id, "검증기 슬롯 보기")]) : null]) : null]
+  ]));
+  renderInterface(body, node.interface);
+  renderWrappers(body, node);
+  const agent = state.manifest.agents.find(a => a.node_id === node.id);
+  if (agent) {
+    body.appendChild(el("h3", { text: "에이전트 진입점" }));
+    body.appendChild(kv([
+      ["agent id", agent.id],
+      ["진입점", agent.entrypoint ? el("code", { text: agent.entrypoint }) : null],
+      ["요구 차원", codeList(agent.requires)]
+    ]));
+  }
+}
+
+const PARAMETER_KINDS = {
+  positional_only: "위치 전용",
+  positional: "위치·키워드",
+  variadic_positional: "가변 위치(*)",
+  keyword_only: "키워드 전용",
+  variadic_keyword: "가변 키워드(**)"
+};
+
+function parameterText(parameter) {
+  const parts = [parameter.annotation || "타입 미표기", PARAMETER_KINDS[parameter.kind] || parameter.kind];
+  parts.push(parameter.default ? `기본값 ${parameter.default}` : parameter.kind.startsWith("variadic") ? "선택" : "필수");
+  return parts.join(" · ");
+}
+
+function renderInterface(body, signature) {
+  body.appendChild(el("h3", { text: "인터페이스" }));
+  if (!signature) {
+    body.appendChild(el("p", { class: "muted", text: "소스에서 시그니처를 읽을 수 없습니다." }));
+    return;
+  }
+  body.appendChild(el("pre", { class: "signature" }, el("code", { text: signature.text })));
+  body.appendChild(kv([
+    ...signature.parameters.map(p => [p.name, parameterText(p)]),
+    ["반환", signature.returns]
+  ]));
+}
+
+function callScope(calls) {
+  if (calls === null) return el("span", { class: "muted", text: "선언 없음 · 제한하지 않음" });
+  if (!calls.length) return el("span", { text: "어떤 경로도 부를 수 없음" });
+  return codeList(calls);
+}
+
+function renderGhost(body, item) {
+  body.appendChild(el("div", { class: "title-row" }, [
+    el("span", { class: "name", text: item.id }),
+    el("span", { class: "badge level-warning", text: "미해결 대상" })
+  ]));
+  body.appendChild(el("p", { class: "muted", text: "간선이 가리키는 id가 매니페스트의 노드나 슬롯에 없습니다. 정적 분석이 호출 대상을 확정하지 못한 경우입니다." }));
+}
+
+function renderGate(body) {
+  body.appendChild(el("div", { class: "title-row" }, [
+    el("span", { class: "name", text: "release gate" }),
+    el("span", { class: "badge", text: "Core" }),
+    el("span", { class: "badge", text: "교체 불가" })
+  ]));
+  body.appendChild(el("p", { text: "모든 출력은 Core의 release gate를 거칩니다. 필수 차원의 검증 결과와 정책으로 송출 여부를 판정하며, 슬롯처럼 다른 구현으로 바꿀 수 없습니다." }));
+  renderPolicy(body);
+}
+
+function slotRoute(slot) {
+  const source = slot.target || slot.id;
+  const match = /^([a-z_]+):([^.]+)\.(.+)$/.exec(source || "");
+  return match ? [match[1], match[2], match[3]] : null;
+}
+
+function generatedSnippet(slot, candidate) {
+  const className = shortName(candidate.implementation);
+  if (!className) return null;
+  if (slot.kind === "verifier") return `verifiers=[${className}()]`;
+  const route = slotRoute(slot);
+  if (!route) return null;
+  return `adapters={(${route.map(part => JSON.stringify(part)).join(", ")}): ${className}()}`;
+}
+
+function renderSlot(body, slot) {
+  body.appendChild(el("div", { class: "title-row" }, [
+    el("span", { class: "name", text: slot.id }),
+    el("span", { class: "badge", text: KIND_LABELS[`${slot.kind}-slot`] || slot.kind }),
+    el("span", { class: "badge", text: "슬롯(교체 가능)" })
+  ]));
+  body.appendChild(el("h3", { text: "대상" }));
+  body.appendChild(kv([["target", slot.target ? el("code", { text: slot.target }) : null], ["종류", slot.kind]]));
+  body.appendChild(el("h3", { text: "활성 구현" }));
+  body.appendChild(slot.active.length
+    ? el("ul", { class: "plain" }, slot.active.map(a => el("li", null, [el("code", { text: a.implementation || "(이름 없음)" }), a.version ? ` · 버전 ${a.version}` : ""])))
+    : el("p", { class: "muted", text: "활성 구현이 없습니다." }));
+  body.appendChild(el("h3", { text: "후보" }));
+  if (!slot.candidates.length) body.appendChild(el("p", { class: "muted", text: "후보가 없습니다." }));
+  slot.candidates.forEach((candidate, index) => {
+    const card = el("div", { class: `candidate${candidate.compatible ? "" : " incompatible"}` });
+    card.appendChild(el("div", { class: "head" }, [
+      el("code", { text: candidate.implementation || "(이름 없음)" }),
+      candidate.version ? el("span", { class: "muted", text: `버전 ${candidate.version}` }) : null,
+      el("span", { class: `badge ${candidate.compatible ? "ok" : "fail"}`, text: candidate.compatible ? "호환" : "비호환" })
+    ]));
+    if (candidate.diagnostics.length) {
+      card.appendChild(el("ul", null, candidate.diagnostics.map(d => el("li", { text: d }))));
+    }
+    if (candidate.compatible) {
+      card.appendChild(el("button", {
+        type: "button", class: "candidate-select", "aria-pressed": state.candidateIndex === index ? "true" : "false",
+        text: "이 후보로 구성 제안 보기",
+        on: { click: () => { state.candidateIndex = state.candidateIndex === index ? null : index; renderSide(); focusSnippet(); } }
+      }));
+    } else {
+      card.appendChild(el("p", { class: "muted", style: "margin:6px 0 0", text: "비호환 후보는 구성 제안을 만들지 않습니다." }));
+    }
+    body.appendChild(card);
+  });
+  const chosen = state.candidateIndex !== null ? slot.candidates[state.candidateIndex] : null;
+  if (chosen && chosen.compatible) body.appendChild(renderSnippet(slot, chosen));
+}
+
+function focusSnippet() {
+  const box = document.querySelector("#side-body .snippet pre");
+  if (box) box.focus();
+}
+
+function renderSnippet(slot, candidate) {
+  const snippet = candidate.snippet || generatedSnippet(slot, candidate);
+  const box = el("div", { class: "snippet", role: "region", "aria-label": "구성 제안" });
+  if (!snippet) {
+    box.appendChild(el("div", { class: "snippet-head", text: "슬롯 대상을 경로로 해석할 수 없어 구성 제안을 만들지 못했습니다." }));
+    return box;
+  }
+  const status = el("span", { class: "muted", "aria-live": "polite" });
+  const pre = el("pre", { tabindex: 0 }, el("code", { text: snippet }));
+  box.appendChild(el("div", { class: "snippet-head" }, [
+    el("span", { text: candidate.snippet ? "구성 제안(매니페스트 제공)" : "구성 제안(뷰어 생성)" }),
+    el("span", null, [status, " ", el("button", { type: "button", text: "복사", on: { click: () => copyText(snippet, pre, status) } })])
+  ]));
+  box.appendChild(pre);
+  box.appendChild(el("div", { class: "snippet-head", text: "제안일 뿐입니다. 런타임이 시작할 때 이 구성을 검증하며, 뷰어는 흐름이나 정책을 수정하지 않습니다." }));
+  return box;
+}
+
+function copyText(value, pre, status) {
+  const done = () => { status.textContent = "복사했습니다"; };
+  const fallback = () => {
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    status.textContent = document.execCommand && document.execCommand("copy") ? "복사했습니다" : "선택했습니다. Ctrl+C로 복사하세요";
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(value).then(done, fallback);
+  else fallback();
+}
+
+function renderConnections(body, id) {
+  const graph = state.graph;
+  const all = [...graph.edges, ...graph.coreLinks];
+  const incoming = all.filter(e => e.to === id);
+  const outgoing = all.filter(e => e.from === id);
+  if (!incoming.length && !outgoing.length) return;
+  body.appendChild(el("h3", { text: "연결" }));
+  const items = [];
+  const describe = (edge, other, arrow) => el("li", null, [
+    arrow, " ", jumpButton(other, other === GATE_ID ? "release gate" : other), " ",
+    el("span", { class: `badge${edge.certainty === "unresolved" ? " level-warning" : ""}`, text: edge.certainty === "core-link" ? "Core" : CERTAINTY_LABELS[edge.certainty] })
+  ]);
+  for (const e of incoming) items.push(describe(e, e.from, "←"));
+  for (const e of outgoing) items.push(describe(e, e.to, "→"));
+  body.appendChild(el("ul", { class: "plain" }, items));
+}
+
+function renderNodeDiagnostics(body, id) {
+  const diagnostics = state.manifest.diagnostics.filter(d => d.node_id === id);
+  if (!diagnostics.length) return;
+  body.appendChild(el("h3", { text: "진단" }));
+  body.appendChild(el("ul", { class: "plain" }, diagnostics.map(d => el("li", null, [
+    el("span", { class: `badge level-${d.level}`, text: d.level }), " ",
+    d.code ? el("code", { text: d.code }) : null, " ", d.message || ""
+  ]))));
+}
+
+function parseAudit(content) {
+  const lines = content.split(/\r?\n/);
+  const endsWithNewline = /\n$/.test(content);
+  const events = [];
+  let invalid = 0;
+  let torn = 0;
+  let lastNonEmpty = -1;
+  lines.forEach((line, index) => { if (line.trim()) lastNonEmpty = index; });
+  lines.forEach((line, index) => {
+    if (!line.trim()) return;
+    let record;
+    try {
+      record = JSON.parse(line);
+    } catch (error) {
+      if (index === lastNonEmpty && !endsWithNewline) torn += 1;
+      else invalid += 1;
+      return;
+    }
+    const event = validateAuditRecord(record);
+    if (event) { event.line = index + 1; event.sequence = events.length; events.push(event); }
+    else invalid += 1;
+  });
+  return { events, invalid, torn };
+}
+
+function validateAuditRecord(record) {
+  if (!isObject(record)) return null;
+  for (const name of ["schema_version", "event_id", "timestamp", "event_type", "run_id"]) {
+    if (typeof record[name] !== "string" || !record[name]) return null;
+  }
+  if (!KNOWN_EVENT_TYPES.has(record.event_type)) return null;
+  const time = Date.parse(record.timestamp);
+  if (Number.isNaN(time)) return null;
+  for (const name of OPTIONAL_TEXT_FIELDS) {
+    if (record[name] !== undefined && record[name] !== null && typeof record[name] !== "string") return null;
+  }
+  if (record.replayed !== undefined && typeof record.replayed !== "boolean") return null;
+  const attributes = record.attributes === undefined ? {} : record.attributes;
+  if (!isObject(attributes)) return null;
+  const event = {
+    schema_version: record.schema_version,
+    event_id: record.event_id,
+    timestamp: record.timestamp,
+    time,
+    event_type: record.event_type,
+    run_id: record.run_id,
+    replayed: record.replayed === true,
+    attributes: {}
+  };
+  for (const name of OPTIONAL_TEXT_FIELDS) event[name] = typeof record[name] === "string" ? record[name] : null;
+  for (const [key, value] of Object.entries(attributes)) event.attributes[key] = text(value);
+  return event;
+}
+
+function eventOutcome(event) {
+  const type = event.event_type;
+  if (type.endsWith(".failed")) return "failed";
+  if (type === "operation.denied") return "blocked";
+  if (type === "verification.completed") {
+    return event.decision === "pass" || event.decision === "not_applicable" ? "completed" : "failed";
+  }
+  if (type === "release.decided") return event.decision === "release" ? "completed" : "blocked";
+  if (type.endsWith(".completed")) return "completed";
+  return "started";
+}
+
+function worst(a, b) {
+  if (!a) return b;
+  return STATUS[b].rank > STATUS[a].rank ? b : a;
+}
+
+function runEvents() {
+  if (!state.audit || !state.runId) return [];
+  return state.audit.events
+    .filter(e => e.run_id === state.runId)
+    .sort((a, b) => (a.time - b.time) || (a.sequence - b.sequence));
+}
+
+function eventsForItem(id) {
+  const graph = state.graph;
+  const item = graph && graph.items.get(id);
+  return runEvents().filter(event => {
+    if (event.node_id === id) return true;
+    if (id === GATE_ID) return event.event_type === "release.decided";
+    if (item && item.isSlot && event.node_id !== id) return event.target === item.data.id || (item.data.target && event.target === item.data.target);
+    return false;
+  });
+}
+
+function currentStatuses() {
+  if (!state.graph || !state.audit || !state.runId) return null;
+  const statuses = new Map();
+  for (const id of state.graph.items.keys()) {
+    let status = null;
+    for (const event of eventsForItem(id)) status = worst(status, eventOutcome(event));
+    if (status) statuses.set(id, status);
+  }
+  return statuses;
+}
+
+function eventSummary(event) {
+  const parts = [event.event_type];
+  if (event.target) parts.push(`→ ${event.target}`);
+  if (event.decision) parts.push(`[${event.decision}]`);
+  if (event.reason_code) parts.push(`(${event.reason_code})`);
+  return parts.join(" ");
+}
+
+function renderNodeEvents(body, id) {
+  if (!state.audit || !state.runId) return;
+  const events = eventsForItem(id);
+  body.appendChild(el("h3", { text: `실행 기록 · ${state.runId}` }));
+  if (!events.length) {
+    body.appendChild(el("p", { class: "muted", text: "이 실행에서 이 노드는 실행되지 않았습니다." }));
+    return;
+  }
+  let status = null;
+  for (const event of events) status = worst(status, eventOutcome(event));
+  body.appendChild(el("p", null, [el("span", { class: `badge ${STATUS[status].badge}`, text: STATUS[status].label })]));
+  body.appendChild(el("ul", { class: "plain" }, events.map(event => el("li", null, [
+    el("code", { text: eventSummary(event) }),
+    event.replayed ? el("span", null, [" ", el("span", { class: "badge replayed", text: "재연" })]) : null
+  ]))));
+}
+
+function renderDiagnostics() {
+  const host = document.getElementById("diagnostics");
+  clear(host);
+  if (!state.manifest) {
+    host.appendChild(el("p", { class: "muted", style: "padding:6px 12px", text: "매니페스트를 불러오면 진단이 표시됩니다." }));
+    return;
+  }
+  const entries = state.manifest.diagnostics.map(d => ({ ...d, origin: "manifest" }));
+  for (const edge of state.manifest.edges) {
+    if (edge.certainty === "unresolved") {
+      entries.push({ level: "warning", code: "unresolved_edge", message: `미해결 간선: ${edge.from} → ${edge.to}. 실행 시 호출 대상이 달라질 수 있습니다.`, node_id: edge.from, origin: "viewer" });
+    }
+  }
+  for (const item of state.graph.items.values()) {
+    if (item.ghost) entries.push({ level: "warning", code: "unknown_endpoint", message: `간선이 매니페스트에 없는 id "${item.id}"를 가리킵니다.`, node_id: item.id, origin: "viewer" });
+  }
+  if (!entries.length) {
+    host.appendChild(el("p", { class: "muted", style: "padding:6px 12px", text: "진단 항목이 없습니다." }));
+    return;
+  }
+  const order = { error: 0, warning: 1, info: 2 };
+  entries.sort((a, b) => order[a.level] - order[b.level]);
+  host.appendChild(el("ul", { class: "plain diag-list", id: "diagnostic-list" }, entries.map(d => el("li", null, [
+    el("span", { class: `badge level-${d.level}`, text: d.level === "error" ? "오류" : d.level === "warning" ? "경고" : "정보" }),
+    d.code ? el("code", { text: d.code }) : null,
+    el("span", { text: d.message || "" }),
+    d.node_id && state.graph.items.has(d.node_id) ? jumpButton(d.node_id) : (d.node_id ? el("code", { text: d.node_id }) : null),
+    d.origin === "viewer" ? el("span", { class: "muted", text: "(뷰어 판단)" }) : null
+  ]))));
+}
+
+function runIds() {
+  const ids = [];
+  for (const event of state.audit.events) if (!ids.includes(event.run_id)) ids.push(event.run_id);
+  return ids;
+}
+
+function renderExecution() {
+  const host = document.getElementById("execution");
+  clear(host);
+  if (!state.audit) {
+    host.appendChild(el("p", { class: "muted", style: "padding:6px 12px", text: "감사 로그(JSON Lines)를 불러오면 실행을 선택해 결과를 그래프에 겹쳐 볼 수 있습니다." }));
+    return;
+  }
+  const ids = runIds();
+  const selector = el("select", {
+    id: "run-select", "aria-label": "실행 선택",
+    on: { change: event => { state.runId = event.target.value; refresh(); } }
+  }, [el("option", { value: "", text: "(오버레이 끄기)" }), ...ids.map(id => {
+    const count = state.audit.events.filter(e => e.run_id === id).length;
+    const option = el("option", { value: id, text: `${id} · 이벤트 ${count}개` });
+    if (id === state.runId) option.selected = true;
+    return option;
+  })]);
+  if (!state.runId) selector.firstChild.selected = true;
+  host.appendChild(el("div", { class: "run-bar" }, [
+    el("label", { for: "run-select", text: "실행(run_id)" }), selector,
+    el("span", { class: "muted", text: `전체 이벤트 ${state.audit.events.length}개 · 실행 ${ids.length}개` })
+  ]));
+  if (!state.runId) return;
+  const events = runEvents();
+  const wrap = el("div", { class: "two-col" });
+  const treeBox = el("div", null, [el("h3", { style: "font-size:13px;margin:8px 12px 0", text: "실행 트리(operation_id 기준)" })]);
+  treeBox.appendChild(renderExecutionTree(events));
+  const timelineBox = el("div", null, [el("h3", { style: "font-size:13px;margin:8px 12px 4px", text: "이벤트 타임라인" })]);
+  timelineBox.appendChild(renderTimeline(events));
+  wrap.appendChild(treeBox);
+  wrap.appendChild(timelineBox);
+  host.appendChild(wrap);
+}
+
+function renderExecutionTree(events) {
+  const operations = new Map();
+  const loose = [];
+  for (const event of events) {
+    if (!event.operation_id) { loose.push(event); continue; }
+    if (!operations.has(event.operation_id)) operations.set(event.operation_id, { id: event.operation_id, parent: null, events: [], children: [] });
+    const operation = operations.get(event.operation_id);
+    operation.events.push(event);
+    if (event.parent_operation_id && !operation.parent) operation.parent = event.parent_operation_id;
+  }
+  const roots = [];
+  const orphans = new Map();
+  for (const operation of operations.values()) {
+    if (!operation.parent) roots.push(operation);
+    else if (operations.has(operation.parent) && operation.parent !== operation.id) operations.get(operation.parent).children.push(operation);
+    else {
+      if (!orphans.has(operation.parent)) orphans.set(operation.parent, []);
+      orphans.get(operation.parent).push(operation);
+    }
+  }
+  const renderOperation = (operation, trail) => {
+    let status = null;
+    for (const event of operation.events) status = worst(status, eventOutcome(event));
+    const nodes = [...new Set(operation.events.map(e => e.node_id).filter(Boolean))];
+    const replayed = operation.events.some(e => e.replayed);
+    const item = el("li", null, [
+      el("span", { class: "op" }, [
+        el("span", { class: `badge ${STATUS[status].badge}`, text: STATUS[status].label }),
+        el("code", { text: operation.id }),
+        ...nodes.map(id => state.graph && state.graph.items.has(id) ? jumpButton(id) : el("span", { class: "muted", text: id })),
+        nodes.length ? null : el("span", { class: "muted", text: "node_id 없음" }),
+        replayed ? el("span", { class: "badge replayed", text: "재연" }) : null
+      ]),
+      el("div", { class: "events", text: operation.events.map(eventSummary).join(" · ") })
+    ]);
+    const children = operation.children.filter(child => !trail.has(child.id));
+    if (children.length) {
+      const next = new Set(trail).add(operation.id);
+      item.appendChild(el("ul", null, children.map(child => renderOperation(child, next))));
+    }
+    return item;
+  };
+  const tree = el("ul", { class: "tree", "aria-label": "실행 트리" });
+  for (const root of roots) tree.appendChild(renderOperation(root, new Set([root.id])));
+  for (const [parent, children] of orphans) {
+    tree.appendChild(el("li", null, [
+      el("span", { class: "op" }, [el("span", { class: "badge level-warning", text: "미상" }), el("span", { class: "muted", text: `상위 operation ${parent}가 이 실행 기록에 없습니다` })]),
+      el("ul", null, children.map(child => renderOperation(child, new Set([child.id]))))
+    ]));
+  }
+  if (loose.length) {
+    tree.appendChild(el("li", null, [
+      el("span", { class: "op" }, [el("span", { class: "badge", text: "operation 없음" })]),
+      el("div", { class: "events", text: loose.map(eventSummary).join(" · ") })
+    ]));
+  }
+  return tree;
+}
+
+function renderTimeline(events) {
+  const table = el("table", { id: "timeline" });
+  table.appendChild(el("thead", null, el("tr", null, ["#", "시각", "event_type", "node_id", "target", "decision", "reason_code", "비고"].map(h => el("th", { scope: "col", text: h })))));
+  const tbody = el("tbody");
+  events.forEach((event, index) => {
+    const known = event.node_id && state.graph && state.graph.items.has(event.node_id);
+    const row = el("tr", {
+      class: `o-${eventOutcome(event)}${known ? " clickable" : ""}`,
+      tabindex: known ? 0 : null,
+      "data-event-id": event.event_id,
+      on: known ? {
+        click: () => select(event.node_id),
+        keydown: e => { if (e.key === "Enter") select(event.node_id); }
+      } : null
+    }, [
+      el("td", { text: String(index + 1) }),
+      el("td", { class: "time", title: event.timestamp, text: event.timestamp.replace(/^\d{4}-\d{2}-\d{2}T/, "") }),
+      el("td", null, el("code", { text: event.event_type })),
+      el("td", { text: event.node_id || "—", class: event.node_id ? null : "muted" }),
+      el("td", { text: event.target || "" }),
+      el("td", { text: event.decision || "" }),
+      el("td", { text: event.reason_code || "" }),
+      el("td", null, [
+        event.replayed ? el("span", { class: "badge replayed", text: "재연" }) : null,
+        event.node_id && !known && state.graph ? el("span", { class: "badge level-warning", text: "매니페스트에 없음" }) : null
+      ])
+    ]);
+    tbody.appendChild(row);
+  });
+  table.appendChild(tbody);
+  return el("div", { class: "scroll" }, table);
+}
+
+function notice(level, message) {
+  return el("p", { class: `notice ${level}`, text: message });
+}
+
+function renderNotices() {
+  const host = document.getElementById("notices");
+  clear(host);
+  for (const message of state.loadErrors) host.appendChild(notice("error", message));
+  for (const message of state.manifestWarnings) host.appendChild(notice("", message));
+  if (state.audit) {
+    const { invalid, torn } = state.audit;
+    if (invalid || torn) {
+      const parts = [];
+      if (invalid) parts.push(`형식이 올바르지 않은 줄 ${invalid}개`);
+      if (torn) parts.push(`잘린 마지막 줄 ${torn}개`);
+      host.appendChild(notice("", `감사 로그에서 ${parts.join(", ")}를 건너뛰었습니다.`));
+    }
+    if (!state.audit.events.length) host.appendChild(notice("error", "감사 로그에서 읽을 수 있는 이벤트가 없습니다."));
+  }
+  if (state.audit && state.runId) {
+    const events = runEvents();
+    const missing = events.filter(e => !e.node_id).length;
+    if (missing) host.appendChild(notice("info", `실행 ${state.runId}의 이벤트 ${missing}개에 node_id가 없어 그래프 노드와 연결하지 못했습니다. 타임라인과 실행 트리에는 표시됩니다.`));
+    if (state.graph) {
+      const unknown = [...new Set(events.map(e => e.node_id).filter(id => id && !state.graph.items.has(id)))];
+      if (unknown.length) host.appendChild(notice("", `매니페스트에 없는 node_id가 감사 로그에 있습니다: ${unknown.join(", ")}`));
+    }
+    const version = state.manifest && state.manifest.version;
+    const codeVersions = [...new Set(events.map(e => e.attributes.code_version).filter(Boolean))];
+    const differing = version ? codeVersions.filter(v => v !== version) : [];
+    if (differing.length) {
+      host.appendChild(notice("", `매니페스트 버전(${version})과 감사 로그의 code_version(${differing.join(", ")})이 다릅니다. 오버레이가 지금 코드 구조와 맞지 않을 수 있습니다.`));
+    }
+  }
+}
+
+function refresh() {
+  renderLegend();
+  renderNotices();
+  renderGraph();
+  renderSide();
+  renderDiagnostics();
+  renderExecution();
+}
+
+function loadManifestText(content, name) {
+  let raw;
+  try {
+    raw = JSON.parse(content);
+  } catch (error) {
+    state.loadErrors.push(`매니페스트 ${name}을(를) JSON으로 읽지 못했습니다: ${error.message}`);
+    return;
+  }
+  try {
+    const { manifest, warnings } = normalizeManifest(raw);
+    state.manifest = manifest;
+    state.manifestWarnings = warnings;
+    state.graph = buildGraph(manifest);
+    state.selection = null;
+    state.candidateIndex = null;
+    document.getElementById("manifest-name").textContent = name;
+  } catch (error) {
+    state.loadErrors.push(`매니페스트 ${name}: ${error.message}`);
+  }
+}
+
+function loadAuditText(content, name) {
+  state.audit = parseAudit(content);
+  const ids = runIds();
+  state.runId = ids.includes(state.runId) ? state.runId : (ids[0] || "");
+  document.getElementById("audit-name").textContent = name;
+}
+
+function looksLikeManifest(content) {
+  try {
+    const value = JSON.parse(content);
+    return isObject(value) && ("nodes" in value || "slots" in value || "agents" in value);
+  } catch (error) {
+    return false;
+  }
+}
+
+async function readFiles(files, forced) {
+  state.loadErrors = [];
+  for (const file of files) {
+    const content = await file.text();
+    const kind = forced || (/\.jsonl$/i.test(file.name) ? "audit" : looksLikeManifest(content) ? "manifest" : "audit");
+    if (kind === "manifest") loadManifestText(content, file.name);
+    else loadAuditText(content, file.name);
+  }
+  refresh();
+}
+
+function sameOriginUrl(value) {
+  if (location.protocol !== "http:" && location.protocol !== "https:") {
+    throw new Error("쿼리 매개변수로 불러오기는 http(s)로 연 페이지에서만 됩니다. 예: python -m http.server");
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value) || /^[\\/]{2}/.test(value) || /^[/\\][\\]/.test(value)) {
+    throw new Error(`"${value}"는 상대 경로가 아닙니다. 같은 출처의 상대 경로만 허용합니다.`);
+  }
+  const url = new URL(value, location.href);
+  if (url.origin !== location.origin) throw new Error(`"${value}"는 다른 출처를 가리킵니다.`);
+  return url;
+}
+
+async function fetchParameter(name) {
+  const value = new URLSearchParams(location.search).get(name);
+  if (value === null || value === "") return null;
+  const label = name === "manifest" ? "매니페스트" : "감사 로그";
+  try {
+    const url = sameOriginUrl(value);
+    const response = await fetch(url, { credentials: "same-origin", redirect: "error" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return { content: await response.text(), name: value };
+  } catch (error) {
+    state.loadErrors.push(`${label} ?${name}= 를 불러오지 못했습니다: ${error.message}`);
+    return null;
+  }
+}
+
+async function loadFromQuery() {
+  const manifest = await fetchParameter("manifest");
+  const audit = await fetchParameter("audit");
+  if (manifest) loadManifestText(manifest.content, manifest.name);
+  if (audit) loadAuditText(audit.content, audit.name);
+  refresh();
+  document.body.setAttribute("data-ready", "true");
+  if (new URLSearchParams(location.search).get("watch") === "1") watchManifest(manifest ? manifest.content : null);
+}
+
+function watchManifest(initial) {
+  let last = initial;
+  let busy = false;
+  setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const previousErrors = state.loadErrors.join("\n");
+      state.loadErrors = [];
+      const manifest = await fetchParameter("manifest");
+      if (manifest && manifest.content !== last) {
+        last = manifest.content;
+        const selection = state.selection;
+        loadManifestText(manifest.content, manifest.name);
+        if (selection && state.graph && state.graph.items.has(selection)) state.selection = selection;
+        refresh();
+      } else if (state.loadErrors.join("\n") !== previousErrors) {
+        if (!manifest) last = null;
+        refresh();
+      }
+    } finally {
+      busy = false;
+    }
+  }, WATCH_INTERVAL_MS);
+}
+
+document.getElementById("manifest-input").addEventListener("change", event => {
+  if (event.target.files.length) readFiles([event.target.files[0]], "manifest");
+  event.target.value = "";
+});
+document.getElementById("audit-input").addEventListener("change", event => {
+  if (event.target.files.length) readFiles([event.target.files[0]], "audit");
+  event.target.value = "";
+});
+
+let dragDepth = 0;
+document.addEventListener("dragenter", event => {
+  if (!event.dataTransfer || !Array.from(event.dataTransfer.types).includes("Files")) return;
+  dragDepth += 1;
+  document.body.classList.add("dragging");
+});
+document.addEventListener("dragleave", () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) document.body.classList.remove("dragging");
+});
+document.addEventListener("dragover", event => event.preventDefault());
+document.addEventListener("drop", event => {
+  event.preventDefault();
+  dragDepth = 0;
+  document.body.classList.remove("dragging");
+  const files = Array.from((event.dataTransfer && event.dataTransfer.files) || []);
+  if (files.length) readFiles(files, null);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && (state.selection || state.catalogSelection)) showOverview();
+});
+
+loadFromQuery();
+</script>
+</body>
+</html>
