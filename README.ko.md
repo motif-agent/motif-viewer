@@ -1,0 +1,461 @@
+<p align="right"><a href="README.md">English</a> · <b>한국어</b></p>
+
+<div align="center">
+
+<img src=".github/assets/banner.svg" alt="motif viewer: See the shape of your agent. 일반 Python 함수에 데코레이터를 붙이면 브라우저에서 호출 그래프를 보여 줍니다." width="100%">
+
+<br>
+<br>
+
+<p>
+일반 Python으로 작성한 에이전트 코드를 탐색 가능한 호출 그래프로 보여 주는, 의존성 없는 뷰어입니다.<br>
+함수에 <code>@agent</code>, <code>@step</code>, <code>@tool</code>, <code>@model</code>을 붙이면 끝입니다. 그 밖에는 아무것도 바뀌지 않습니다.
+</p>
+
+<p>
+<a href="https://github.com/motif-agent/motif-viewer/actions/workflows/ci.yml"><img src="https://github.com/motif-agent/motif-viewer/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+<a href="https://pypi.org/project/motif-viewer/"><img src="https://img.shields.io/pypi/v/motif-viewer?style=flat-square&label=pypi&labelColor=0A0C10&color=3DDC97" alt="PyPI 버전"></a>
+<a href="https://pypi.org/project/motif-viewer/"><img src="https://img.shields.io/pypi/pyversions/motif-viewer?style=flat-square&label=python&labelColor=0A0C10&color=3DDC97" alt="Python 버전"></a>
+<a href="#의존성-0개"><img src="https://img.shields.io/badge/dependencies-0-3DDC97?style=flat-square&labelColor=0A0C10" alt="의존성 0개"></a>
+<a href="https://pypi.org/project/motif-viewer/"><img src="https://img.shields.io/badge/platform-OS%20independent-3DDC97?style=flat-square&labelColor=0A0C10" alt="플랫폼: OS 무관"></a>
+<a href="LICENSE"><img src="https://img.shields.io/pypi/l/motif-viewer?style=flat-square&label=license&labelColor=0A0C10&color=3DDC97" alt="라이선스"></a>
+</p>
+
+<p>
+<a href="#빠른-시작"><b>빠른 시작</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="#미리-보기"><b>데모</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="#사용법"><b>사용법</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://motif-agent.github.io/motif-doc"><b>문서</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="#레퍼런스"><b>레퍼런스</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://github.com/motif-agent/motif-agent"><b>motif-agent</b></a>
+</p>
+
+</div>
+
+<br>
+
+## 미리 보기
+
+<div align="center">
+<img src=".github/assets/demo.gif" alt="motif viewer 화면: 매니페스트를 불러온 고객 지원 에이전트의 호출 그래프, 스텝 하나의 상세 패널, 감사 로그를 겹쳐 완료·실패·차단 노드가 표시된 같은 그래프." width="100%">
+<br>
+<sub>작은 고객 지원 에이전트를 내장 뷰어로 연 화면입니다. 먼저 선언된 구조를 보고, 이어서 감사 로그의 실행 기록을 그 위에 겹칩니다.</sub>
+</div>
+
+<br>
+
+## 왜 motif viewer인가
+
+에이전트 코드는 옆으로 자랍니다. 진입 함수 하나가 여러 도우미 함수로 갈라지고, 모델 호출은 라우터 뒤에 숨고, 도구는 실행 중에 딕셔너리에서 골라집니다. 소스를 읽어도 전체 모양이 보이지 않고, 손으로 그린 다이어그램은 다음 커밋에서 낡습니다.
+
+motif viewer는 그 모양을 코드에서 직접 그립니다.
+
+- **에이전트를 쓰는 방식을 바꾸지 않습니다.** 데코레이터는 작은 표시만 붙이고 같은 함수를 그대로 돌려줍니다. 호출 방식, 시그니처, 반환값은 그대로입니다.
+- **에이전트를 실행하지 않습니다.** 함수가 존재하도록 모듈을 import할 뿐, 어떤 함수도 호출하지 않습니다. 그래프는 `ast`로 소스를 읽어 만들므로 API 키도, 네트워크도, 시험 입력도 필요 없습니다.
+- **확실하지 않은 것은 확실하지 않다고 말합니다.** 모든 간선은 `confirmed`, `possible`, `unresolved` 중 하나이고, 정적으로 풀 수 없는 호출은 조용히 빠지지 않고 진단으로 남습니다.
+- **아래에 깔린 것이 없는 패키지 하나입니다.** 의존성은 표준 라이브러리뿐이고, 뷰어는 wheel 안에 든 HTML 파일 하나입니다.
+
+<br>
+
+## 기능
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**프레임워크가 아니라 표시**<br>
+<sub>`@agent`, `@step`, `@tool`, `@model`은 그대로 쓰거나 `name=`, `description=`과 함께 씁니다. 지워도 코드 동작은 똑같습니다.</sub>
+
+</td>
+<td width="50%" valign="top">
+
+**부작용 없는 정적 분석**<br>
+<sub>호출 대상을 클로저, 모듈 전역, 내장 이름, 점 경로, `self.method()`, `Planner().plan()`에서 찾습니다. 에이전트의 어떤 코드도 실행하지 않습니다.</sub>
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**불확실성을 드러내는 간선**<br>
+<sub>본문 최상위 호출은 `confirmed`, 분기·반복·`try`·컴프리헨션 안이나 이른 `return` 뒤의 호출은 `possible`, 동적 디스패치는 `unresolved`이며 진단으로 보고합니다.</sub>
+
+</td>
+<td valign="top">
+
+**코딩 중 실시간 갱신**<br>
+<sub>`motif-viewer dev`는 로컬에서 그래프를 띄우고, 작업 디렉터리의 `.py` 파일이 바뀔 때마다 별도 프로세스에서 다시 만듭니다.</sub>
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**감사 로그 실행 오버레이**<br>
+<sub>motif-agent의 `JsonlAuditSink` 같은 JSON Lines 감사 로그를 불러오면 노드마다 완료·실패·차단·미실행 상태가 표시됩니다.</sub>
+
+</td>
+<td valign="top">
+
+**정적 파일로 공유**<br>
+<sub>`motif-viewer page`는 뷰어, 매니페스트, 선택적 감사 로그를 한 폴더에 써서 어떤 정적 파일 서버로도 열 수 있게 합니다.</sub>
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+<a id="의존성-0개"></a>**의존성 0개**<br>
+<sub>`dependencies = []`이며 시험이 이를 고정합니다. 뷰어 페이지는 엄격한 Content Security Policy 아래에서 외부 요청 없이 동작합니다.</sub>
+
+</td>
+<td valign="top">
+
+**열린 매니페스트 계약**<br>
+<sub>그래프는 검증기가 딸린 버전 있는 JSON 문서(`schema_version: "1"`)입니다. 이 형식을 내보내는 도구라면 무엇이든 이 뷰어를 쓸 수 있습니다.</sub>
+
+</td>
+</tr>
+</table>
+
+<br>
+
+## 빠른 시작
+
+Python 3.12 이상이 필요합니다.
+
+```bash
+pip install motif-viewer
+```
+
+다음 코드를 `my_agent.py`로 저장합니다.
+
+```python
+from motif.viewer import agent, model, step, tool
+
+
+@tool
+def search(query: str) -> list[str]: ...
+
+
+@model(name="claude-sonnet")
+def llm(prompt: str) -> str: ...
+
+
+@step
+def draft(question: str) -> str:
+    return llm(f"{question} {search(question)}")
+
+
+@agent(description="질문에 답한다")
+def rag(question: str) -> str:
+    return draft(question)
+```
+
+같은 디렉터리에서 뷰어를 띄웁니다.
+
+```bash
+motif-viewer dev my_agent:rag
+```
+
+```text
+에이전트 그래프: http://127.0.0.1:8000/index.html?manifest=manifest.json&watch=1
+파일을 저장하면 그래프가 다시 그려집니다. 끝내려면 Ctrl+C를 누르세요.
+```
+
+출력된 주소를 엽니다. `my_agent.py`를 고쳐 저장하면 그래프가 다시 그려집니다.
+
+> [!TIP]
+> 설치 없이 써 보려면 `uvx motif-viewer dev my_agent:rag`로 일회용 환경에서 같은 명령을 실행할 수 있습니다.
+
+<br>
+
+## 사용법
+
+### 매니페스트 내보내기
+
+CI, 코드 리뷰, 다른 도구에서 쓰도록 그래프를 JSON으로 씁니다.
+
+```bash
+motif-viewer manifest my_agent:rag -o manifest.json
+```
+
+표시한 함수는 노드가 되고, 호출은 확실성이 붙은 간선이 됩니다.
+
+```json
+{
+  "id": "my_agent.rag",
+  "kind": "agent",
+  "name": "rag",
+  "description": "질문에 답한다",
+  "location": { "file": "my_agent.py", "line": 17 },
+  "interface": { "text": "(question: str) -> str", "...": "..." }
+}
+```
+
+```json
+{ "from": "my_agent.rag", "to": "my_agent.draft", "certainty": "confirmed" }
+```
+
+참조를 여러 개 넘기거나 에이전트 리스트·튜플을 넘기면 매니페스트 하나에 함께 담깁니다. 예: `motif-viewer manifest app:agents other:helper`.
+
+### 정적 뷰어 배포
+
+뷰어를 매니페스트, 그리고 선택적으로 감사 로그와 함께 묶습니다.
+
+```bash
+motif-viewer page -o viewer --manifest manifest.json --audit audit.jsonl
+```
+
+```text
+뷰어를 viewer에 썼습니다.
+열 주소: index.html?manifest=manifest.json&audit=audit.jsonl
+로컬 서버: python -m http.server --bind 127.0.0.1 --directory viewer 8000
+브라우저: http://localhost:8000/index.html?manifest=manifest.json&audit=audit.jsonl
+```
+
+페이지를 연 뒤 파일을 끌어다 놓아도 됩니다.
+
+### Python에서 매니페스트 만들기
+
+```python
+from motif.viewer import build_manifest
+from motif.viewer.schema import validate_manifest
+
+from my_agent import rag
+
+manifest = build_manifest([rag], version="2026.11")
+validate_manifest(manifest)
+```
+
+문서가 schema v1과 맞지 않으면 `validate_manifest`가 `ManifestError`를 올립니다. 다른 도구가 만든 매니페스트도 같은 검사로 지킬 수 있습니다.
+
+### motif-agent와 함께
+
+[motif-agent](https://github.com/motif-agent/motif-agent)는 모델·도구 호출을 중재하고 정책 검증을 통과한 결과만 내보내는 런타임입니다. motif-viewer에 의존하며, 그 감사 로그(`JsonlAuditSink`)가 실행 오버레이가 읽는 JSON Lines 형식입니다. 두 파일을 `motif-viewer page`에 넘기면 선언된 구조와 실제 실행을 나란히 볼 수 있습니다. 런타임, 감사 로그, 이 뷰어를 쓰는 방법은 [motif 개발자 문서](https://motif-agent.github.io/motif-doc)에 있습니다.
+
+<br>
+
+## 아키텍처
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/architecture-dark.svg">
+  <img src=".github/assets/architecture.svg" alt="아키텍처: 데코레이터를 붙인 Python 함수를 정적 분석(marks.py, analysis.py, manifest.py, schema.py)이 읽어 schema v1 manifest.json을 만들고, 단일 파일 뷰어가 이를 그립니다. CLI는 manifest, dev, page 세 가지 방법으로 엽니다." width="100%">
+</picture>
+
+| 모듈 | 역할 |
+|---|---|
+| `marks.py` | 데코레이터 네 개와 `mark_of`. 표시는 함수의 속성 하나에 담깁니다. |
+| `analysis.py` | 호출 대상을 찾고 호출이 조건부인지 판단합니다. |
+| `manifest.py` | 각 진입 함수에서 `agent`·`step` 본문을 따라가며 노드, 간선, 진단을 만듭니다. |
+| `schema.py` | schema v1 상수, 필드 기본값, `validate_manifest`를 소유합니다. |
+| `loader.py` | `module:attribute` 참조를 현재 디렉터리에서도 찾아 import합니다. |
+| `server.py` | `dev` 서버: 경로 두 개, 파일 변경 감지, 하위 프로세스 재생성, `Host` 검사. |
+| `cli.py` | `manifest`, `dev`, `page` 명령. |
+| `index.html` | 그래프, 상세, 진단, 실행 오버레이를 담은 단일 파일 뷰어. |
+
+<br>
+
+## 비교
+
+에이전트 구조를 이해하는 다른 방법과 motif viewer의 관계입니다. 특정 제품이 아니라 접근 방식의 비교이며, 각각 쓰임새가 있습니다.
+
+| | 손으로 그린 다이어그램 | 프레임워크 그래프 내보내기 | 런타임 추적 | **motif viewer** |
+|---|:---:|:---:|:---:|:---:|
+| 일반 Python 함수에 쓸 수 있음 | 예 | 해당 프레임워크 그래프만 | 대개 가능, 계측 필요 | **예** |
+| 에이전트를 실행해야 함 | 아니요 | 대개 아니요 | 예 | **아니요** |
+| 코드와 동기화됨 | 아니요 | 예 | 예 | **예** |
+| *일어날 수 있는* 호출 표시 | 그렸다면 | 선언된 간선만 | 아니요 | **예, `possible`로** |
+| *실제로 일어난* 호출 표시 | 아니요 | 아니요 | 예 | **감사 로그가 있으면** |
+| 추가 의존성·서비스 | 없음 | 해당 프레임워크 | SDK, 흔히 백엔드 | **없음** |
+
+motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보완합니다. 코드가 무엇을 할 수 있는지는 motif viewer로, 한 번의 실행이 실제로 무엇을 했는지는 추적 도구나 감사 로그로 봅니다.
+
+<br>
+
+## 로드맵
+
+**0.1.0에 포함됨**
+
+- [x] `@agent`, `@step`, `@tool`, `@model` 데코레이터와 `mark_of`
+- [x] `confirmed` / `possible` / `unresolved` 간선과 진단을 내는 정적 호출 그래프 분석
+- [x] `validate_manifest`가 딸린 매니페스트 schema v1
+- [x] `manifest`, `dev`, `page` 명령
+- [x] 노드 상세, 진단, 감사 로그 실행 오버레이를 갖춘 단일 파일 뷰어
+- [x] Trusted Publishing을 통한 PyPI 배포
+
+0.1.0 이후의 공개 계획은 아직 없습니다. 아이디어와 요청은 [Issues](https://github.com/motif-agent/motif-viewer/issues)에서 다룹니다. 공개 이름을 바꿀 때는 이에 의존하는 motif-agent와 버전을 함께 맞춥니다.
+
+<br>
+
+## 기여하기
+
+오타 수정부터 분석 규칙까지 어떤 기여든 환영합니다. 이 프로젝트는 [uv](https://docs.astral.sh/uv/)를 씁니다.
+
+```bash
+git clone https://github.com/motif-agent/motif-viewer.git
+cd motif-viewer
+uv sync
+make quality
+```
+
+`make quality`는 ruff 검사·서식, mypy strict, 분기 커버리지 90% 이상의 pytest를 차례로 실행합니다. CI는 모든 PR에서 Python 3.12·3.13으로 같은 타깃을 실행합니다.
+
+PR을 열기 전에 다음 규칙을 확인해 주세요.
+
+- **표준 라이브러리만.** `[project] dependencies`는 비어 있어야 하며 `tests/test_dependencies.py`가 이를 고정합니다.
+- **한 방향 의존.** `motif.agent`는 `motif.viewer`를 가져올 수 있지만 반대는 안 됩니다. 시험도 마찬가지입니다.
+- **공용 네임스페이스.** `motif`는 PEP 420 네임스페이스 패키지이므로 `src/motif/__init__.py`를 두지 않습니다.
+- **고정된 공개 표면.** 공개 이름은 각 모듈의 `__all__`이 정하며 `tests/test_public_surface.py`가 고정합니다.
+- **주석 대신 이름.** 코드에는 주석과 docstring을 쓰지 않습니다. 오류 메시지는 `motif/viewer/<module>.py: <대상>: <이유>` 형식입니다.
+
+버그나 잘못 풀리는 분석 사례를 찾았다면 최소 코드 조각과 그 코드가 만든 매니페스트를 담아 [이슈를 열어](https://github.com/motif-agent/motif-viewer/issues/new) 주세요. 대개 그것만으로 시험 하나를 만들 수 있습니다.
+
+<br>
+
+## 레퍼런스
+
+<details>
+<summary><b>CLI</b></summary>
+
+<br>
+
+```text
+motif-viewer manifest my_agent:rag [module:attribute ...] [-o manifest.json] [--version V]
+motif-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOST ...] [--version V]
+motif-viewer page -o viewer_dir [--manifest manifest.json] [--audit audit.jsonl]
+```
+
+`python -m motif.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다.
+
+- `module:attribute`는 에이전트 함수 하나나 그 리스트·튜플을 가리킵니다. 모듈은 현재 작업 디렉터리에서도 찾습니다(`motif.viewer.loader.load_reference`). 성공은 `0`, 사용법 오류는 `2`, 실패는 `1`입니다.
+- `manifest`는 매니페스트 JSON을 표준 출력이나 `-o` 파일에 씁니다.
+- `dev`는 로컬 서버를 띄우고 `http://<host>:<port>/index.html?manifest=manifest.json&watch=1` 주소를 출력합니다. `/index.html`(뷰어)과 `/manifest.json` 말고는 404입니다. `/manifest.json`을 요청할 때마다 현재 작업 디렉터리의 `.py` 파일 수정 시각과 크기를 보고, 바뀌었으면 별도 프로세스로 매니페스트를 다시 만듭니다. DNS 리바인딩을 막으려고 허용하지 않은 `Host` 헤더는 403으로 거절하며, `--host`가 loopback이 아니면 stderr에 경고를 냅니다.
+- `page`는 이미 만든 매니페스트 JSON과 감사 로그 JSONL(예: 본체 패키지의 매니페스트 명령·`JsonlAuditSink` 출력)을 보는 정적 페이지를 만듭니다. 디렉터리에 `index.html`을 쓰고 입력 파일을 그 옆에 복사한 뒤, 열 주소와 `python -m http.server --bind 127.0.0.1` 명령을 출력합니다. 입력 파일이 없거나 이름이 겹치거나 출력 위치가 심볼릭 링크면 아무것도 쓰지 않고 사용법 오류(`2`)입니다.
+
+</details>
+
+<details>
+<summary><b>데코레이터</b></summary>
+
+<br>
+
+- `agent`·`step`·`tool`·`model`은 함수에 `NodeMark`(종류, `name`, `description`)만 붙이고 같은 함수를 그대로 돌려줍니다. `@step`처럼 그대로 쓰거나 `@step(name=..., description=...)`처럼 씁니다.
+- 노드 id는 `모듈.정규 이름`, 이름은 `name`이 없으면 함수 이름입니다.
+- `mark_of(함수)`가 붙은 `NodeMark`(없으면 `None`)를 돌려줍니다.
+
+</details>
+
+<details>
+<summary><b>매니페스트 계약 (schema v1)</b></summary>
+
+<br>
+
+`build_manifest(agents, *, version=None, root=None, generated_at=None)`가 schema v1 매니페스트를 `dict`로 만듭니다. 상수와 검증은 `motif.viewer.schema`가 소유하며, 이 뷰어가 읽는 형태의 단일 정의입니다.
+
+- **최상위 키:** `schema_version`(`"1"`), `generated_at`, `version`, `agents`, `nodes`, `slots`, `edges`, `diagnostics`. 이 패키지가 만드는 매니페스트의 `slots`는 빈 목록입니다. 뷰어는 `policy`·`catalog`가 있으면 읽고, 없어도 동작합니다.
+- **노드 필드**(`NODE_FIELDS`): `id`, `kind`, `name`, `role`, `description`, `grants`, `requires`, `route`, `dimension`, `location`, `interface`, `calls`, `permission`. 이 패키지가 채우지 않는 선택 필드의 기본값은 `node_record`가 한 곳에서 정합니다. `role`·`route`·`dimension`·`calls`·`permission`은 `null`, `grants`·`requires`는 `[]`입니다.
+- **간선:** `{"from", "to", "certainty"}`. `certainty`는 `confirmed`·`possible`·`unresolved`이고 같은 두 노드 사이에서는 가장 강한 값 하나만 남깁니다(`strengthen_edge`). 해결하지 못한 대상은 `unresolved:<식>`(`UNRESOLVED_TARGET_PREFIX`)으로 잇습니다.
+- **진단:** `{"level", "code", "message", "node_id"}`. `level`은 `error`·`warning`·`info`이고 이 순서(`LEVEL_RANK`), 그다음 `code`·`node_id`·`message` 순으로 정렬합니다(`Diagnostic`).
+- `validate_manifest(manifest)`는 최상위 키, 목록 형식, 노드 필드, 간선 확실성, 진단 수준을 확인하고 어긋나면 `ManifestError`를 올립니다.
+
+다른 도구가 같은 스키마의 매니페스트를 만들어 이 뷰어로 보려면 `motif.viewer.schema`의 계약을 따르면 됩니다.
+
+</details>
+
+<details>
+<summary><b>분석 규칙</b></summary>
+
+<br>
+
+- 진입 함수에서 시작해 `agent`·`step` 노드의 본문을 따라갑니다. `tool`·`model`은 끝 노드입니다. 표시하지 않은 진입 함수는 에이전트로 보며, 에이전트가 아닌 진입 함수나 같은 이름의 에이전트 둘은 `ManifestError`입니다.
+- 호출 대상은 클로저·모듈 전역·내장 이름에서 찾고 점 경로를 따라갑니다. `self.method()`와 `Planner().plan()`은 클래스에서 찾습니다.
+- 표시하지 않은 함수라도 `root`(기본은 현재 작업 디렉터리) 아래이고 `site-packages`·`dist-packages` 밖이면 안으로 따라 들어갑니다. 같은 함수를 두 번 따라가지 않습니다.
+- 인자(또는 인자로 넘긴 리스트·튜플·집합의 원소)로 표시된 함수를 넘기면 `possible` 간선을 만듭니다.
+- 본문 최상위 호출은 `confirmed`, 분기·반복·`try`·조건 표현식·`and`/`or` 뒤쪽·컴프리헨션·내부 함수 안이거나 앞 문장에 `return`·`raise`가 있으면 `possible`입니다. 첨자 호출, 지역 이름 호출, 찾을 수 없는 이름 호출은 `unresolved`입니다.
+- 진단 코드: `dynamic_dispatch`·`source_unavailable`(경고), `conditional_call`(정보).
+
+</details>
+
+<details>
+<summary><b>공개 API</b></summary>
+
+<br>
+
+공개 이름은 각 모듈의 `__all__`이며 `tests/test_public_surface.py`가 고정합니다.
+
+| 모듈 | 공개 이름 |
+|---|---|
+| `motif.viewer` | `agent`, `step`, `tool`, `model`, `mark_of`, `NodeKind`, `NodeMark`, `build_manifest`, `ManifestError`, `viewer_html` |
+| `motif.viewer.schema` | `MANIFEST_SCHEMA_VERSION`, `UNRESOLVED_TARGET_PREFIX`, `LEVEL_RANK`, `NODE_FIELDS`, `Diagnostic`, `ManifestError`, `node_record`, `strengthen_edge`, `validate_manifest` |
+| `motif.viewer.analysis` | `Certainty`, `FunctionNode`, `conditional_calls`, `definition_of`, `display_path`, `dotted_path`, `find_function`, `interface_of`, `is_local`, `resolve` |
+| `motif.viewer.loader` | `load_reference`, `ReferenceLoadError` |
+
+`viewer_html()`은 뷰어 페이지 HTML 문자열을 돌려줍니다.
+
+</details>
+
+<details>
+<summary><b>감사 기록 형식</b></summary>
+
+<br>
+
+뷰어 페이지는 JSON Lines 감사 기록도 읽습니다. 각 줄은 문자열 `schema_version`·`event_id`·`timestamp`·`event_type`·`run_id`를 가져야 하고, `event_type`은 페이지에 적힌 알려진 이벤트 목록(`run.started` 등 15종) 안에 있어야 합니다. 목록 밖 이벤트나 형식이 틀린 줄은 건너뛰고 건너뛴 수를 셉니다.
+
+</details>
+
+<details>
+<summary><b>네임스페이스 패키지</b></summary>
+
+<br>
+
+`motif`는 여러 배포본이 함께 쓰는 네임스페이스 패키지(PEP 420)입니다. 이 배포본은 `motif/viewer`만 담고 `motif/__init__.py`를 두지 않습니다. 그래서 `motif-agent`(`motif.agent`)와 함께 설치해도 두 패키지가 같은 `motif` 아래에서 함께 import됩니다.
+
+</details>
+
+<details>
+<summary><b>시험과 배포</b></summary>
+
+<br>
+
+- 시험은 `motif.agent`를 가져오지 않으며, `site-packages` 없이 소스만으로 `manifest` 명령이 동작하는지 하위 프로세스로 확인합니다(`tests/test_isolation.py`). 패키지가 표준 라이브러리와 자기 자신만 가져오는지, 의존성이 비어 있는지, 공용 네임스페이스 `src/motif`에 `__init__.py`가 없는지는 `tests/test_dependencies.py`가 고정합니다.
+- `.github/workflows/ci.yml`은 PR과 `main` 푸시마다 Python 3.12·3.13에서 `make quality`를 실행합니다.
+- `.github/workflows/publish.yml`은 `v*` 태그를 푸시하면 `make quality`와 `uv build`를 거쳐 TestPyPI, PyPI 순서로 올립니다. 토큰 없이 Trusted Publishing을 쓰므로 PyPI·TestPyPI에 이 저장소와 `publish.yml`, 환경 이름(`testpypi`, `pypi`)을 신뢰 게시자로 먼저 등록해야 합니다.
+- sdist에는 `src/motif`, `tests`, `README.md`, `LICENSE`, `pyproject.toml`만 들어가고, wheel에는 `motif/viewer`만 들어갑니다.
+
+</details>
+
+<br>
+
+## 라이선스
+
+[Apache License 2.0](LICENSE)
+
+<br>
+
+<div align="center">
+
+<img src=".github/assets/logo.svg" alt="motif viewer 로고" width="56">
+
+<p><b>See the shape of your agent.</b></p>
+
+<p><sub>motif viewer가 에이전트를 이해하는 데 도움이 되었다면, Star 하나가 다른 개발자들이 이 프로젝트를 찾는 데 도움이 됩니다.</sub></p>
+
+<p>
+<a href="https://github.com/motif-agent/motif-viewer"><b>GitHub에서 Star 누르기</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://motif-agent.github.io/motif-doc">문서</a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://pypi.org/project/motif-viewer/">PyPI</a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://github.com/motif-agent/motif-viewer/issues">Issues</a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://github.com/motif-agent/motif-agent">motif-agent</a>
+</p>
+
+</div>
