@@ -4,7 +4,7 @@
 - Do not write comments in code: no `#` comments and no docstrings. Directive comments that tools require (`# type: ignore`, `# noqa`, `# pragma`, `# fmt`, shebang, encoding) are the only exception.
 - Make names carry the meaning instead of explaining them in comments.
 - Error and exception messages are written in English in the form `file: path: reason`, where `file` is the real module path (for example `motif/viewer/cli.py: page: reason`).
-- Documentation lives in `README.md`, is written in Korean, and describes the current code only.
+- Documentation lives in `README.md` (English, shown on PyPI) and `README.ko.md` (Korean). Keep both in sync; they describe the current code only.
 - Run `make quality` before every commit.
 - 설명은 무조건 한글로
 

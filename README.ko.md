@@ -1,5 +1,7 @@
 # motif-viewer
 
+[English](https://github.com/motif-agent/motif-viewer/blob/main/README.md) | 한국어
+
 일반 Python 함수에 데코레이터만 붙이면 에이전트 구조 그래프를 브라우저에서 보여 주는 뷰어다. 표준 라이브러리만 쓰며(`dependencies = []`) 본체 패키지 `motif.agent`(motif-agent)를 가져오지 않는다. 의존 방향은 `motif.agent → motif.viewer` 한쪽뿐이다. import 이름은 `motif.viewer`, 명령은 `motif-viewer`다. Python 3.12 이상이 필요하다.
 
 ## 설치
@@ -104,4 +106,4 @@ make quality
 
 - `.github/workflows/ci.yml`은 PR과 `main` 푸시마다 Python 3.12·3.13에서 `make quality`를 실행한다.
 - `.github/workflows/publish.yml`은 `v*` 태그를 푸시하면 `make quality`와 `uv build`를 거쳐 TestPyPI, PyPI 순서로 올린다. 토큰 없이 Trusted Publishing을 쓰므로 PyPI·TestPyPI에 이 저장소와 `publish.yml`, 환경 이름(`testpypi`, `pypi`)을 신뢰 게시자로 먼저 등록해야 한다.
-- sdist에는 `src/motif`, `tests`, `README.md`, `LICENSE`, `pyproject.toml`만 들어가고, wheel에는 `motif/viewer`만 들어간다.
+- sdist에는 `src/motif`, `tests`, `README.md`, `README.ko.md`, `LICENSE`, `pyproject.toml`만 들어가고, wheel에는 `motif/viewer`만 들어간다.
