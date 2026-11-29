@@ -28,7 +28,9 @@
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="#사용법"><b>사용법</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="#레퍼런스"><b>문서</b></a>
+<a href="https://motif-agent.github.io/motif-doc"><b>문서</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="#레퍼런스"><b>레퍼런스</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://github.com/motif-agent/motif-agent"><b>motif-agent</b></a>
 </p>
@@ -235,7 +237,7 @@ validate_manifest(manifest)
 
 ### motif-agent와 함께
 
-[motif-agent](https://github.com/motif-agent/motif-agent)는 모델·도구 호출을 중재하고 정책 검증을 통과한 결과만 내보내는 런타임입니다. motif-viewer에 의존하며, 그 감사 로그(`JsonlAuditSink`)가 실행 오버레이가 읽는 JSON Lines 형식입니다. 두 파일을 `motif-viewer page`에 넘기면 선언된 구조와 실제 실행을 나란히 볼 수 있습니다.
+[motif-agent](https://github.com/motif-agent/motif-agent)는 모델·도구 호출을 중재하고 정책 검증을 통과한 결과만 내보내는 런타임입니다. motif-viewer에 의존하며, 그 감사 로그(`JsonlAuditSink`)가 실행 오버레이가 읽는 JSON Lines 형식입니다. 두 파일을 `motif-viewer page`에 넘기면 선언된 구조와 실제 실행을 나란히 볼 수 있습니다. 런타임, 감사 로그, 이 뷰어를 쓰는 방법은 [motif 개발자 문서](https://motif-agent.github.io/motif-doc)에 있습니다.
 
 <br>
 
@@ -446,6 +448,8 @@ motif-viewer page -o viewer_dir [--manifest manifest.json] [--audit audit.jsonl]
 
 <p>
 <a href="https://github.com/motif-agent/motif-viewer"><b>GitHub에서 Star 누르기</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://motif-agent.github.io/motif-doc">문서</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://pypi.org/project/motif-viewer/">PyPI</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;

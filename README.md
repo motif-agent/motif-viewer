@@ -28,7 +28,9 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="#usage"><b>Usage</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="#reference"><b>Documentation</b></a>
+<a href="https://motif-agent.github.io/motif-doc"><b>Documentation</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="#reference"><b>Reference</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://github.com/motif-agent/motif-agent"><b>motif-agent</b></a>
 </p>
@@ -235,7 +237,7 @@ validate_manifest(manifest)
 
 ### With motif-agent
 
-[motif-agent](https://github.com/motif-agent/motif-agent) is a runtime that mediates model and tool calls and releases only results that pass policy checks. It depends on motif-viewer, and its audit log (`JsonlAuditSink`) is the JSON Lines format the run overlay reads. Feed both files to `motif-viewer page` to see the declared structure and a real run side by side.
+[motif-agent](https://github.com/motif-agent/motif-agent) is a runtime that mediates model and tool calls and releases only results that pass policy checks. It depends on motif-viewer, and its audit log (`JsonlAuditSink`) is the JSON Lines format the run overlay reads. Feed both files to `motif-viewer page` to see the declared structure and a real run side by side. The [motif developer docs](https://motif-agent.github.io/motif-doc) cover the runtime, its audit log and how it uses this viewer.
 
 <br>
 
@@ -446,6 +448,8 @@ The viewer page also reads audit records in JSON Lines. Each line must have the 
 
 <p>
 <a href="https://github.com/motif-agent/motif-viewer"><b>Star on GitHub</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://motif-agent.github.io/motif-doc">Docs</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://pypi.org/project/motif-viewer/">PyPI</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
