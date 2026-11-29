@@ -18,7 +18,7 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/mihye126/motif-viewer"
+Repository = "https://github.com/motif-agent/motif-viewer"
 
 [project.scripts]
 motif-viewer = "motif.viewer.cli:main"
