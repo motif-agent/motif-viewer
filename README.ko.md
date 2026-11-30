@@ -42,7 +42,7 @@
 ## 미리 보기
 
 <div align="center">
-<img src=".github/assets/demo.gif" alt="motif viewer 화면: 매니페스트를 불러온 고객 지원 에이전트의 호출 그래프, 스텝 하나의 상세 패널." width="100%">
+<img src=".github/assets/demo.gif" alt="다크 모드의 motif viewer 화면: 확정·가능·미해결 간선이 있는 작은 고객 지원 에이전트의 호출 그래프, 이어서 스텝, 미해결 디스패치 대상, 도구의 상세 패널과 아래쪽 진단 목록." width="100%">
 <br>
 <sub>작은 고객 지원 에이전트를 내장 뷰어로 연 화면입니다.</sub>
 </div>

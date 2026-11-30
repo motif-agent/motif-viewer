@@ -42,7 +42,7 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 ## Preview
 
 <div align="center">
-<img src=".github/assets/demo.gif" alt="The motif viewer page: a support agent's call graph after loading its manifest, and the detail panel for one step." width="100%">
+<img src=".github/assets/demo.gif" alt="The motif viewer page in dark mode: a small support agent's call graph with a confirmed, a possible and an unresolved edge, then the detail panels of a step, of the unresolved dispatch target and of a tool, with the diagnostics below." width="100%">
 <br>
 <sub>The bundled viewer on a small support agent. The viewer UI is in Korean.</sub>
 </div>
