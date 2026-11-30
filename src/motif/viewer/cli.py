@@ -12,7 +12,13 @@ from motif.viewer.loader import ReferenceLoadError, load_reference
 from motif.viewer.manifest import build_manifest
 from motif.viewer.page import viewer_html
 from motif.viewer.schema import ManifestError
-from motif.viewer.server import LOOPBACK_NAMES, VIEWER_URL, ManifestSource, make_server
+from motif.viewer.server import (
+    LOOPBACK_NAMES,
+    ManifestSource,
+    make_server,
+    manifest_command,
+    viewer_url,
+)
 
 VIEWER_PAGE = "index.html"
 
@@ -52,7 +58,7 @@ def _manifest(arguments: argparse.Namespace) -> int:
 def _dev(arguments: argparse.Namespace) -> int:
     for reference in arguments.agents:
         load_agents(reference)
-    source = ManifestSource(arguments.agents, Path.cwd(), arguments.version)
+    source = ManifestSource(manifest_command(arguments.agents, arguments.version), Path.cwd())
     try:
         server = make_server(source, arguments.host, arguments.port, arguments.allow_host)
     except OSError as error:
@@ -65,7 +71,7 @@ def _dev(arguments: argparse.Namespace) -> int:
             "anyone who can reach this port can read the agent source graph",
             file=sys.stderr,
         )
-    print(f"에이전트 그래프: http://{arguments.host}:{server.server_port}{VIEWER_URL}")
+    print(f"에이전트 그래프: http://{arguments.host}:{server.server_port}{viewer_url()}")
     print("파일을 저장하면 그래프가 다시 그려집니다. 끝내려면 Ctrl+C를 누르세요.")
     try:
         server.serve_forever()
@@ -85,15 +91,18 @@ def _plain_destination(destination: Path) -> Path:
     return destination
 
 
-def _copy_beside(source: str | None, directory: Path, taken: set[str]) -> str | None:
-    if source is None:
-        return None
+def _check_page_input(source: str) -> None:
     path = Path(source)
-    if path.name in taken:
+    if not path.is_file():
+        raise UsageError(f"motif/viewer/cli.py: page: {source}: file not found")
+    if path.name == VIEWER_PAGE:
         raise UsageError(
             f"motif/viewer/cli.py: page: {source}: file name {path.name} is already taken"
         )
-    taken.add(path.name)
+
+
+def _copy_beside(source: str, directory: Path) -> str:
+    path = Path(source)
     destination = _plain_destination(directory / path.name)
     if not (destination.exists() and destination.resolve() == path.resolve()):
         shutil.copyfile(path, destination)
@@ -102,21 +111,14 @@ def _copy_beside(source: str | None, directory: Path, taken: set[str]) -> str | 
 
 def _page(arguments: argparse.Namespace) -> int:
     directory = Path(arguments.output)
-    for source in (arguments.manifest, arguments.audit):
-        if source is not None and not Path(source).is_file():
-            raise UsageError(f"motif/viewer/cli.py: page: {source}: file not found")
+    manifest = arguments.manifest
+    if manifest is not None:
+        _check_page_input(manifest)
     directory.mkdir(parents=True, exist_ok=True)
     _plain_destination(directory / VIEWER_PAGE).write_text(viewer_html(), encoding="utf-8")
-    taken = {VIEWER_PAGE}
-    query = {
-        name: copied
-        for name, copied in (
-            ("manifest", _copy_beside(arguments.manifest, directory, taken)),
-            ("audit", _copy_beside(arguments.audit, directory, taken)),
-        )
-        if copied is not None
-    }
-    url = f"{VIEWER_PAGE}?{urlencode(query)}" if query else VIEWER_PAGE
+    url = VIEWER_PAGE
+    if manifest is not None:
+        url = f"{VIEWER_PAGE}?{urlencode({'manifest': _copy_beside(manifest, directory)})}"
     print(f"뷰어를 {directory}에 썼습니다.")
     print(f"열 주소: {url}")
     served = shlex.quote(str(directory))
@@ -140,12 +142,9 @@ def _parser() -> argparse.ArgumentParser:
     dev.add_argument("--allow-host", action="append", default=[], metavar="HOST")
     dev.add_argument("--version")
     dev.set_defaults(handler=_dev)
-    page = commands.add_parser(
-        "page", help="매니페스트·감사 로그를 볼 뷰어 페이지를 디렉터리에 쓴다"
-    )
+    page = commands.add_parser("page", help="매니페스트를 볼 뷰어 페이지를 디렉터리에 쓴다")
     page.add_argument("-o", "--output", required=True, help="출력 디렉터리")
     page.add_argument("--manifest", help="매니페스트 JSON 파일")
-    page.add_argument("--audit", help="감사 로그 JSONL 파일")
     page.set_defaults(handler=_page)
     return parser
 

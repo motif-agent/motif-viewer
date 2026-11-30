@@ -5,15 +5,21 @@ from typing import Any
 from motif.viewer.analysis import CERTAINTY_RANK, Certainty
 
 __all__ = [
+    "AGENT_INPUT_FIELDS",
     "LEVEL_RANK",
     "MANIFEST_SCHEMA_VERSION",
     "NODE_FIELDS",
+    "RUN_RESPONSE_FIELDS",
+    "RUN_STATUSES",
     "UNRESOLVED_TARGET_PREFIX",
     "Diagnostic",
     "ManifestError",
+    "RunContractError",
     "node_record",
     "strengthen_edge",
     "validate_manifest",
+    "validate_run_request",
+    "validate_run_response",
 ]
 
 MANIFEST_SCHEMA_VERSION = "1"
@@ -57,9 +63,26 @@ OPTIONAL_NODE_FIELDS: dict[str, Callable[[], Any]] = {
     "calls": lambda: None,
     "permission": lambda: None,
 }
+AGENT_INPUT_FIELDS = ("name", "annotation", "default")
+RUN_REQUEST_FIELDS = ("agent", "input")
+RUN_RESPONSE_FIELDS = (
+    "run_id",
+    "status",
+    "outcome",
+    "reason",
+    "output",
+    "diagnostics",
+    "trace_id",
+    "message",
+)
+RUN_STATUSES = ("ok", "error")
+OPTIONAL_RUN_TEXT_FIELDS = ("run_id", "outcome", "reason", "trace_id", "message")
 
 
 class ManifestError(Exception): ...
+
+
+class RunContractError(Exception): ...
 
 
 @dataclass(frozen=True)
@@ -124,6 +147,8 @@ def _problems(manifest: Any) -> list[str]:
             for name in NODE_FIELDS
             if name not in node
         )
+    for index, agent in enumerate(manifest["agents"]):
+        problems.extend(_agent_problems(index, agent))
     for index, edge in enumerate(manifest["edges"]):
         if not isinstance(edge, dict):
             problems.append(f"edge {index} is not an object")
@@ -140,7 +165,71 @@ def _problems(manifest: Any) -> list[str]:
     return problems
 
 
+def _agent_problems(index: int, agent: Any) -> list[str]:
+    if not isinstance(agent, dict):
+        return [f"agent {index} is not an object"]
+    inputs = agent.get("inputs")
+    if inputs is None:
+        return []
+    label = f"agent {agent.get('id')!r} inputs"
+    if not isinstance(inputs, list):
+        return [f"{label} must be a list"]
+    problems: list[str] = []
+    for position, entry in enumerate(inputs):
+        if not isinstance(entry, dict) or not _is_text(entry.get("name")):
+            problems.append(f"{label} {position} needs a text name")
+            continue
+        problems.extend(
+            f"{label} {entry['name']!r} has a non-text {name}"
+            for name in AGENT_INPUT_FIELDS[1:]
+            if not _is_optional_text(entry.get(name))
+        )
+    return problems
+
+
+def _is_text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value)
+
+
+def _is_optional_text(value: Any) -> bool:
+    return value is None or isinstance(value, str)
+
+
 def validate_manifest(manifest: Any) -> None:
     problems = _problems(manifest)
     if problems:
         raise ManifestError(f"motif/viewer/schema.py: manifest: {'; '.join(problems)}")
+
+
+def validate_run_request(request: Any) -> None:
+    if not isinstance(request, dict):
+        raise RunContractError("motif/viewer/schema.py: run request: not a JSON object")
+    unknown = sorted(set(request) - set(RUN_REQUEST_FIELDS))
+    problems = [f"unknown field {name}" for name in unknown]
+    if not _is_text(request.get("agent")):
+        problems.append("agent must be a non-empty text")
+    if not isinstance(request.get("input"), dict):
+        problems.append("input must be a JSON object")
+    if problems:
+        raise RunContractError(f"motif/viewer/schema.py: run request: {'; '.join(problems)}")
+
+
+def validate_run_response(response: Any) -> None:
+    if not isinstance(response, dict):
+        raise RunContractError("motif/viewer/schema.py: run response: not a JSON object")
+    problems = [f"missing field {name}" for name in RUN_RESPONSE_FIELDS if name not in response]
+    problems += [
+        f"unknown field {name}" for name in sorted(set(response) - set(RUN_RESPONSE_FIELDS))
+    ]
+    if "status" in response and response["status"] not in RUN_STATUSES:
+        problems.append(f"status {response['status']!r} is not one of {', '.join(RUN_STATUSES)}")
+    problems += [
+        f"{name} must be text or null"
+        for name in OPTIONAL_RUN_TEXT_FIELDS
+        if name in response and not _is_optional_text(response[name])
+    ]
+    diagnostics = response.get("diagnostics", [])
+    if not isinstance(diagnostics, list) or not all(isinstance(d, str) for d in diagnostics):
+        problems.append("diagnostics must be a list of text")
+    if problems:
+        raise RunContractError(f"motif/viewer/schema.py: run response: {'; '.join(problems)}")

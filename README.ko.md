@@ -42,9 +42,9 @@
 ## 미리 보기
 
 <div align="center">
-<img src=".github/assets/demo.gif" alt="motif viewer 화면: 매니페스트를 불러온 고객 지원 에이전트의 호출 그래프, 스텝 하나의 상세 패널, 감사 로그를 겹쳐 완료·실패·차단 노드가 표시된 같은 그래프." width="100%">
+<img src=".github/assets/demo.gif" alt="motif viewer 화면: 매니페스트를 불러온 고객 지원 에이전트의 호출 그래프, 스텝 하나의 상세 패널." width="100%">
 <br>
-<sub>작은 고객 지원 에이전트를 내장 뷰어로 연 화면입니다. 먼저 선언된 구조를 보고, 이어서 감사 로그의 실행 기록을 그 위에 겹칩니다.</sub>
+<sub>작은 고객 지원 에이전트를 내장 뷰어로 연 화면입니다.</sub>
 </div>
 
 <br>
@@ -56,7 +56,7 @@
 motif viewer는 그 모양을 코드에서 직접 그립니다.
 
 - **에이전트를 쓰는 방식을 바꾸지 않습니다.** 데코레이터는 작은 표시만 붙이고 같은 함수를 그대로 돌려줍니다. 호출 방식, 시그니처, 반환값은 그대로입니다.
-- **에이전트를 실행하지 않습니다.** 함수가 존재하도록 모듈을 import할 뿐, 어떤 함수도 호출하지 않습니다. 그래프는 `ast`로 소스를 읽어 만들므로 API 키도, 네트워크도, 시험 입력도 필요 없습니다.
+- **에이전트를 실행하지 않습니다.** 함수가 존재하도록 모듈을 import할 뿐, 어떤 함수도 호출하지 않습니다. 그래프는 `ast`로 소스를 읽어 만들므로 API 키도, 네트워크도, 시험 입력도 필요 없습니다. motif-agent 같은 런타임이 같은 페이지에 실행 경로를 붙여 띄울 수 있지만, 그때 실행은 뷰어가 아니라 그 런타임에서 일어납니다.
 - **확실하지 않은 것은 확실하지 않다고 말합니다.** 모든 간선은 `confirmed`, `possible`, `unresolved` 중 하나이고, 정적으로 풀 수 없는 호출은 조용히 빠지지 않고 진단으로 남습니다.
 - **아래에 깔린 것이 없는 패키지 하나입니다.** 의존성은 표준 라이브러리뿐이고, 뷰어는 wheel 안에 든 HTML 파일 하나입니다.
 
@@ -96,14 +96,14 @@ motif viewer는 그 모양을 코드에서 직접 그립니다.
 <tr>
 <td valign="top">
 
-**감사 로그 실행 오버레이**<br>
-<sub>motif-agent의 `JsonlAuditSink` 같은 JSON Lines 감사 로그를 불러오면 노드마다 완료·실패·차단·미실행 상태가 표시됩니다.</sub>
+**페이지에서 에이전트 실행해 보기**<br>
+<sub>런타임이 실행 경로와 함께 페이지를 띄우면, 에이전트 상세 패널에 JSON 입력란이 생기고 실행마다 결과·출력·진단·`run_id`·`trace_id`가 표시됩니다. 실행 기록은 뷰어가 아니라 런타임과 그 OpenTelemetry 브리지가 남깁니다.</sub>
 
 </td>
 <td valign="top">
 
 **정적 파일로 공유**<br>
-<sub>`motif-viewer page`는 뷰어, 매니페스트, 선택적 감사 로그를 한 폴더에 써서 어떤 정적 파일 서버로도 열 수 있게 합니다.</sub>
+<sub>`motif-viewer page`는 뷰어와 매니페스트를 한 폴더에 써서 어떤 정적 파일 서버로도 열 수 있게 합니다.</sub>
 
 </td>
 </tr>
@@ -206,20 +206,20 @@ motif-viewer manifest my_agent:rag -o manifest.json
 
 ### 정적 뷰어 배포
 
-뷰어를 매니페스트, 그리고 선택적으로 감사 로그와 함께 묶습니다.
+뷰어를 매니페스트와 함께 묶습니다.
 
 ```bash
-motif-viewer page -o viewer --manifest manifest.json --audit audit.jsonl
+motif-viewer page -o viewer --manifest manifest.json
 ```
 
 ```text
 뷰어를 viewer에 썼습니다.
-열 주소: index.html?manifest=manifest.json&audit=audit.jsonl
+열 주소: index.html?manifest=manifest.json
 로컬 서버: python -m http.server --bind 127.0.0.1 --directory viewer 8000
-브라우저: http://localhost:8000/index.html?manifest=manifest.json&audit=audit.jsonl
+브라우저: http://localhost:8000/index.html?manifest=manifest.json
 ```
 
-페이지를 연 뒤 파일을 끌어다 놓아도 됩니다.
+페이지를 연 뒤 매니페스트 파일을 끌어다 놓아도 됩니다.
 
 ### Python에서 매니페스트 만들기
 
@@ -237,7 +237,7 @@ validate_manifest(manifest)
 
 ### motif-agent와 함께
 
-[motif-agent](https://github.com/motif-agent/motif-agent)는 모델·도구 호출을 중재하고 정책 검증을 통과한 결과만 내보내는 런타임입니다. motif-viewer에 의존하며, 그 감사 로그(`JsonlAuditSink`)가 실행 오버레이가 읽는 JSON Lines 형식입니다. 두 파일을 `motif-viewer page`에 넘기면 선언된 구조와 실제 실행을 나란히 볼 수 있습니다. 런타임, 감사 로그, 이 뷰어를 쓰는 방법은 [motif 개발자 문서](https://motif-agent.github.io/motif-doc)에 있습니다.
+[motif-agent](https://github.com/motif-agent/motif-agent)는 모델·도구 호출을 중재하고 정책 검증을 통과한 결과만 내보내는 런타임입니다. motif-viewer에 의존하며, 이 뷰어가 읽을 매니페스트를 스스로 만듭니다. 실행이 실제로 무엇을 했는지는 이 뷰어가 그리지 않습니다. motif-agent가 감사 로그에 남기고, OpenTelemetry 브리지를 통해 span으로도 남기므로 추적 백엔드에서 `trace_id`로 엽니다. 페이지에 실행 버튼을 두려는 런타임은 `motif.viewer.server`의 `RunCommand`로 실행 경로를 붙입니다(아래 참조의 실행 경로 항목). 런타임, 감사 로그, 이 뷰어를 쓰는 방법은 [motif 개발자 문서](https://motif-agent.github.io/motif-doc)에 있습니다.
 
 <br>
 
@@ -255,9 +255,9 @@ validate_manifest(manifest)
 | `manifest.py` | 각 진입 함수에서 `agent`·`step` 본문을 따라가며 노드, 간선, 진단을 만듭니다. |
 | `schema.py` | schema v1 상수, 필드 기본값, `validate_manifest`를 소유합니다. |
 | `loader.py` | `module:attribute` 참조를 현재 디렉터리에서도 찾아 import합니다. |
-| `server.py` | `dev` 서버: 경로 두 개, 파일 변경 감지, 하위 프로세스 재생성, `Host` 검사. |
+| `server.py` | 로컬 서버: 페이지, 파일이 바뀌면 하위 프로세스로 다시 만드는 매니페스트, 요청을 명령에 넘기는 선택적 `/run` 경로, `Host`·`Origin`·토큰 검사. |
 | `cli.py` | `manifest`, `dev`, `page` 명령. |
-| `index.html` | 그래프, 상세, 진단, 실행 오버레이를 담은 단일 파일 뷰어. |
+| `index.html` | 그래프, 상세, 진단, 그리고 실행 경로가 있을 때의 실행 패널을 담은 단일 파일 뷰어. |
 
 <br>
 
@@ -271,14 +271,20 @@ validate_manifest(manifest)
 | 에이전트를 실행해야 함 | 아니요 | 대개 아니요 | 예 | **아니요** |
 | 코드와 동기화됨 | 아니요 | 예 | 예 | **예** |
 | *일어날 수 있는* 호출 표시 | 그렸다면 | 선언된 간선만 | 아니요 | **예, `possible`로** |
-| *실제로 일어난* 호출 표시 | 아니요 | 아니요 | 예 | **감사 로그가 있으면** |
+| *실제로 일어난* 호출 표시 | 아니요 | 아니요 | 예 | **아니요, 추적 도구로** |
 | 추가 의존성·서비스 | 없음 | 해당 프레임워크 | SDK, 흔히 백엔드 | **없음** |
 
-motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보완합니다. 코드가 무엇을 할 수 있는지는 motif viewer로, 한 번의 실행이 실제로 무엇을 했는지는 추적 도구나 감사 로그로 봅니다.
+motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보완합니다. 코드가 무엇을 할 수 있는지는 motif viewer로, 한 번의 실행이 실제로 무엇을 했는지는 OpenTelemetry 백엔드 같은 추적 도구로 봅니다.
 
 <br>
 
 ## 로드맵
+
+**0.2.0에서 바뀜**
+
+- [x] 감사 로그 실행 오버레이와 `page --audit`를 없앴습니다. 실행은 추적 백엔드에서 봅니다
+- [x] 매니페스트의 선택 필드 `agents[].inputs`와 실행 경로 계약(`validate_run_request`, `validate_run_response`)
+- [x] `motif.viewer.server` 공개: `ManifestSource`는 생성 명령을 받고, `RunCommand`가 `/run`을 처리합니다
 
 **0.1.0에 포함됨**
 
@@ -286,10 +292,10 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 - [x] `confirmed` / `possible` / `unresolved` 간선과 진단을 내는 정적 호출 그래프 분석
 - [x] `validate_manifest`가 딸린 매니페스트 schema v1
 - [x] `manifest`, `dev`, `page` 명령
-- [x] 노드 상세, 진단, 감사 로그 실행 오버레이를 갖춘 단일 파일 뷰어
+- [x] 노드 상세와 진단을 갖춘 단일 파일 뷰어
 - [x] Trusted Publishing을 통한 PyPI 배포
 
-0.1.0 이후의 공개 계획은 아직 없습니다. 아이디어와 요청은 [Issues](https://github.com/motif-agent/motif-viewer/issues)에서 다룹니다. 공개 이름을 바꿀 때는 이에 의존하는 motif-agent와 버전을 함께 맞춥니다.
+0.2.0 이후의 공개 계획은 아직 없습니다. 아이디어와 요청은 [Issues](https://github.com/motif-agent/motif-viewer/issues)에서 다룹니다. 공개 이름을 바꿀 때는 이에 의존하는 motif-agent와 버전을 함께 맞춥니다.
 
 <br>
 
@@ -328,15 +334,15 @@ PR을 열기 전에 다음 규칙을 확인해 주세요.
 ```text
 motif-viewer manifest my_agent:rag [module:attribute ...] [-o manifest.json] [--version V]
 motif-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOST ...] [--version V]
-motif-viewer page -o viewer_dir [--manifest manifest.json] [--audit audit.jsonl]
+motif-viewer page -o viewer_dir [--manifest manifest.json]
 ```
 
 `python -m motif.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다.
 
 - `module:attribute`는 에이전트 함수 하나나 그 리스트·튜플을 가리킵니다. 모듈은 현재 작업 디렉터리에서도 찾습니다(`motif.viewer.loader.load_reference`). 성공은 `0`, 사용법 오류는 `2`, 실패는 `1`입니다.
 - `manifest`는 매니페스트 JSON을 표준 출력이나 `-o` 파일에 씁니다.
-- `dev`는 로컬 서버를 띄우고 `http://<host>:<port>/index.html?manifest=manifest.json&watch=1` 주소를 출력합니다. `/index.html`(뷰어)과 `/manifest.json` 말고는 404입니다. `/manifest.json`을 요청할 때마다 현재 작업 디렉터리의 `.py` 파일 수정 시각과 크기를 보고, 바뀌었으면 별도 프로세스로 매니페스트를 다시 만듭니다. DNS 리바인딩을 막으려고 허용하지 않은 `Host` 헤더는 403으로 거절하며, `--host`가 loopback이 아니면 stderr에 경고를 냅니다.
-- `page`는 이미 만든 매니페스트 JSON과 감사 로그 JSONL(예: 본체 패키지의 매니페스트 명령·`JsonlAuditSink` 출력)을 보는 정적 페이지를 만듭니다. 디렉터리에 `index.html`을 쓰고 입력 파일을 그 옆에 복사한 뒤, 열 주소와 `python -m http.server --bind 127.0.0.1` 명령을 출력합니다. 입력 파일이 없거나 이름이 겹치거나 출력 위치가 심볼릭 링크면 아무것도 쓰지 않고 사용법 오류(`2`)입니다.
+- `dev`는 로컬 서버를 띄우고 `http://<host>:<port>/index.html?manifest=manifest.json&watch=1` 주소를 출력합니다. `/index.html`(뷰어)과 `/manifest.json` 말고는 404이며, `dev`에는 실행 경로가 없습니다. `/manifest.json`을 요청할 때마다 현재 작업 디렉터리의 `.py` 파일 수정 시각과 크기를 보고, 바뀌었으면 별도 프로세스로 매니페스트를 다시 만듭니다. DNS 리바인딩을 막으려고 허용하지 않은 `Host` 헤더는 403으로 거절하며, `--host`가 loopback이 아니면 stderr에 경고를 냅니다.
+- `page`는 이미 만든 매니페스트 JSON(예: 본체 패키지의 매니페스트 명령 출력)을 보는 정적 페이지를 만듭니다. 디렉터리에 `index.html`을 쓰고 매니페스트를 그 옆에 복사한 뒤, 열 주소와 `python -m http.server --bind 127.0.0.1` 명령을 출력합니다. 입력 파일이 없거나 이름이 겹치거나 출력 위치가 심볼릭 링크면 아무것도 쓰지 않고 사용법 오류(`2`)입니다.
 
 </details>
 
@@ -359,10 +365,11 @@ motif-viewer page -o viewer_dir [--manifest manifest.json] [--audit audit.jsonl]
 `build_manifest(agents, *, version=None, root=None, generated_at=None)`가 schema v1 매니페스트를 `dict`로 만듭니다. 상수와 검증은 `motif.viewer.schema`가 소유하며, 이 뷰어가 읽는 형태의 단일 정의입니다.
 
 - **최상위 키:** `schema_version`(`"1"`), `generated_at`, `version`, `agents`, `nodes`, `slots`, `edges`, `diagnostics`. 이 패키지가 만드는 매니페스트의 `slots`는 빈 목록입니다. 뷰어는 `policy`·`catalog`가 있으면 읽고, 없어도 동작합니다.
+- **에이전트:** `{"id", "node_id", "entrypoint", "requires"}`와 선택 필드 `inputs`. `inputs`는 실행이 받는 인자를 적은 `{"name", "annotation", "default"}`(`AGENT_INPUT_FIELDS`) 목록입니다. `annotation`과 `default`는 소스 텍스트이거나 `null`이고, `default`가 `null`이면 필수 입력입니다. 이 패키지는 `inputs`를 채우지 않습니다. 어떤 파라미터가 런타임 자신의 것(예: 컨텍스트 인자)인지 아는 런타임이 채웁니다.
 - **노드 필드**(`NODE_FIELDS`): `id`, `kind`, `name`, `role`, `description`, `grants`, `requires`, `route`, `dimension`, `location`, `interface`, `calls`, `permission`. 이 패키지가 채우지 않는 선택 필드의 기본값은 `node_record`가 한 곳에서 정합니다. `role`·`route`·`dimension`·`calls`·`permission`은 `null`, `grants`·`requires`는 `[]`입니다.
 - **간선:** `{"from", "to", "certainty"}`. `certainty`는 `confirmed`·`possible`·`unresolved`이고 같은 두 노드 사이에서는 가장 강한 값 하나만 남깁니다(`strengthen_edge`). 해결하지 못한 대상은 `unresolved:<식>`(`UNRESOLVED_TARGET_PREFIX`)으로 잇습니다.
 - **진단:** `{"level", "code", "message", "node_id"}`. `level`은 `error`·`warning`·`info`이고 이 순서(`LEVEL_RANK`), 그다음 `code`·`node_id`·`message` 순으로 정렬합니다(`Diagnostic`).
-- `validate_manifest(manifest)`는 최상위 키, 목록 형식, 노드 필드, 간선 확실성, 진단 수준을 확인하고 어긋나면 `ManifestError`를 올립니다.
+- `validate_manifest(manifest)`는 최상위 키, 목록 형식, 에이전트 항목과 `inputs`, 노드 필드, 간선 확실성, 진단 수준을 확인하고 어긋나면 `ManifestError`를 올립니다.
 
 다른 도구가 같은 스키마의 매니페스트를 만들어 이 뷰어로 보려면 `motif.viewer.schema`의 계약을 따르면 됩니다.
 
@@ -392,7 +399,8 @@ motif-viewer page -o viewer_dir [--manifest manifest.json] [--audit audit.jsonl]
 | 모듈 | 공개 이름 |
 |---|---|
 | `motif.viewer` | `agent`, `step`, `tool`, `model`, `mark_of`, `NodeKind`, `NodeMark`, `build_manifest`, `ManifestError`, `viewer_html` |
-| `motif.viewer.schema` | `MANIFEST_SCHEMA_VERSION`, `UNRESOLVED_TARGET_PREFIX`, `LEVEL_RANK`, `NODE_FIELDS`, `Diagnostic`, `ManifestError`, `node_record`, `strengthen_edge`, `validate_manifest` |
+| `motif.viewer.schema` | `MANIFEST_SCHEMA_VERSION`, `UNRESOLVED_TARGET_PREFIX`, `LEVEL_RANK`, `NODE_FIELDS`, `AGENT_INPUT_FIELDS`, `RUN_RESPONSE_FIELDS`, `RUN_STATUSES`, `Diagnostic`, `ManifestError`, `RunContractError`, `node_record`, `strengthen_edge`, `validate_manifest`, `validate_run_request`, `validate_run_response` |
+| `motif.viewer.server` | `LOOPBACK_NAMES`, `RUN_TOKEN_HEADER`, `ManifestSource`, `RunCommand`, `make_server`, `manifest_command`, `viewer_url` |
 | `motif.viewer.analysis` | `Certainty`, `FunctionNode`, `conditional_calls`, `definition_of`, `display_path`, `dotted_path`, `find_function`, `interface_of`, `is_local`, `resolve` |
 | `motif.viewer.loader` | `load_reference`, `ReferenceLoadError` |
 
@@ -401,11 +409,16 @@ motif-viewer page -o viewer_dir [--manifest manifest.json] [--audit audit.jsonl]
 </details>
 
 <details>
-<summary><b>감사 기록 형식</b></summary>
+<summary><b>실행 경로</b></summary>
 
 <br>
 
-뷰어 페이지는 JSON Lines 감사 기록도 읽습니다. 각 줄은 문자열 `schema_version`·`event_id`·`timestamp`·`event_type`·`run_id`를 가져야 하고, `event_type`은 페이지에 적힌 알려진 이벤트 목록(`run.started` 등 15종) 안에 있어야 합니다. 목록 밖 이벤트나 형식이 틀린 줄은 건너뛰고 건너뛴 수를 셉니다.
+뷰어는 에이전트를 실행하지 않습니다. 런타임이 `make_server(source, host, port, allowed_hosts=(), runner=RunCommand(command, root, timeout=300))`로 페이지를 띄우면 `viewer_url(runner)`가 `index.html?manifest=manifest.json&watch=1&run=run&token=<토큰>`이 되고, 페이지는 `agents`에 있는 에이전트마다 실행 패널을 보여 줍니다.
+
+- **요청:** `POST /run`, 본문은 `{"agent": <agents[].id>, "input": {<인자>: <값>}}`(`validate_run_request`)입니다. 서버는 이 JSON을 명령의 표준 입력으로 넘깁니다.
+- **응답:** 명령은 표준 출력에 JSON 객체 하나를 씁니다. 필드는 `run_id`, `status`(`ok` 또는 `error`), `outcome`, `reason`, `output`, `diagnostics`(텍스트 목록), `trace_id`, `message`입니다(`RUN_RESPONSE_FIELDS`, `validate_run_response`). 텍스트 필드는 `null`일 수 있습니다. 응답이 올바르면 종료 코드와 관계없이 그대로 전달하고, 아니면 종료 코드와 표준 오류 끝부분을 담아 502로 답합니다.
+- **검사:** `dev`와 같은 `Host` 검사에 더해, `Origin`이 이 서버여야 하고, `X-Motif-Run-Token` 헤더(`RUN_TOKEN_HEADER`)가 시작할 때 만든 토큰과 같아야 하며, `Content-Type`은 `application/json`, 본문 길이는 1 MiB 이하로 밝혀야 합니다. 실행은 한 번에 하나만 하고(두 번째는 409), 시간 제한을 넘으면 504, 응답이 4 MiB를 넘으면 502입니다.
+- `ManifestSource(command, root)`는 `.py` 파일이 바뀌면 `root`에서 `command`를 실행해 `/manifest.json`을 다시 만듭니다. `dev`가 쓰는 명령은 `manifest_command(references, version)`입니다.
 
 </details>
 

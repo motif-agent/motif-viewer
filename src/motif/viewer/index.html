@@ -33,9 +33,6 @@
   --fail-soft: #fbe6e4;
   --block: #b25c00;
   --block-soft: #fdf0de;
-  --run: #2f5bd3;
-  --run-soft: #e6edfc;
-  --idle: #9aa1ad;
   --warn: #9a6500;
   --error: #c0362c;
 }
@@ -66,9 +63,6 @@
     --fail-soft: #3a1d1b;
     --block: #f0a54a;
     --block-soft: #3a2a14;
-    --run: #8aa8ff;
-    --run-soft: #24304d;
-    --idle: #6c7382;
     --warn: #f0b84a;
     --error: #f07f73;
   }
@@ -146,10 +140,6 @@ main {
 .swatch.slot { border-style: dashed; border-color: var(--slot-border); background: var(--slot-bg); }
 .swatch.agent { border-color: var(--agent-border); background: var(--agent-bg); }
 .swatch.core { border-style: double; border-width: 3px; border-color: var(--core-border); background: var(--core-bg); }
-.swatch.st-completed { border-color: var(--ok); background: var(--ok-soft); }
-.swatch.st-failed { border-color: var(--fail); background: var(--fail-soft); }
-.swatch.st-blocked { border-color: var(--block); background: var(--block-soft); }
-.swatch.st-idle { border-color: var(--idle); opacity: .55; }
 svg#graph { display: block; }
 .node { cursor: pointer; }
 .node .frame { fill: var(--node-bg); stroke: var(--node-border); stroke-width: 1.5; }
@@ -161,17 +151,6 @@ svg#graph { display: block; }
 .node text { fill: var(--fg); font-size: 13px; }
 .node .kind { fill: var(--muted); font-size: 11px; }
 .node .role { fill: var(--muted); font-size: 11px; }
-.node .status { font-size: 11px; font-weight: 600; }
-.node.st-completed .frame { stroke: var(--ok); stroke-width: 3; }
-.node.st-completed .status { fill: var(--ok); }
-.node.st-failed .frame { stroke: var(--fail); stroke-width: 3.5; fill: var(--fail-soft); }
-.node.st-failed .status { fill: var(--fail); }
-.node.st-blocked .frame { stroke: var(--block); stroke-width: 3.5; fill: var(--block-soft); }
-.node.st-blocked .status { fill: var(--block); }
-.node.st-started .frame { stroke: var(--run); stroke-width: 3; }
-.node.st-started .status { fill: var(--run); }
-.node.st-idle { opacity: .5; }
-.node.st-idle .status { fill: var(--muted); }
 .node:hover .frame { filter: brightness(0.97); }
 .node.selected .frame { stroke: var(--accent); stroke-width: 4; }
 .node .focus-ring { fill: none; stroke: none; }
@@ -198,8 +177,6 @@ svg#graph { display: block; }
 .badge.ok { border-color: var(--ok); color: var(--ok); }
 .badge.fail { border-color: var(--fail); color: var(--fail); }
 .badge.block { border-color: var(--block); color: var(--block); }
-.badge.run { border-color: var(--run); color: var(--run); }
-.badge.replayed { border-color: var(--accent); color: var(--accent); }
 .badge.level-error { border-color: var(--error); color: var(--error); }
 .badge.level-warning { border-color: var(--warn); color: var(--warn); }
 .badge.level-info { border-color: var(--accent); color: var(--accent); }
@@ -221,29 +198,19 @@ ul.plain > li { padding: 3px 0; }
 pre.signature { margin: 0 0 6px; padding: 8px; background: var(--code-bg); border-radius: 4px; white-space: pre-wrap; word-break: break-all; }
 .snippet pre { margin: 0; padding: 10px; background: var(--code-bg); overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
 .linkish { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
-table { border-collapse: collapse; width: 100%; font-size: 12px; }
-td.time { white-space: nowrap; }
-th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
-tr.clickable { cursor: pointer; }
-tr.clickable:hover { background: var(--accent-soft); }
-tr.o-failed td:first-child { box-shadow: inset 4px 0 var(--fail); }
-tr.o-blocked td:first-child { box-shadow: inset 4px 0 var(--block); }
-tr.o-completed td:first-child { box-shadow: inset 4px 0 var(--ok); }
-tr.o-started td:first-child { box-shadow: inset 4px 0 var(--run); }
-.scroll { max-height: 320px; overflow: auto; }
-.run-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); }
-.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 0; }
-.two-col > div { min-width: 0; }
-.two-col > div + div { border-left: 1px solid var(--border); }
-@media (max-width: 1100px) { .two-col { grid-template-columns: 1fr; } .two-col > div + div { border-left: none; border-top: 1px solid var(--border); } }
-.tree, .tree ul { list-style: none; margin: 0; padding-left: 16px; }
-.tree { padding: 8px 12px 10px 4px; }
-.tree li { margin: 2px 0; }
-.tree .op { display: inline-flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
-.tree .events { color: var(--muted); font-size: 12px; padding-left: 4px; }
 .diag-list { padding: 6px 12px 10px; }
 .diag-list li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.run-form textarea {
+  width: 100%; min-height: 120px; resize: vertical; padding: 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--code-bg); color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+}
+.run-form textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.run-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0 0; }
+.run-result { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+.run-result.error { border-color: var(--fail); }
+.run-result .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.run-result pre { margin: 6px 0 0; padding: 8px; background: var(--code-bg); border-radius: 4px; white-space: pre-wrap; word-break: break-all; max-height: 260px; overflow: auto; }
 body.dragging::after {
   content: "여기에 놓으면 파일을 읽습니다";
   position: fixed; inset: 8px; border: 3px dashed var(--accent); border-radius: 12px;
@@ -257,17 +224,13 @@ body.dragging::after {
 <header>
   <div>
     <h1>Agent Viewer</h1>
-    <div class="tagline">흐름은 코드, 구성 요소는 슬롯 — 선언된 구조와 실행 기록을 읽기 전용으로 봅니다</div>
+    <div class="tagline">흐름은 코드, 구성 요소는 슬롯 — 선언된 구조를 읽기 전용으로 봅니다</div>
   </div>
   <div class="loaders">
     <label class="file">매니페스트 열기
       <input type="file" id="manifest-input" accept=".json,application/json">
     </label>
     <span class="filename" id="manifest-name">불러온 매니페스트 없음</span>
-    <label class="file">감사 로그 열기
-      <input type="file" id="audit-input" accept=".jsonl,.json,.log,.txt">
-    </label>
-    <span class="filename" id="audit-name">불러온 감사 로그 없음</span>
   </div>
 </header>
 <div id="notices" role="status" aria-live="polite"></div>
@@ -277,7 +240,7 @@ body.dragging::after {
     <div class="legend" id="legend" aria-label="범례"></div>
     <div id="graph-wrap">
       <svg id="graph" role="group" aria-label="에이전트 구조 그래프" width="0" height="0"></svg>
-      <div id="empty">매니페스트 JSON 파일을 선택하거나 이 창에 끌어다 놓으세요.<br>감사 로그(JSON Lines)를 함께 불러오면 실행 결과가 겹쳐 표시됩니다.</div>
+      <div id="empty">매니페스트 JSON 파일을 선택하거나 이 창에 끌어다 놓으세요.</div>
     </div>
   </section>
   <aside class="card" id="side" aria-labelledby="side-title">
@@ -288,10 +251,6 @@ body.dragging::after {
     <section class="card" aria-labelledby="diag-title">
       <h2 id="diag-title">진단</h2>
       <div id="diagnostics"></div>
-    </section>
-    <section class="card" aria-labelledby="exec-title">
-      <h2 id="exec-title">실행 오버레이</h2>
-      <div id="execution"></div>
     </section>
   </div>
 </main>
@@ -306,29 +265,14 @@ const GAP_X = 40;
 const GAP_Y = 76;
 const MARGIN = 32;
 const WATCH_INTERVAL_MS = 1000;
+const RUN_TOKEN_HEADER = "X-Motif-Run-Token";
+const RECENT_RUN_LIMIT = 20;
+const TEMPLATE_VALUES = { str: "", int: 0, float: 0, bool: false, list: [], dict: {} };
 
-const KNOWN_EVENT_TYPES = new Set([
-  "run.started", "run.completed", "run.failed",
-  "block.started", "block.completed", "block.failed",
-  "operation.authorized", "operation.denied", "operation.completed", "operation.failed",
-  "verification.completed", "release.decided", "approval.consumed",
-  "effect.transitioned", "policy.changed"
-]);
-const OPTIONAL_TEXT_FIELDS = [
-  "agent_id", "principal_id", "node_id", "operation_id", "parent_operation_id",
-  "target", "policy_version", "decision", "reason_code", "trace_id", "span_id"
-];
 const KIND_LABELS = {
   agent: "에이전트", block: "블록", step: "스텝", tool: "도구", registered: "등록 함수", verifier: "검증기",
   model: "모델", "model-slot": "모델 슬롯", "tool-slot": "도구 슬롯", "verifier-slot": "검증기 슬롯",
   core: "Core", unknown: "미해결 대상"
-};
-const STATUS = {
-  failed: { label: "실패", rank: 4, badge: "fail" },
-  blocked: { label: "차단·거부", rank: 3, badge: "block" },
-  completed: { label: "완료", rank: 2, badge: "ok" },
-  started: { label: "종료 미기록", rank: 1, badge: "run" },
-  idle: { label: "미실행", rank: 0, badge: "" }
 };
 const CERTAINTY_LABELS = { confirmed: "확정", possible: "가능", unresolved: "미해결" };
 
@@ -336,8 +280,10 @@ const state = {
   manifest: null,
   manifestWarnings: [],
   graph: null,
-  audit: null,
-  runId: "",
+  run: null,
+  runs: [],
+  runDrafts: {},
+  running: false,
   selection: null,
   catalogSelection: null,
   catalogFilter: "",
@@ -482,7 +428,10 @@ function normalizeManifest(raw) {
       generated_at: text(raw.generated_at),
       version: text(raw.version),
       agents: list(raw.agents).filter(isObject).map(a => ({
-        id: text(a.id), node_id: text(a.node_id), entrypoint: text(a.entrypoint), requires: texts(a.requires)
+        id: text(a.id), node_id: text(a.node_id), entrypoint: text(a.entrypoint), requires: texts(a.requires),
+        inputs: Array.isArray(a.inputs) ? a.inputs.filter(i => isObject(i) && text(i.name)).map(i => ({
+          name: text(i.name), annotation: text(i.annotation), default: text(i.default)
+        })) : null
       })),
       nodes,
       catalog,
@@ -639,14 +588,6 @@ function renderLegend() {
     line("possible", "가능"),
     line("unresolved", "미해결")
   ]);
-  if (state.audit && state.runId) {
-    appendChildren(legend, [
-      el("span", null, [el("span", { class: "swatch st-completed" }), "완료"]),
-      el("span", null, [el("span", { class: "swatch st-failed" }), "실패"]),
-      el("span", null, [el("span", { class: "swatch st-blocked" }), "차단·거부"]),
-      el("span", null, [el("span", { class: "swatch st-idle" }), "미실행"])
-    ]);
-  }
 }
 
 function renderGraph() {
@@ -691,21 +632,18 @@ function renderGraph() {
   svg.appendChild(edgeLayer);
   svg.appendChild(labelLayer);
   const nodeLayer = svgEl("g");
-  const statuses = currentStatuses();
-  for (const item of graph.items.values()) nodeLayer.appendChild(renderNode(item, statuses));
+  for (const item of graph.items.values()) nodeLayer.appendChild(renderNode(item));
   svg.appendChild(nodeLayer);
 }
 
-function renderNode(item, statuses) {
+function renderNode(item) {
   const classes = ["node", `k-${item.kind}`];
   if (item.isSlot) classes.push("slot");
   if (item.core) classes.push("core");
   if (item.ghost) classes.push("ghost");
-  const status = statuses ? (statuses.get(item.id) || "idle") : null;
-  if (status) classes.push(`st-${status}`);
   if (state.selection === item.id) classes.push("selected");
   const kindLabel = KIND_LABELS[item.kind] || item.kind;
-  const accessible = [kindLabel, item.label, item.role ? `역할 ${item.role}` : "", status ? `실행 결과 ${STATUS[status].label}` : ""].filter(Boolean).join(", ");
+  const accessible = [kindLabel, item.label, item.role ? `역할 ${item.role}` : ""].filter(Boolean).join(", ");
   const group = svgEl("g", {
     class: classes.join(" "), tabindex: 0, role: "button",
     "aria-label": accessible, "aria-pressed": state.selection === item.id ? "true" : "false",
@@ -725,9 +663,6 @@ function renderNode(item, statuses) {
   group.appendChild(svgEl("text", { x: 12, y: 18, class: "kind", text: kindText }));
   group.appendChild(svgEl("text", { x: 12, y: 38, "font-weight": 600, text: shorten(item.label || item.id, 26) }));
   group.appendChild(svgEl("text", { x: 12, y: 56, class: "role", text: item.role ? shorten(item.role, 32) : "역할 미지정" }));
-  if (status) {
-    group.appendChild(svgEl("text", { x: NODE_W - 10, y: 18, "text-anchor": "end", class: "status", text: STATUS[status].label }));
-  }
   return group;
 }
 
@@ -803,7 +738,6 @@ function renderSide() {
   else renderCodeNode(body, item.data);
   renderConnections(body, item.id);
   renderNodeDiagnostics(body, item.id);
-  renderNodeEvents(body, item.id);
 }
 
 function renderOverview(body) {
@@ -980,6 +914,7 @@ function renderCodeNode(body, node) {
       ["진입점", agent.entrypoint ? el("code", { text: agent.entrypoint }) : null],
       ["요구 차원", codeList(agent.requires)]
     ]));
+    if (state.run) renderRunPanel(body, agent);
   }
 }
 
@@ -1152,131 +1087,6 @@ function renderNodeDiagnostics(body, id) {
   ]))));
 }
 
-function parseAudit(content) {
-  const lines = content.split(/\r?\n/);
-  const endsWithNewline = /\n$/.test(content);
-  const events = [];
-  let invalid = 0;
-  let torn = 0;
-  let lastNonEmpty = -1;
-  lines.forEach((line, index) => { if (line.trim()) lastNonEmpty = index; });
-  lines.forEach((line, index) => {
-    if (!line.trim()) return;
-    let record;
-    try {
-      record = JSON.parse(line);
-    } catch (error) {
-      if (index === lastNonEmpty && !endsWithNewline) torn += 1;
-      else invalid += 1;
-      return;
-    }
-    const event = validateAuditRecord(record);
-    if (event) { event.line = index + 1; event.sequence = events.length; events.push(event); }
-    else invalid += 1;
-  });
-  return { events, invalid, torn };
-}
-
-function validateAuditRecord(record) {
-  if (!isObject(record)) return null;
-  for (const name of ["schema_version", "event_id", "timestamp", "event_type", "run_id"]) {
-    if (typeof record[name] !== "string" || !record[name]) return null;
-  }
-  if (!KNOWN_EVENT_TYPES.has(record.event_type)) return null;
-  const time = Date.parse(record.timestamp);
-  if (Number.isNaN(time)) return null;
-  for (const name of OPTIONAL_TEXT_FIELDS) {
-    if (record[name] !== undefined && record[name] !== null && typeof record[name] !== "string") return null;
-  }
-  if (record.replayed !== undefined && typeof record.replayed !== "boolean") return null;
-  const attributes = record.attributes === undefined ? {} : record.attributes;
-  if (!isObject(attributes)) return null;
-  const event = {
-    schema_version: record.schema_version,
-    event_id: record.event_id,
-    timestamp: record.timestamp,
-    time,
-    event_type: record.event_type,
-    run_id: record.run_id,
-    replayed: record.replayed === true,
-    attributes: {}
-  };
-  for (const name of OPTIONAL_TEXT_FIELDS) event[name] = typeof record[name] === "string" ? record[name] : null;
-  for (const [key, value] of Object.entries(attributes)) event.attributes[key] = text(value);
-  return event;
-}
-
-function eventOutcome(event) {
-  const type = event.event_type;
-  if (type.endsWith(".failed")) return "failed";
-  if (type === "operation.denied") return "blocked";
-  if (type === "verification.completed") {
-    return event.decision === "pass" || event.decision === "not_applicable" ? "completed" : "failed";
-  }
-  if (type === "release.decided") return event.decision === "release" ? "completed" : "blocked";
-  if (type.endsWith(".completed")) return "completed";
-  return "started";
-}
-
-function worst(a, b) {
-  if (!a) return b;
-  return STATUS[b].rank > STATUS[a].rank ? b : a;
-}
-
-function runEvents() {
-  if (!state.audit || !state.runId) return [];
-  return state.audit.events
-    .filter(e => e.run_id === state.runId)
-    .sort((a, b) => (a.time - b.time) || (a.sequence - b.sequence));
-}
-
-function eventsForItem(id) {
-  const graph = state.graph;
-  const item = graph && graph.items.get(id);
-  return runEvents().filter(event => {
-    if (event.node_id === id) return true;
-    if (id === GATE_ID) return event.event_type === "release.decided";
-    if (item && item.isSlot && event.node_id !== id) return event.target === item.data.id || (item.data.target && event.target === item.data.target);
-    return false;
-  });
-}
-
-function currentStatuses() {
-  if (!state.graph || !state.audit || !state.runId) return null;
-  const statuses = new Map();
-  for (const id of state.graph.items.keys()) {
-    let status = null;
-    for (const event of eventsForItem(id)) status = worst(status, eventOutcome(event));
-    if (status) statuses.set(id, status);
-  }
-  return statuses;
-}
-
-function eventSummary(event) {
-  const parts = [event.event_type];
-  if (event.target) parts.push(`→ ${event.target}`);
-  if (event.decision) parts.push(`[${event.decision}]`);
-  if (event.reason_code) parts.push(`(${event.reason_code})`);
-  return parts.join(" ");
-}
-
-function renderNodeEvents(body, id) {
-  if (!state.audit || !state.runId) return;
-  const events = eventsForItem(id);
-  body.appendChild(el("h3", { text: `실행 기록 · ${state.runId}` }));
-  if (!events.length) {
-    body.appendChild(el("p", { class: "muted", text: "이 실행에서 이 노드는 실행되지 않았습니다." }));
-    return;
-  }
-  let status = null;
-  for (const event of events) status = worst(status, eventOutcome(event));
-  body.appendChild(el("p", null, [el("span", { class: `badge ${STATUS[status].badge}`, text: STATUS[status].label })]));
-  body.appendChild(el("ul", { class: "plain" }, events.map(event => el("li", null, [
-    el("code", { text: eventSummary(event) }),
-    event.replayed ? el("span", null, [" ", el("span", { class: "badge replayed", text: "재연" })]) : null
-  ]))));
-}
-
 function renderDiagnostics() {
   const host = document.getElementById("diagnostics");
   clear(host);
@@ -1308,136 +1118,154 @@ function renderDiagnostics() {
   ]))));
 }
 
-function runIds() {
-  const ids = [];
-  for (const event of state.audit.events) if (!ids.includes(event.run_id)) ids.push(event.run_id);
-  return ids;
+function configureRun() {
+  const params = new URLSearchParams(location.search);
+  const path = params.get("run");
+  if (!path) return;
+  try {
+    state.run = { url: sameOriginUrl(path), token: params.get("token") || "" };
+  } catch (error) {
+    state.loadErrors.push(`실행 경로 ?run= 을 쓸 수 없습니다: ${error.message}`);
+  }
 }
 
-function renderExecution() {
-  const host = document.getElementById("execution");
-  clear(host);
-  if (!state.audit) {
-    host.appendChild(el("p", { class: "muted", style: "padding:6px 12px", text: "감사 로그(JSON Lines)를 불러오면 실행을 선택해 결과를 그래프에 겹쳐 볼 수 있습니다." }));
+function inputTemplate(agent) {
+  const template = {};
+  for (const input of agent.inputs || []) {
+    if (input.default !== null) continue;
+    const value = TEMPLATE_VALUES[input.annotation];
+    template[input.name] = value === undefined ? null : value;
+  }
+  return JSON.stringify(template, null, 2);
+}
+
+function inputText(input) {
+  return [input.annotation || "타입 미표기", input.default !== null ? `기본값 ${input.default}` : "필수"].join(" · ");
+}
+
+function renderRunPanel(body, agent) {
+  body.appendChild(el("h3", { text: "실행해 보기" }));
+  if (agent.inputs === null) {
+    body.appendChild(el("p", { class: "muted", text: "매니페스트에 입력 목록(inputs)이 없어 빈 JSON 객체로 시작합니다." }));
+  } else if (agent.inputs.length) {
+    body.appendChild(kv(agent.inputs.map(input => [input.name, inputText(input)])));
+  }
+  if (state.runDrafts[agent.id] === undefined) state.runDrafts[agent.id] = inputTemplate(agent);
+  const field = el("textarea", {
+    id: "run-input", spellcheck: "false", "aria-label": `${agent.id} 실행 입력(JSON 객체)`,
+    on: { input: event => { state.runDrafts[agent.id] = event.target.value; } }
+  });
+  field.value = state.runDrafts[agent.id];
+  body.appendChild(el("div", { class: "run-form" }, [
+    field,
+    el("div", { class: "run-actions" }, [
+      el("button", {
+        type: "button", id: "run-button", disabled: state.running,
+        text: state.running ? "실행 중…" : "실행",
+        on: { click: () => startRun(agent.id) }
+      }),
+      el("span", { class: "muted", "aria-live": "polite", text: state.running ? "에이전트가 응답할 때까지 기다립니다." : "입력은 JSON 객체입니다." })
+    ])
+  ]));
+  const runs = state.runs.filter(record => record.agent === agent.id);
+  if (runs.length) {
+    body.appendChild(el("h3", { text: `최근 실행 (${runs.length})` }));
+    for (const record of runs) body.appendChild(renderRunResult(record));
+  }
+  body.appendChild(el("p", { class: "muted", text: "실행의 상세 기록은 trace_id로 OpenTelemetry 백엔드에서 봅니다. 기록은 이 페이지를 닫으면 사라집니다." }));
+}
+
+function runFailure(agentId, message) {
+  return { agent: agentId, at: new Date().toLocaleTimeString(), failure: message, response: null };
+}
+
+async function startRun(agentId) {
+  if (state.running) return;
+  let input;
+  try {
+    input = JSON.parse(state.runDrafts[agentId]);
+  } catch (error) {
+    recordRun(runFailure(agentId, `입력을 JSON으로 읽지 못했습니다: ${error.message}`));
     return;
   }
-  const ids = runIds();
-  const selector = el("select", {
-    id: "run-select", "aria-label": "실행 선택",
-    on: { change: event => { state.runId = event.target.value; refresh(); } }
-  }, [el("option", { value: "", text: "(오버레이 끄기)" }), ...ids.map(id => {
-    const count = state.audit.events.filter(e => e.run_id === id).length;
-    const option = el("option", { value: id, text: `${id} · 이벤트 ${count}개` });
-    if (id === state.runId) option.selected = true;
-    return option;
-  })]);
-  if (!state.runId) selector.firstChild.selected = true;
-  host.appendChild(el("div", { class: "run-bar" }, [
-    el("label", { for: "run-select", text: "실행(run_id)" }), selector,
-    el("span", { class: "muted", text: `전체 이벤트 ${state.audit.events.length}개 · 실행 ${ids.length}개` })
-  ]));
-  if (!state.runId) return;
-  const events = runEvents();
-  const wrap = el("div", { class: "two-col" });
-  const treeBox = el("div", null, [el("h3", { style: "font-size:13px;margin:8px 12px 0", text: "실행 트리(operation_id 기준)" })]);
-  treeBox.appendChild(renderExecutionTree(events));
-  const timelineBox = el("div", null, [el("h3", { style: "font-size:13px;margin:8px 12px 4px", text: "이벤트 타임라인" })]);
-  timelineBox.appendChild(renderTimeline(events));
-  wrap.appendChild(treeBox);
-  wrap.appendChild(timelineBox);
-  host.appendChild(wrap);
+  if (!isObject(input)) {
+    recordRun(runFailure(agentId, "입력은 JSON 객체여야 합니다."));
+    return;
+  }
+  state.running = true;
+  renderSide();
+  let record;
+  try {
+    const response = await fetch(state.run.url, {
+      method: "POST", credentials: "same-origin", redirect: "error",
+      headers: { "Content-Type": "application/json", [RUN_TOKEN_HEADER]: state.run.token },
+      body: JSON.stringify({ agent: agentId, input })
+    });
+    const content = await response.text();
+    record = response.ok
+      ? { agent: agentId, at: new Date().toLocaleTimeString(), failure: null, response: normalizeRunResponse(JSON.parse(content)) }
+      : runFailure(agentId, `HTTP ${response.status}: ${content}`);
+  } catch (error) {
+    record = runFailure(agentId, `실행 요청이 실패했습니다: ${error.message}`);
+  }
+  state.running = false;
+  recordRun(record);
 }
 
-function renderExecutionTree(events) {
-  const operations = new Map();
-  const loose = [];
-  for (const event of events) {
-    if (!event.operation_id) { loose.push(event); continue; }
-    if (!operations.has(event.operation_id)) operations.set(event.operation_id, { id: event.operation_id, parent: null, events: [], children: [] });
-    const operation = operations.get(event.operation_id);
-    operation.events.push(event);
-    if (event.parent_operation_id && !operation.parent) operation.parent = event.parent_operation_id;
-  }
-  const roots = [];
-  const orphans = new Map();
-  for (const operation of operations.values()) {
-    if (!operation.parent) roots.push(operation);
-    else if (operations.has(operation.parent) && operation.parent !== operation.id) operations.get(operation.parent).children.push(operation);
-    else {
-      if (!orphans.has(operation.parent)) orphans.set(operation.parent, []);
-      orphans.get(operation.parent).push(operation);
-    }
-  }
-  const renderOperation = (operation, trail) => {
-    let status = null;
-    for (const event of operation.events) status = worst(status, eventOutcome(event));
-    const nodes = [...new Set(operation.events.map(e => e.node_id).filter(Boolean))];
-    const replayed = operation.events.some(e => e.replayed);
-    const item = el("li", null, [
-      el("span", { class: "op" }, [
-        el("span", { class: `badge ${STATUS[status].badge}`, text: STATUS[status].label }),
-        el("code", { text: operation.id }),
-        ...nodes.map(id => state.graph && state.graph.items.has(id) ? jumpButton(id) : el("span", { class: "muted", text: id })),
-        nodes.length ? null : el("span", { class: "muted", text: "node_id 없음" }),
-        replayed ? el("span", { class: "badge replayed", text: "재연" }) : null
-      ]),
-      el("div", { class: "events", text: operation.events.map(eventSummary).join(" · ") })
-    ]);
-    const children = operation.children.filter(child => !trail.has(child.id));
-    if (children.length) {
-      const next = new Set(trail).add(operation.id);
-      item.appendChild(el("ul", null, children.map(child => renderOperation(child, next))));
-    }
-    return item;
+function recordRun(record) {
+  state.runs.unshift(record);
+  state.runs.length = Math.min(state.runs.length, RECENT_RUN_LIMIT);
+  renderSide();
+}
+
+function normalizeRunResponse(raw) {
+  const value = isObject(raw) ? raw : {};
+  return {
+    run_id: text(value.run_id),
+    status: value.status === "ok" ? "ok" : "error",
+    outcome: text(value.outcome),
+    reason: text(value.reason),
+    output: value.output === undefined ? null : value.output,
+    diagnostics: texts(value.diagnostics),
+    trace_id: text(value.trace_id),
+    message: text(value.message)
   };
-  const tree = el("ul", { class: "tree", "aria-label": "실행 트리" });
-  for (const root of roots) tree.appendChild(renderOperation(root, new Set([root.id])));
-  for (const [parent, children] of orphans) {
-    tree.appendChild(el("li", null, [
-      el("span", { class: "op" }, [el("span", { class: "badge level-warning", text: "미상" }), el("span", { class: "muted", text: `상위 operation ${parent}가 이 실행 기록에 없습니다` })]),
-      el("ul", null, children.map(child => renderOperation(child, new Set([child.id]))))
-    ]));
-  }
-  if (loose.length) {
-    tree.appendChild(el("li", null, [
-      el("span", { class: "op" }, [el("span", { class: "badge", text: "operation 없음" })]),
-      el("div", { class: "events", text: loose.map(eventSummary).join(" · ") })
-    ]));
-  }
-  return tree;
 }
 
-function renderTimeline(events) {
-  const table = el("table", { id: "timeline" });
-  table.appendChild(el("thead", null, el("tr", null, ["#", "시각", "event_type", "node_id", "target", "decision", "reason_code", "비고"].map(h => el("th", { scope: "col", text: h })))));
-  const tbody = el("tbody");
-  events.forEach((event, index) => {
-    const known = event.node_id && state.graph && state.graph.items.has(event.node_id);
-    const row = el("tr", {
-      class: `o-${eventOutcome(event)}${known ? " clickable" : ""}`,
-      tabindex: known ? 0 : null,
-      "data-event-id": event.event_id,
-      on: known ? {
-        click: () => select(event.node_id),
-        keydown: e => { if (e.key === "Enter") select(event.node_id); }
-      } : null
-    }, [
-      el("td", { text: String(index + 1) }),
-      el("td", { class: "time", title: event.timestamp, text: event.timestamp.replace(/^\d{4}-\d{2}-\d{2}T/, "") }),
-      el("td", null, el("code", { text: event.event_type })),
-      el("td", { text: event.node_id || "—", class: event.node_id ? null : "muted" }),
-      el("td", { text: event.target || "" }),
-      el("td", { text: event.decision || "" }),
-      el("td", { text: event.reason_code || "" }),
-      el("td", null, [
-        event.replayed ? el("span", { class: "badge replayed", text: "재연" }) : null,
-        event.node_id && !known && state.graph ? el("span", { class: "badge level-warning", text: "매니페스트에 없음" }) : null
-      ])
+function copyableCode(value) {
+  const status = el("span", { class: "muted", "aria-live": "polite" });
+  const code = el("code", { text: value });
+  return el("span", null, [code, " ", el("button", { type: "button", class: "linkish", text: "복사", on: { click: () => copyText(value, code, status) } }), " ", status]);
+}
+
+function outputText(output) {
+  return typeof output === "string" ? output : JSON.stringify(output, null, 2);
+}
+
+function renderRunResult(record) {
+  if (record.failure) {
+    return el("div", { class: "run-result error" }, [
+      el("div", { class: "head" }, [el("span", { class: "badge fail", text: "요청 실패" }), el("span", { class: "muted", text: record.at })]),
+      el("p", { style: "margin:0", text: record.failure })
     ]);
-    tbody.appendChild(row);
-  });
-  table.appendChild(tbody);
-  return el("div", { class: "scroll" }, table);
+  }
+  const r = record.response;
+  const box = el("div", { class: `run-result${r.status === "ok" ? "" : " error"}` }, [
+    el("div", { class: "head" }, [
+      el("span", { class: `badge ${r.status === "ok" ? "ok" : "fail"}`, text: r.status === "ok" ? "실행됨" : "오류" }),
+      r.outcome ? el("span", { class: "badge", text: r.outcome }) : null,
+      el("span", { class: "muted", text: record.at })
+    ]),
+    kv([
+      ["run_id", r.run_id ? copyableCode(r.run_id) : null],
+      ["trace_id", r.trace_id ? copyableCode(r.trace_id) : null],
+      ["사유", r.reason],
+      ["진단", codeList(r.diagnostics)],
+      ["메시지", r.message === null ? undefined : r.message]
+    ])
+  ]);
+  if (r.output !== null) box.appendChild(el("pre", { tabindex: 0 }, el("code", { text: outputText(r.output) })));
+  return box;
 }
 
 function notice(level, message) {
@@ -1449,31 +1277,6 @@ function renderNotices() {
   clear(host);
   for (const message of state.loadErrors) host.appendChild(notice("error", message));
   for (const message of state.manifestWarnings) host.appendChild(notice("", message));
-  if (state.audit) {
-    const { invalid, torn } = state.audit;
-    if (invalid || torn) {
-      const parts = [];
-      if (invalid) parts.push(`형식이 올바르지 않은 줄 ${invalid}개`);
-      if (torn) parts.push(`잘린 마지막 줄 ${torn}개`);
-      host.appendChild(notice("", `감사 로그에서 ${parts.join(", ")}를 건너뛰었습니다.`));
-    }
-    if (!state.audit.events.length) host.appendChild(notice("error", "감사 로그에서 읽을 수 있는 이벤트가 없습니다."));
-  }
-  if (state.audit && state.runId) {
-    const events = runEvents();
-    const missing = events.filter(e => !e.node_id).length;
-    if (missing) host.appendChild(notice("info", `실행 ${state.runId}의 이벤트 ${missing}개에 node_id가 없어 그래프 노드와 연결하지 못했습니다. 타임라인과 실행 트리에는 표시됩니다.`));
-    if (state.graph) {
-      const unknown = [...new Set(events.map(e => e.node_id).filter(id => id && !state.graph.items.has(id)))];
-      if (unknown.length) host.appendChild(notice("", `매니페스트에 없는 node_id가 감사 로그에 있습니다: ${unknown.join(", ")}`));
-    }
-    const version = state.manifest && state.manifest.version;
-    const codeVersions = [...new Set(events.map(e => e.attributes.code_version).filter(Boolean))];
-    const differing = version ? codeVersions.filter(v => v !== version) : [];
-    if (differing.length) {
-      host.appendChild(notice("", `매니페스트 버전(${version})과 감사 로그의 code_version(${differing.join(", ")})이 다릅니다. 오버레이가 지금 코드 구조와 맞지 않을 수 있습니다.`));
-    }
-  }
 }
 
 function refresh() {
@@ -1482,7 +1285,6 @@ function refresh() {
   renderGraph();
   renderSide();
   renderDiagnostics();
-  renderExecution();
 }
 
 function loadManifestText(content, name) {
@@ -1506,30 +1308,9 @@ function loadManifestText(content, name) {
   }
 }
 
-function loadAuditText(content, name) {
-  state.audit = parseAudit(content);
-  const ids = runIds();
-  state.runId = ids.includes(state.runId) ? state.runId : (ids[0] || "");
-  document.getElementById("audit-name").textContent = name;
-}
-
-function looksLikeManifest(content) {
-  try {
-    const value = JSON.parse(content);
-    return isObject(value) && ("nodes" in value || "slots" in value || "agents" in value);
-  } catch (error) {
-    return false;
-  }
-}
-
-async function readFiles(files, forced) {
+async function readFile(file) {
   state.loadErrors = [];
-  for (const file of files) {
-    const content = await file.text();
-    const kind = forced || (/\.jsonl$/i.test(file.name) ? "audit" : looksLikeManifest(content) ? "manifest" : "audit");
-    if (kind === "manifest") loadManifestText(content, file.name);
-    else loadAuditText(content, file.name);
-  }
+  loadManifestText(await file.text(), file.name);
   refresh();
 }
 
@@ -1548,23 +1329,21 @@ function sameOriginUrl(value) {
 async function fetchParameter(name) {
   const value = new URLSearchParams(location.search).get(name);
   if (value === null || value === "") return null;
-  const label = name === "manifest" ? "매니페스트" : "감사 로그";
   try {
     const url = sameOriginUrl(value);
     const response = await fetch(url, { credentials: "same-origin", redirect: "error" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return { content: await response.text(), name: value };
   } catch (error) {
-    state.loadErrors.push(`${label} ?${name}= 를 불러오지 못했습니다: ${error.message}`);
+    state.loadErrors.push(`매니페스트 ?${name}= 를 불러오지 못했습니다: ${error.message}`);
     return null;
   }
 }
 
 async function loadFromQuery() {
   const manifest = await fetchParameter("manifest");
-  const audit = await fetchParameter("audit");
   if (manifest) loadManifestText(manifest.content, manifest.name);
-  if (audit) loadAuditText(audit.content, audit.name);
+  configureRun();
   refresh();
   document.body.setAttribute("data-ready", "true");
   if (new URLSearchParams(location.search).get("watch") === "1") watchManifest(manifest ? manifest.content : null);
@@ -1597,11 +1376,7 @@ function watchManifest(initial) {
 }
 
 document.getElementById("manifest-input").addEventListener("change", event => {
-  if (event.target.files.length) readFiles([event.target.files[0]], "manifest");
-  event.target.value = "";
-});
-document.getElementById("audit-input").addEventListener("change", event => {
-  if (event.target.files.length) readFiles([event.target.files[0]], "audit");
+  if (event.target.files.length) readFile(event.target.files[0]);
   event.target.value = "";
 });
 
@@ -1621,7 +1396,7 @@ document.addEventListener("drop", event => {
   dragDepth = 0;
   document.body.classList.remove("dragging");
   const files = Array.from((event.dataTransfer && event.dataTransfer.files) || []);
-  if (files.length) readFiles(files, null);
+  if (files.length) readFile(files[0]);
 });
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && (state.selection || state.catalogSelection)) showOverview();

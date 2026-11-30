@@ -127,34 +127,36 @@ def test_dev_warns_when_it_binds_beyond_loopback(
     assert ("is not a loopback address" in err) is warned
 
 
-AUDIT_LINE = '{"event_type": "run.started", "run_id": "run-1"}\n'
-
-
 def run_page(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, str, str]:
     code = main(["page", *argv])
     captured = capsys.readouterr()
     return code, captured.out, captured.err
 
 
-def test_page_writes_the_viewer_and_copies_the_inputs_beside_it(
+def test_page_writes_the_viewer_and_copies_the_manifest_beside_it(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     inputs = tmp_path / "in"
     inputs.mkdir()
-    manifest = inputs / "manifest.json"
+    manifest = inputs / "my manifest.json"
     manifest.write_text("{}", encoding="utf-8")
-    audit = inputs / "audit log.jsonl"
-    audit.write_text(AUDIT_LINE, encoding="utf-8")
     site = tmp_path / "site"
-    code, out, _ = run_page(
-        capsys, "-o", str(site), "--manifest", str(manifest), "--audit", str(audit)
-    )
+    code, out, _ = run_page(capsys, "-o", str(site), "--manifest", str(manifest))
     assert code == 0
     assert (site / "index.html").read_text("utf-8") == viewer_html()
-    assert (site / "manifest.json").read_text("utf-8") == "{}"
-    assert (site / "audit log.jsonl").read_bytes() == audit.read_bytes()
-    assert "index.html?manifest=manifest.json&audit=audit+log.jsonl" in out
+    assert (site / "my manifest.json").read_text("utf-8") == "{}"
+    assert "index.html?manifest=my+manifest.json" in out
     assert "python -m http.server" in out
+
+
+def test_page_no_longer_takes_an_audit_log(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(["page", "-o", str(tmp_path), "--audit", "audit.jsonl"])
+    assert raised.value.code == 2
+    assert "--audit" in capsys.readouterr().err
+    assert not (tmp_path / "index.html").exists()
 
 
 def test_page_without_inputs_and_rerun_in_place(
@@ -180,6 +182,7 @@ def test_page_refuses_missing_and_clashing_files(
     code, _, err = run_page(capsys, "-o", str(tmp_path / "s"), "--manifest", str(page))
     assert code == 2
     assert "file name index.html is already taken" in err
+    assert not (tmp_path / "s").exists()
 
 
 def test_page_prints_a_loopback_server_command_with_a_quoted_directory(
@@ -191,18 +194,18 @@ def test_page_prints_a_loopback_server_command_with_a_quoted_directory(
     assert f"python -m http.server --bind 127.0.0.1 --directory '{site}' 8000" in out
 
 
-@pytest.mark.parametrize("linked", ["index.html", "audit.jsonl"])
+@pytest.mark.parametrize("linked", ["index.html", "manifest.json"])
 def test_page_refuses_to_write_through_a_symlink_in_the_output_directory(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], linked: str
 ) -> None:
-    audit = tmp_path / "audit.jsonl"
-    audit.write_text(AUDIT_LINE, encoding="utf-8")
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("{}", encoding="utf-8")
     victim = tmp_path / "victim.txt"
     victim.write_text("precious", encoding="utf-8")
     site = tmp_path / "site"
     site.mkdir()
     (site / linked).symlink_to(victim)
-    code, _, err = run_page(capsys, "-o", str(site), "--audit", str(audit))
+    code, _, err = run_page(capsys, "-o", str(site), "--manifest", str(manifest))
     assert code == 2
     assert f"motif/viewer/cli.py: page: {site / linked}: " in err
     assert victim.read_text("utf-8") == "precious"
