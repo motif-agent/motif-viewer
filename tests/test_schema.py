@@ -11,10 +11,14 @@ from motif.viewer.schema import (
     LEVEL_RANK,
     MANIFEST_SCHEMA_VERSION,
     NODE_FIELDS,
+    RUN_RESPONSE_FIELDS,
     Diagnostic,
+    RunContractError,
     node_record,
     strengthen_edge,
     validate_manifest,
+    validate_run_request,
+    validate_run_response,
 )
 
 HERE = Path(__file__).resolve().parent
@@ -98,3 +102,95 @@ def test_validation_reports_a_non_object_edge_or_diagnostic(key: str, reason: st
     manifest[key] = ["not an object"]
     with pytest.raises(ManifestError, match=rf"^motif/viewer/schema.py: manifest: {reason}$"):
         validate_manifest(manifest)
+
+
+def test_agent_inputs_are_optional_and_validated_when_present() -> None:
+    manifest = built()
+    manifest["agents"][0]["inputs"] = [
+        {"name": "question", "annotation": "str", "default": None},
+        {"name": "limit", "annotation": None, "default": "3"},
+    ]
+    validate_manifest(manifest)
+
+
+@pytest.mark.parametrize(
+    ("inputs", "reason"),
+    [
+        ({"question": "str"}, "agent 'rag' inputs must be a list"),
+        ([{"annotation": "str"}], "agent 'rag' inputs 0 needs a text name"),
+        (["question"], "agent 'rag' inputs 0 needs a text name"),
+        (
+            [{"name": "question", "default": 3}],
+            "agent 'rag' inputs 'question' has a non-text default",
+        ),
+    ],
+)
+def test_malformed_agent_inputs_are_named(inputs: Any, reason: str) -> None:
+    manifest = built()
+    manifest["agents"][0]["inputs"] = inputs
+    with pytest.raises(ManifestError, match=f"^motif/viewer/schema.py: manifest: {reason}$"):
+        validate_manifest(manifest)
+
+
+def test_an_agent_entry_must_be_an_object() -> None:
+    manifest = built()
+    manifest["agents"].append("rag")
+    with pytest.raises(ManifestError, match="agent 1 is not an object"):
+        validate_manifest(manifest)
+
+
+def test_a_run_request_names_an_agent_and_an_input_object() -> None:
+    validate_run_request({"agent": "rag", "input": {"question": "hi"}})
+
+
+@pytest.mark.parametrize(
+    ("request_value", "reason"),
+    [
+        ([], "not a JSON object"),
+        ({"agent": "rag"}, "input must be a JSON object"),
+        ({"input": {}}, "agent must be a non-empty text"),
+        ({"agent": "rag", "input": {}, "path": "/etc"}, "unknown field path"),
+    ],
+)
+def test_malformed_run_requests_are_named(request_value: Any, reason: str) -> None:
+    with pytest.raises(RunContractError, match=f"^motif/viewer/schema.py: run request: .*{reason}"):
+        validate_run_request(request_value)
+
+
+def run_response(**changes: Any) -> dict[str, Any]:
+    response: dict[str, Any] = {
+        "run_id": "run-1",
+        "status": "ok",
+        "outcome": "release",
+        "reason": None,
+        "output": {"answer": 42},
+        "diagnostics": ["sources_missing"],
+        "trace_id": None,
+        "message": None,
+    }
+    response.update(changes)
+    return response
+
+
+def test_a_run_response_carries_every_field() -> None:
+    assert tuple(run_response()) == RUN_RESPONSE_FIELDS
+    validate_run_response(run_response())
+    validate_run_response(run_response(status="error", run_id=None, message="unknown agent"))
+
+
+@pytest.mark.parametrize(
+    ("response", "reason"),
+    [
+        ("ok", "not a JSON object"),
+        ({"status": "ok"}, "missing field run_id"),
+        (run_response(extra=1), "unknown field extra"),
+        (run_response(status="done"), "status 'done' is not one of ok, error"),
+        (run_response(trace_id=7), "trace_id must be text or null"),
+        (run_response(diagnostics="sources_missing"), "diagnostics must be a list of text"),
+        (run_response(diagnostics=[1]), "diagnostics must be a list of text"),
+    ],
+)
+def test_malformed_run_responses_are_named(response: Any, reason: str) -> None:
+    prefix = "^motif/viewer/schema.py: run response: "
+    with pytest.raises(RunContractError, match=f"{prefix}.*{reason}"):
+        validate_run_response(response)

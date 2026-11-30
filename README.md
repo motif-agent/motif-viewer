@@ -42,9 +42,9 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 ## Preview
 
 <div align="center">
-<img src=".github/assets/demo.gif" alt="The motif viewer page: a support agent's call graph after loading its manifest, the detail panel for one step, and the same graph with an audit log overlaid showing completed, failed and blocked nodes." width="100%">
+<img src=".github/assets/demo.gif" alt="The motif viewer page in dark mode: a small support agent's call graph with a confirmed, a possible and an unresolved edge, then the detail panels of a step, of the unresolved dispatch target and of a tool, with the diagnostics below." width="100%">
 <br>
-<sub>The bundled viewer on a small support agent: the declared structure first, then a run from an audit log laid over it. The viewer UI is in Korean.</sub>
+<sub>The bundled viewer on a small support agent. The viewer UI is in Korean.</sub>
 </div>
 
 <br>
@@ -56,7 +56,7 @@ Agent code grows sideways. A single entry point fans out into helpers, a model c
 motif viewer draws that shape from the code itself:
 
 - **It does not ask you to change how you write agents.** The decorators attach a small mark and return the very same function. Calls, signatures and return values are untouched.
-- **It does not run your agent.** Your module is imported so the functions exist, but none of them is called. The graph comes from reading the source with `ast`, so no API keys, network or test inputs are needed.
+- **It does not run your agent.** Your module is imported so the functions exist, but none of them is called. The graph comes from reading the source with `ast`, so no API keys, network or test inputs are needed. A runtime such as motif-agent can serve the same page with a run endpoint; the run then happens in that runtime, not in the viewer.
 - **It tells you what it is not sure about.** Every edge is `confirmed`, `possible` or `unresolved`, and anything it cannot resolve statically becomes a diagnostic instead of a silent gap.
 - **It is one package with nothing underneath.** The standard library is the only dependency, and the viewer is a single HTML file shipped inside the wheel.
 
@@ -96,14 +96,14 @@ motif viewer draws that shape from the code itself:
 <tr>
 <td valign="top">
 
-**Run overlay from an audit log**<br>
-<sub>Load a JSON Lines audit log, for example from motif-agent's `JsonlAuditSink`, and each node shows whether it completed, failed, was blocked or never ran.</sub>
+**Try an agent from the page**<br>
+<sub>When a runtime serves the page with a run endpoint, the agent's detail panel gets a JSON input box and shows each run's outcome, output, diagnostics, `run_id` and `trace_id`. The run itself is recorded by the runtime and its OpenTelemetry bridge, not by the viewer.</sub>
 
 </td>
 <td valign="top">
 
 **Share as static files**<br>
-<sub>`motif-viewer page` writes the viewer, the manifest and an optional audit log into one folder that any static file server can host.</sub>
+<sub>`motif-viewer page` writes the viewer and a manifest into one folder that any static file server can host.</sub>
 
 </td>
 </tr>
@@ -206,20 +206,20 @@ Pass several references, or a list or tuple of agents, to put them in one manife
 
 ### Publish a static viewer
 
-Bundle the viewer with a manifest and, optionally, an audit log.
+Bundle the viewer with a manifest.
 
 ```bash
-motif-viewer page -o viewer --manifest manifest.json --audit audit.jsonl
+motif-viewer page -o viewer --manifest manifest.json
 ```
 
 ```text
 뷰어를 viewer에 썼습니다.
-열 주소: index.html?manifest=manifest.json&audit=audit.jsonl
+열 주소: index.html?manifest=manifest.json
 로컬 서버: python -m http.server --bind 127.0.0.1 --directory viewer 8000
-브라우저: http://localhost:8000/index.html?manifest=manifest.json&audit=audit.jsonl
+브라우저: http://localhost:8000/index.html?manifest=manifest.json
 ```
 
-The output lists the folder, the page address, a ready-to-run local server command, and the browser URL. You can also open the page and drag files onto it.
+The output lists the folder, the page address, a ready-to-run local server command, and the browser URL. You can also open the page and drag a manifest onto it.
 
 ### Build a manifest from Python
 
@@ -237,7 +237,7 @@ validate_manifest(manifest)
 
 ### With motif-agent
 
-[motif-agent](https://github.com/motif-agent/motif-agent) is a runtime that mediates model and tool calls and releases only results that pass policy checks. It depends on motif-viewer, and its audit log (`JsonlAuditSink`) is the JSON Lines format the run overlay reads. Feed both files to `motif-viewer page` to see the declared structure and a real run side by side. The [motif developer docs](https://motif-agent.github.io/motif-doc) cover the runtime, its audit log and how it uses this viewer.
+[motif-agent](https://github.com/motif-agent/motif-agent) is a runtime that mediates model and tool calls and releases only results that pass policy checks. It depends on motif-viewer and builds its own manifest for this viewer. What a run actually did is not drawn here: motif-agent records it in its audit log and, through its OpenTelemetry bridge, as spans you open in a tracing backend by `trace_id`. A runtime that wants a run button on the page serves it through `motif.viewer.server` with a `RunCommand` (see the run endpoint reference below). The [motif developer docs](https://motif-agent.github.io/motif-doc) cover the runtime, its audit log and how it uses this viewer.
 
 <br>
 
@@ -255,9 +255,9 @@ validate_manifest(manifest)
 | `manifest.py` | Walks `agent` and `step` bodies from each entry point and builds nodes, edges and diagnostics. |
 | `schema.py` | Owns the schema v1 constants, field defaults and `validate_manifest`. |
 | `loader.py` | Imports `module:attribute` references, also from the current directory. |
-| `server.py` | The `dev` server: two routes, file-change detection, rebuilds in a subprocess, `Host` checks. |
+| `server.py` | The local server: the page, the manifest rebuilt in a subprocess on file changes, an optional `/run` endpoint that hands requests to a command, `Host`, `Origin` and token checks. |
 | `cli.py` | The `manifest`, `dev` and `page` commands. |
-| `index.html` | The viewer: graph, details, diagnostics and the run overlay, in one file. |
+| `index.html` | The viewer: graph, details, diagnostics and, when served with a run endpoint, the run panel, in one file. |
 
 <br>
 
@@ -271,14 +271,20 @@ How motif viewer relates to other ways of understanding an agent's structure. Th
 | Needs the agent to run | No | Usually no | Yes | **No** |
 | Stays in sync with the code | No | Yes | Yes | **Yes** |
 | Shows calls that *might* happen | If drawn | Declared edges only | No | **Yes, as `possible`** |
-| Shows what *did* happen | No | No | Yes | **With an audit log** |
+| Shows what *did* happen | No | No | Yes | **No, use a tracer** |
 | Extra dependencies or services | None | The framework | An SDK, often a backend | **None** |
 
-motif viewer is a static map. It complements tracing rather than replacing it: use it to see what your code can do, and a tracer or an audit log to see what a run actually did.
+motif viewer is a static map. It complements tracing rather than replacing it: use it to see what your code can do, and a tracer such as an OpenTelemetry backend to see what a run actually did.
 
 <br>
 
 ## Roadmap
+
+**Changed in 0.2.0**
+
+- [x] The audit-log run overlay and `page --audit` are removed; runs are inspected in a tracing backend
+- [x] Optional `agents[].inputs` in the manifest and a run endpoint contract (`validate_run_request`, `validate_run_response`)
+- [x] `motif.viewer.server` is public: `ManifestSource` takes the generating command, `RunCommand` serves `/run`
 
 **Shipped in 0.1.0**
 
@@ -286,10 +292,10 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 - [x] Static call-graph analysis with `confirmed` / `possible` / `unresolved` edges and diagnostics
 - [x] Manifest schema v1 with `validate_manifest`
 - [x] `manifest`, `dev` and `page` commands
-- [x] Single-file viewer with node details, diagnostics and an audit-log run overlay
+- [x] Single-file viewer with node details and diagnostics
 - [x] Releases to PyPI through Trusted Publishing
 
-There is no published plan beyond 0.1.0 yet. Ideas and requests are tracked in [Issues](https://github.com/motif-agent/motif-viewer/issues). Changes to the public names are coordinated with motif-agent, which depends on them.
+There is no published plan beyond 0.2.0 yet. Ideas and requests are tracked in [Issues](https://github.com/motif-agent/motif-viewer/issues). Changes to the public names are coordinated with motif-agent, which depends on them.
 
 <br>
 
@@ -328,15 +334,15 @@ Found a bug or an analysis case that resolves wrongly? [Open an issue](https://g
 ```text
 motif-viewer manifest my_agent:rag [module:attribute ...] [-o manifest.json] [--version V]
 motif-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOST ...] [--version V]
-motif-viewer page -o viewer_dir [--manifest manifest.json] [--audit audit.jsonl]
+motif-viewer page -o viewer_dir [--manifest manifest.json]
 ```
 
 `python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download.
 
 - `module:attribute` names one agent function, or a list or tuple of them. Modules are also looked up in the current working directory (`motif.viewer.loader.load_reference`). Exit codes: `0` success, `2` usage error, `1` failure.
 - `manifest` writes the manifest JSON to stdout, or to the file given with `-o`.
-- `dev` starts a local server and prints `http://<host>:<port>/index.html?manifest=manifest.json&watch=1`. Only `/index.html` (the viewer) and `/manifest.json` are served; everything else is 404. On each request for `/manifest.json` it checks the modification time and size of the `.py` files in the working directory and, if any changed, rebuilds the manifest in a separate process. To prevent DNS rebinding, requests with a `Host` header that is not allowed are rejected with 403, and a warning goes to stderr when `--host` is not a loopback address.
-- `page` builds a static page for an existing manifest JSON and an audit log in JSON Lines (for example, the output of motif-agent's manifest command and `JsonlAuditSink`). It writes `index.html` into the directory, copies the input files next to it, and prints the address to open and a `python -m http.server --bind 127.0.0.1` command. A missing input file, a file name collision, or an output path that is a symbolic link is a usage error (`2`) and nothing is written.
+- `dev` starts a local server and prints `http://<host>:<port>/index.html?manifest=manifest.json&watch=1`. Only `/index.html` (the viewer) and `/manifest.json` are served; everything else is 404. `dev` has no run endpoint. On each request for `/manifest.json` it checks the modification time and size of the `.py` files in the working directory and, if any changed, rebuilds the manifest in a separate process. To prevent DNS rebinding, requests with a `Host` header that is not allowed are rejected with 403, and a warning goes to stderr when `--host` is not a loopback address.
+- `page` builds a static page for an existing manifest JSON (for example, the output of motif-agent's manifest command). It writes `index.html` into the directory, copies the manifest next to it, and prints the address to open and a `python -m http.server --bind 127.0.0.1` command. A missing input file, a file name collision, or an output path that is a symbolic link is a usage error (`2`) and nothing is written.
 
 </details>
 
@@ -358,11 +364,12 @@ motif-viewer page -o viewer_dir [--manifest manifest.json] [--audit audit.jsonl]
 
 `build_manifest(agents, *, version=None, root=None, generated_at=None)` returns a schema v1 manifest as a `dict`. The constants and validation live in `motif.viewer.schema`, which is the single definition of the shape this viewer reads.
 
-- **Top-level keys:** `schema_version` (`"1"`), `generated_at`, `version`, `agents`, `nodes`, `slots`, `edges`, `diagnostics`. Manifests built by this package have an empty `slots` list. The viewer reads `policy` and `catalog` when present and works without them.
+- **Top-level keys:** `schema_version` (`"1"`), `generated_at`, `version`, `agents`, `nodes`, `slots`, `edges`, `diagnostics`.
+- **Agents:** `{"id", "node_id", "entrypoint", "requires"}` and an optional `inputs`, a list of `{"name", "annotation", "default"}` (`AGENT_INPUT_FIELDS`) naming the arguments a run takes. `annotation` and `default` are source text or `null`, and `null` `default` means the input is required. This package does not fill `inputs`; a runtime that knows which parameters are its own (such as a context argument) does. Manifests built by this package have an empty `slots` list. The viewer reads `policy` and `catalog` when present and works without them.
 - **Node fields** (`NODE_FIELDS`): `id`, `kind`, `name`, `role`, `description`, `grants`, `requires`, `route`, `dimension`, `location`, `interface`, `calls`, `permission`. Optional fields this package does not fill default in one place, `node_record`: `role`, `route`, `dimension`, `calls` and `permission` are `null`; `grants` and `requires` are `[]`.
 - **Edges:** `{"from", "to", "certainty"}`. `certainty` is `confirmed`, `possible` or `unresolved`, and only the strongest value is kept between the same two nodes (`strengthen_edge`). Targets that cannot be resolved are linked as `unresolved:<expression>` (`UNRESOLVED_TARGET_PREFIX`).
 - **Diagnostics:** `{"level", "code", "message", "node_id"}`. `level` is `error`, `warning` or `info`, sorted in that order (`LEVEL_RANK`), then by `code`, `node_id` and `message` (`Diagnostic`).
-- `validate_manifest(manifest)` checks the top-level keys, list types, node fields, edge certainty and diagnostic levels, and raises `ManifestError` on any mismatch.
+- `validate_manifest(manifest)` checks the top-level keys, list types, agent entries and their `inputs`, node fields, edge certainty and diagnostic levels, and raises `ManifestError` on any mismatch.
 
 To render manifests from another tool with this viewer, follow the contract in `motif.viewer.schema`.
 
@@ -392,7 +399,8 @@ Public names are each module's `__all__`, pinned by `tests/test_public_surface.p
 | Module | Public names |
 |---|---|
 | `motif.viewer` | `agent`, `step`, `tool`, `model`, `mark_of`, `NodeKind`, `NodeMark`, `build_manifest`, `ManifestError`, `viewer_html` |
-| `motif.viewer.schema` | `MANIFEST_SCHEMA_VERSION`, `UNRESOLVED_TARGET_PREFIX`, `LEVEL_RANK`, `NODE_FIELDS`, `Diagnostic`, `ManifestError`, `node_record`, `strengthen_edge`, `validate_manifest` |
+| `motif.viewer.schema` | `MANIFEST_SCHEMA_VERSION`, `UNRESOLVED_TARGET_PREFIX`, `LEVEL_RANK`, `NODE_FIELDS`, `AGENT_INPUT_FIELDS`, `RUN_RESPONSE_FIELDS`, `RUN_STATUSES`, `Diagnostic`, `ManifestError`, `RunContractError`, `node_record`, `strengthen_edge`, `validate_manifest`, `validate_run_request`, `validate_run_response` |
+| `motif.viewer.server` | `LOOPBACK_NAMES`, `RUN_TOKEN_HEADER`, `ManifestSource`, `RunCommand`, `make_server`, `manifest_command`, `viewer_url` |
 | `motif.viewer.analysis` | `Certainty`, `FunctionNode`, `conditional_calls`, `definition_of`, `display_path`, `dotted_path`, `find_function`, `interface_of`, `is_local`, `resolve` |
 | `motif.viewer.loader` | `load_reference`, `ReferenceLoadError` |
 
@@ -401,11 +409,16 @@ Public names are each module's `__all__`, pinned by `tests/test_public_surface.p
 </details>
 
 <details>
-<summary><b>Audit log format</b></summary>
+<summary><b>Run endpoint</b></summary>
 
 <br>
 
-The viewer page also reads audit records in JSON Lines. Each line must have the string fields `schema_version`, `event_id`, `timestamp`, `event_type` and `run_id`, and `event_type` must be one of the known events listed in the page (15 types, such as `run.started`). Lines with unknown events or a malformed shape are skipped and counted.
+The viewer never runs an agent. A runtime can serve the page with `make_server(source, host, port, allowed_hosts=(), runner=RunCommand(command, root, timeout=300))`; `viewer_url(runner)` is then `index.html?manifest=manifest.json&watch=1&run=run&token=<token>`, and the page shows a run panel on each agent listed in `agents`.
+
+- **Request:** `POST /run` with `{"agent": <agents[].id>, "input": {<argument>: <value>}}` (`validate_run_request`). The server writes this JSON to the command's standard input.
+- **Response:** the command writes one JSON object to standard output with the fields `run_id`, `status` (`ok` or `error`), `outcome`, `reason`, `output`, `diagnostics` (a list of text), `trace_id` and `message` (`RUN_RESPONSE_FIELDS`, `validate_run_response`). Text fields may be `null`. The response is relayed when it is valid, whatever the exit code; otherwise the browser gets 502 with the exit code and the end of standard error.
+- **Checks:** the `Host` check of `dev`, then `Origin` must be this server, the `X-Motif-Run-Token` header (`RUN_TOKEN_HEADER`) must match the token made at start, `Content-Type` must be `application/json`, and the body must declare a length of at most 1 MiB. One run happens at a time (a second gets 409), a run that exceeds the timeout gets 504, and a response larger than 4 MiB gets 502.
+- `ManifestSource(command, root)` regenerates `/manifest.json` by running `command` in `root` when a `.py` file changes. `manifest_command(references, version)` is the command `dev` uses.
 
 </details>
 

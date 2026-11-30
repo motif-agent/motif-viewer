@@ -66,3 +66,32 @@ def test_the_viewer_page_shows_the_node_call_scope() -> None:
 def test_the_watch_poll_releases_its_busy_flag_even_when_a_refresh_throws() -> None:
     page = viewer_html()
     assert "} finally {\n      busy = false;\n    }" in page
+
+
+@pytest.mark.parametrize(
+    "removed",
+    ["audit", "감사", "KNOWN_EVENT_TYPES", "run_id === state", "실행 오버레이", "renderTimeline"],
+)
+def test_the_viewer_page_no_longer_reads_audit_logs(removed: str) -> None:
+    assert removed not in viewer_html()
+
+
+def test_the_run_panel_appears_only_when_the_page_is_given_a_run_path() -> None:
+    page = viewer_html()
+    assert 'const path = params.get("run");' in page
+    assert "if (state.run) renderRunPanel(body, agent);" in page
+
+
+def test_the_run_request_carries_the_token_header_the_server_checks() -> None:
+    from motif.viewer.server import RUN_TOKEN_HEADER
+
+    page = viewer_html()
+    assert f'const RUN_TOKEN_HEADER = "{RUN_TOKEN_HEADER}";' in page
+    assert '"Content-Type": "application/json", [RUN_TOKEN_HEADER]: state.run.token' in page
+    assert 'method: "POST", credentials: "same-origin", redirect: "error"' in page
+
+
+def test_the_run_panel_reads_agent_inputs_from_the_manifest() -> None:
+    page = viewer_html()
+    assert "inputs: Array.isArray(a.inputs)" in page
+    assert "function renderRunResult(record)" in page
