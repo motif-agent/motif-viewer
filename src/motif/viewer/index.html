@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -212,7 +212,7 @@ pre.signature { margin: 0 0 6px; padding: 8px; background: var(--code-bg); borde
 .run-result .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
 .run-result pre { margin: 6px 0 0; padding: 8px; background: var(--code-bg); border-radius: 4px; white-space: pre-wrap; word-break: break-all; max-height: 260px; overflow: auto; }
 body.dragging::after {
-  content: "여기에 놓으면 파일을 읽습니다";
+  content: attr(data-drop-text);
   position: fixed; inset: 8px; border: 3px dashed var(--accent); border-radius: 12px;
   background: color-mix(in srgb, var(--bg) 80%, transparent);
   display: flex; align-items: center; justify-content: center; font-size: 20px; pointer-events: none;
@@ -220,42 +220,400 @@ body.dragging::after {
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
-<body>
+<body data-drop-text="Drop a file here to read it">
 <header>
   <div>
     <h1>Agent Viewer</h1>
-    <div class="tagline">흐름은 코드, 구성 요소는 슬롯 — 선언된 구조를 읽기 전용으로 봅니다</div>
+    <div class="tagline" data-i18n="tagline">Flow is code, components are slots: a read-only view of the declared structure</div>
   </div>
   <div class="loaders">
-    <label class="file">매니페스트 열기
+    <label class="file"><span data-i18n="openManifest">Open manifest</span>
       <input type="file" id="manifest-input" accept=".json,application/json">
     </label>
-    <span class="filename" id="manifest-name">불러온 매니페스트 없음</span>
+    <span class="filename" id="manifest-name" data-i18n="noManifest">No manifest loaded</span>
   </div>
 </header>
 <div id="notices" role="status" aria-live="polite"></div>
 <main>
   <section class="card" id="graph-card" aria-labelledby="graph-title">
-    <h2 id="graph-title">선언된 구조</h2>
-    <div class="legend" id="legend" aria-label="범례"></div>
+    <h2 id="graph-title" data-i18n="graphTitle">Declared structure</h2>
+    <div class="legend" id="legend" aria-label="Legend" data-i18n-label="legend"></div>
     <div id="graph-wrap">
-      <svg id="graph" role="group" aria-label="에이전트 구조 그래프" width="0" height="0"></svg>
-      <div id="empty">매니페스트 JSON 파일을 선택하거나 이 창에 끌어다 놓으세요.</div>
+      <svg id="graph" role="group" aria-label="Agent structure graph" data-i18n-label="graphLabel" width="0" height="0"></svg>
+      <div id="empty" data-i18n="empty">Choose a manifest JSON file or drop it on this window.</div>
     </div>
   </section>
   <aside class="card" id="side" aria-labelledby="side-title">
-    <h2 id="side-title">상세</h2>
+    <h2 id="side-title" data-i18n="details">Details</h2>
     <div class="panel-body" id="side-body"></div>
   </aside>
   <div id="bottom">
     <section class="card" aria-labelledby="diag-title">
-      <h2 id="diag-title">진단</h2>
+      <h2 id="diag-title" data-i18n="diagnostics">Diagnostics</h2>
       <div id="diagnostics"></div>
     </section>
   </div>
 </main>
 <script>
 "use strict";
+
+const MESSAGES = {
+  en: {
+    "drop": "Drop a file here to read it",
+    "tagline": "Flow is code, components are slots: a read-only view of the declared structure",
+    "openManifest": "Open manifest",
+    "noManifest": "No manifest loaded",
+    "graphTitle": "Declared structure",
+    "legend": "Legend",
+    "graphLabel": "Agent structure graph",
+    "empty": "Choose a manifest JSON file or drop it on this window.",
+    "details": "Details",
+    "diagnostics": "Diagnostics",
+    "kind.agent": "Agent",
+    "kind.block": "Block",
+    "kind.step": "Step",
+    "kind.tool": "Tool",
+    "kind.registered": "Registered function",
+    "kind.function": "Function",
+    "kind.verifier": "Verifier",
+    "kind.model": "Model",
+    "kind.model-slot": "Model slot",
+    "kind.tool-slot": "Tool slot",
+    "kind.verifier-slot": "Verifier slot",
+    "kind.core": "Core",
+    "kind.unknown": "Unresolved target",
+    "certainty.confirmed": "Confirmed",
+    "certainty.possible": "Possible",
+    "certainty.unresolved": "Unresolved",
+    "load.notObject": "The top-level value of the manifest is not a JSON object.",
+    "load.missingKey": "The manifest has no \"{key}\" entry.",
+    "load.unsupportedSchema": "Unsupported schema_version \"{version}\". This viewer reads \"1\".",
+    "load.missingId": "Skipped a {label} entry without an id.",
+    "load.duplicateId": "Skipped the duplicate id \"{id}\".",
+    "word.node": "node",
+    "word.slot": "slot",
+    "slot.noActive": "no active implementation",
+    "gate.role": "Output verdict · fixed",
+    "legend.agent": "Agent (code)",
+    "legend.code": "Block · step · function · tool · model · verifier (code)",
+    "legend.slot": "Slot (swappable implementation)",
+    "legend.core": "Core (fixed)",
+    "edge.gate": "Output verdict",
+    "node.role": "role {role}",
+    "node.swappable": "{kind} · swappable",
+    "node.coreFixed": "Core · fixed",
+    "node.noRole": "No role",
+    "none": "None",
+    "details.empty": "Load a manifest to see its nodes, slots and policy here. The viewer never changes the flow or the policy.",
+    "catalog.title": "Block catalog",
+    "backToOverview": "← Overview",
+    "overview": "Overview",
+    "details.slot": "Slot details",
+    "details.core": "Core details",
+    "details.node": "Node details",
+    "manifest": "Manifest",
+    "field.generatedAt": "Generated at",
+    "field.version": "Code and configuration version",
+    "field.counts": "Nodes / slots / edges",
+    "agents": "Agents",
+    "agents.none": "No agents are declared.",
+    "field.node": "Node",
+    "field.entrypoint": "Entry point",
+    "field.requiredDimensions": "Required dimensions",
+    "overview.hint": "Click a node, or move to it with Tab and press Enter, to open its details. Esc returns to the overview.",
+    "catalog.noMatch": "No block matches the search.",
+    "noDescription": "No description",
+    "catalog.used": "In use",
+    "catalog.unused": "Unused",
+    "catalog.count": "Block catalog ({count})",
+    "catalog.missing": "The manifest has no catalog. Pass catalog=standard_blocks() to the app definition to see every standard block.",
+    "catalog.search": "Search names, roles and descriptions",
+    "catalog.searchLabel": "Search the block catalog",
+    "field.role": "Role",
+    "field.description": "Description",
+    "field.location": "Location",
+    "catalog.show": "Show in graph",
+    "catalog.notCalled": "No agent in this app calls this block yet.",
+    "roles.title": "Blocks by role",
+    "roles.none": "No block has a role.",
+    "wrappers.title": "Blocks of the same role wrapping this block",
+    "policy": "Policy",
+    "unnamed": "(unnamed)",
+    "policy.source": "source {source}",
+    "unknown": "unknown",
+    "field.mandatoryDimensions": "Required dimensions",
+    "field.policyLayers": "Policy layers",
+    "badge.flow": "Flow (code)",
+    "declaration": "Declaration",
+    "field.grants": "Grants",
+    "field.requires": "Requires",
+    "field.route": "Route",
+    "showSlot": "Show slot",
+    "field.calls": "Call scope",
+    "field.permission": "Permission",
+    "field.dimension": "Dimension",
+    "showVerifierSlot": "Show verifier slot",
+    "agentEntrypoint": "Agent entry point",
+    "param.positional_only": "positional only",
+    "param.positional": "positional or keyword",
+    "param.variadic_positional": "variadic positional (*)",
+    "param.keyword_only": "keyword only",
+    "param.variadic_keyword": "variadic keyword (**)",
+    "param.noType": "no type",
+    "param.default": "default {value}",
+    "param.optional": "optional",
+    "param.required": "required",
+    "interface": "Interface",
+    "interface.missing": "The signature could not be read from the source.",
+    "field.returns": "Returns",
+    "calls.undeclared": "Not declared · unrestricted",
+    "calls.none": "May call no route",
+    "ghost.text": "The edge points to an id that is neither a node nor a slot in the manifest. Static analysis could not determine the call target.",
+    "badge.fixed": "Fixed",
+    "gate.text": "Every output passes the Core release gate. It decides whether to release from the verification results of the required dimensions and the policy, and unlike a slot it cannot be replaced by another implementation.",
+    "badge.slot": "Slot (swappable)",
+    "slot.target": "Target",
+    "field.kind": "Kind",
+    "slot.active": "Active implementation",
+    "version": "version {version}",
+    "slot.noActiveText": "No active implementation.",
+    "slot.candidates": "Candidates",
+    "slot.noCandidates": "No candidates.",
+    "slot.compatible": "Compatible",
+    "slot.incompatible": "Incompatible",
+    "slot.propose": "Show a configuration proposal for this candidate",
+    "slot.noProposal": "Incompatible candidates get no configuration proposal.",
+    "snippet.label": "Configuration proposal",
+    "snippet.noPath": "The slot target could not be read as a path, so no configuration proposal was made.",
+    "snippet.fromManifest": "Configuration proposal (from the manifest)",
+    "snippet.fromViewer": "Configuration proposal (made by the viewer)",
+    "copy": "Copy",
+    "snippet.note": "This is only a proposal. The runtime checks this configuration when it starts, and the viewer never changes the flow or the policy.",
+    "copied": "Copied",
+    "selectedCopy": "Selected. Press Ctrl+C to copy",
+    "connections": "Connections",
+    "diag.empty": "Load a manifest to see its diagnostics.",
+    "diag.unresolvedEdge": "Unresolved edge: {from} → {to}. The call target may differ at run time.",
+    "diag.unknownEndpoint": "An edge points to the id \"{id}\", which is not in the manifest.",
+    "diag.none": "No diagnostics.",
+    "level.error": "Error",
+    "level.warning": "Warning",
+    "level.info": "Info",
+    "diag.viewer": "(viewer check)",
+    "run.badPath": "The run path ?run= cannot be used: {message}",
+    "run.title": "Try a run",
+    "run.noInputs": "The manifest lists no inputs, so the input starts as an empty JSON object.",
+    "run.inputLabel": "{agent} run input (JSON object)",
+    "run.running": "Running…",
+    "run.run": "Run",
+    "run.waiting": "Waiting for the agent to answer.",
+    "run.inputHint": "The input is a JSON object.",
+    "run.recent": "Recent runs ({count})",
+    "run.traceNote": "The detailed record of a run is in your OpenTelemetry backend under its trace_id. These results disappear when you close this page.",
+    "run.badJson": "The input is not valid JSON: {message}",
+    "run.notObject": "The input must be a JSON object.",
+    "run.failed": "The run request failed: {message}",
+    "run.requestFailed": "Request failed",
+    "run.ran": "Ran",
+    "run.error": "Error",
+    "field.reason": "Reason",
+    "field.message": "Message",
+    "load.badJson": "The manifest {name} is not valid JSON: {message}",
+    "load.invalid": "Manifest {name}: {message}",
+    "load.needsHttp": "Loading through a query parameter works only on a page opened over http(s), for example with python -m http.server.",
+    "load.notRelative": "\"{value}\" is not a relative path. Only relative paths on the same origin are allowed.",
+    "load.otherOrigin": "\"{value}\" points to another origin.",
+    "load.queryFailed": "Could not load the manifest ?{name}=: {message}"
+  },
+  ko: {
+    "drop": "여기에 놓으면 파일을 읽습니다",
+    "tagline": "흐름은 코드, 구성 요소는 슬롯 — 선언된 구조를 읽기 전용으로 봅니다",
+    "openManifest": "매니페스트 열기",
+    "noManifest": "불러온 매니페스트 없음",
+    "graphTitle": "선언된 구조",
+    "legend": "범례",
+    "graphLabel": "에이전트 구조 그래프",
+    "empty": "매니페스트 JSON 파일을 선택하거나 이 창에 끌어다 놓으세요.",
+    "details": "상세",
+    "diagnostics": "진단",
+    "kind.agent": "에이전트",
+    "kind.block": "블록",
+    "kind.step": "스텝",
+    "kind.tool": "도구",
+    "kind.registered": "등록 함수",
+    "kind.function": "함수",
+    "kind.verifier": "검증기",
+    "kind.model": "모델",
+    "kind.model-slot": "모델 슬롯",
+    "kind.tool-slot": "도구 슬롯",
+    "kind.verifier-slot": "검증기 슬롯",
+    "kind.core": "Core",
+    "kind.unknown": "미해결 대상",
+    "certainty.confirmed": "확정",
+    "certainty.possible": "가능",
+    "certainty.unresolved": "미해결",
+    "load.notObject": "매니페스트 최상위 값이 JSON 객체가 아닙니다.",
+    "load.missingKey": "매니페스트에 \"{key}\" 항목이 없습니다.",
+    "load.unsupportedSchema": "지원하지 않는 schema_version \"{version}\"입니다. 이 뷰어는 \"1\"을 읽습니다.",
+    "load.missingId": "id가 없는 {label} 항목을 건너뛰었습니다.",
+    "load.duplicateId": "중복된 id \"{id}\"를 건너뛰었습니다.",
+    "word.node": "노드",
+    "word.slot": "슬롯",
+    "slot.noActive": "활성 구현 없음",
+    "gate.role": "출력 판정 · 교체 불가",
+    "legend.agent": "에이전트(코드)",
+    "legend.code": "블록·스텝·함수·도구·모델·검증기(코드)",
+    "legend.slot": "슬롯(교체 가능 구현)",
+    "legend.core": "Core(교체 불가)",
+    "edge.gate": "출력 판정",
+    "node.role": "역할 {role}",
+    "node.swappable": "{kind} · 교체 가능",
+    "node.coreFixed": "Core · 고정",
+    "node.noRole": "역할 미지정",
+    "none": "없음",
+    "details.empty": "매니페스트를 불러오면 노드, 슬롯, 정책 정보가 여기에 표시됩니다. 뷰어는 흐름과 정책을 수정하지 않습니다.",
+    "catalog.title": "블록 카탈로그",
+    "backToOverview": "← 개요로",
+    "overview": "개요",
+    "details.slot": "슬롯 상세",
+    "details.core": "Core 상세",
+    "details.node": "노드 상세",
+    "manifest": "매니페스트",
+    "field.generatedAt": "생성 시각",
+    "field.version": "코드·구성 버전",
+    "field.counts": "노드 / 슬롯 / 간선",
+    "agents": "에이전트",
+    "agents.none": "선언된 에이전트가 없습니다.",
+    "field.node": "노드",
+    "field.entrypoint": "진입점",
+    "field.requiredDimensions": "요구 차원",
+    "overview.hint": "노드를 클릭하거나 Tab으로 이동해 Enter를 누르면 상세가 열립니다. Esc는 개요로 돌아갑니다.",
+    "catalog.noMatch": "검색어에 맞는 블록이 없습니다.",
+    "noDescription": "설명 없음",
+    "catalog.used": "사용 중",
+    "catalog.unused": "미사용",
+    "catalog.count": "블록 카탈로그 ({count})",
+    "catalog.missing": "매니페스트에 카탈로그가 없습니다. 앱 정의에 catalog=standard_blocks()를 넘기면 표준 블록 전체가 보입니다.",
+    "catalog.search": "이름·역할·설명 검색",
+    "catalog.searchLabel": "블록 카탈로그 검색",
+    "field.role": "역할",
+    "field.description": "설명",
+    "field.location": "위치",
+    "catalog.show": "그래프에서 보기",
+    "catalog.notCalled": "이 앱의 에이전트는 아직 이 블록을 부르지 않습니다.",
+    "roles.title": "역할별 블록",
+    "roles.none": "역할이 지정된 블록이 없습니다.",
+    "wrappers.title": "이 블록을 감싼 같은 역할의 블록",
+    "policy": "정책",
+    "unnamed": "(이름 없음)",
+    "policy.source": "출처 {source}",
+    "unknown": "미상",
+    "field.mandatoryDimensions": "필수 차원",
+    "field.policyLayers": "정책 계층",
+    "badge.flow": "흐름(코드)",
+    "declaration": "선언",
+    "field.grants": "부여(grants)",
+    "field.requires": "요구(requires)",
+    "field.route": "경로(route)",
+    "showSlot": "슬롯 보기",
+    "field.calls": "호출 범위(calls)",
+    "field.permission": "퍼미션(permission)",
+    "field.dimension": "차원(dimension)",
+    "showVerifierSlot": "검증기 슬롯 보기",
+    "agentEntrypoint": "에이전트 진입점",
+    "param.positional_only": "위치 전용",
+    "param.positional": "위치·키워드",
+    "param.variadic_positional": "가변 위치(*)",
+    "param.keyword_only": "키워드 전용",
+    "param.variadic_keyword": "가변 키워드(**)",
+    "param.noType": "타입 미표기",
+    "param.default": "기본값 {value}",
+    "param.optional": "선택",
+    "param.required": "필수",
+    "interface": "인터페이스",
+    "interface.missing": "소스에서 시그니처를 읽을 수 없습니다.",
+    "field.returns": "반환",
+    "calls.undeclared": "선언 없음 · 제한하지 않음",
+    "calls.none": "어떤 경로도 부를 수 없음",
+    "ghost.text": "간선이 가리키는 id가 매니페스트의 노드나 슬롯에 없습니다. 정적 분석이 호출 대상을 확정하지 못한 경우입니다.",
+    "badge.fixed": "교체 불가",
+    "gate.text": "모든 출력은 Core의 release gate를 거칩니다. 필수 차원의 검증 결과와 정책으로 송출 여부를 판정하며, 슬롯처럼 다른 구현으로 바꿀 수 없습니다.",
+    "badge.slot": "슬롯(교체 가능)",
+    "slot.target": "대상",
+    "field.kind": "종류",
+    "slot.active": "활성 구현",
+    "version": "버전 {version}",
+    "slot.noActiveText": "활성 구현이 없습니다.",
+    "slot.candidates": "후보",
+    "slot.noCandidates": "후보가 없습니다.",
+    "slot.compatible": "호환",
+    "slot.incompatible": "비호환",
+    "slot.propose": "이 후보로 구성 제안 보기",
+    "slot.noProposal": "비호환 후보는 구성 제안을 만들지 않습니다.",
+    "snippet.label": "구성 제안",
+    "snippet.noPath": "슬롯 대상을 경로로 해석할 수 없어 구성 제안을 만들지 못했습니다.",
+    "snippet.fromManifest": "구성 제안(매니페스트 제공)",
+    "snippet.fromViewer": "구성 제안(뷰어 생성)",
+    "copy": "복사",
+    "snippet.note": "제안일 뿐입니다. 런타임이 시작할 때 이 구성을 검증하며, 뷰어는 흐름이나 정책을 수정하지 않습니다.",
+    "copied": "복사했습니다",
+    "selectedCopy": "선택했습니다. Ctrl+C로 복사하세요",
+    "connections": "연결",
+    "diag.empty": "매니페스트를 불러오면 진단이 표시됩니다.",
+    "diag.unresolvedEdge": "미해결 간선: {from} → {to}. 실행 시 호출 대상이 달라질 수 있습니다.",
+    "diag.unknownEndpoint": "간선이 매니페스트에 없는 id \"{id}\"를 가리킵니다.",
+    "diag.none": "진단 항목이 없습니다.",
+    "level.error": "오류",
+    "level.warning": "경고",
+    "level.info": "정보",
+    "diag.viewer": "(뷰어 판단)",
+    "run.badPath": "실행 경로 ?run= 을 쓸 수 없습니다: {message}",
+    "run.title": "실행해 보기",
+    "run.noInputs": "매니페스트에 입력 목록(inputs)이 없어 빈 JSON 객체로 시작합니다.",
+    "run.inputLabel": "{agent} 실행 입력(JSON 객체)",
+    "run.running": "실행 중…",
+    "run.run": "실행",
+    "run.waiting": "에이전트가 응답할 때까지 기다립니다.",
+    "run.inputHint": "입력은 JSON 객체입니다.",
+    "run.recent": "최근 실행 ({count})",
+    "run.traceNote": "실행의 상세 기록은 trace_id로 OpenTelemetry 백엔드에서 봅니다. 기록은 이 페이지를 닫으면 사라집니다.",
+    "run.badJson": "입력을 JSON으로 읽지 못했습니다: {message}",
+    "run.notObject": "입력은 JSON 객체여야 합니다.",
+    "run.failed": "실행 요청이 실패했습니다: {message}",
+    "run.requestFailed": "요청 실패",
+    "run.ran": "실행됨",
+    "run.error": "오류",
+    "field.reason": "사유",
+    "field.message": "메시지",
+    "load.badJson": "매니페스트 {name}을(를) JSON으로 읽지 못했습니다: {message}",
+    "load.invalid": "매니페스트 {name}: {message}",
+    "load.needsHttp": "쿼리 매개변수로 불러오기는 http(s)로 연 페이지에서만 됩니다. 예: python -m http.server",
+    "load.notRelative": "\"{value}\"는 상대 경로가 아닙니다. 같은 출처의 상대 경로만 허용합니다.",
+    "load.otherOrigin": "\"{value}\"는 다른 출처를 가리킵니다.",
+    "load.queryFailed": "매니페스트 ?{name}= 를 불러오지 못했습니다: {message}"
+  }
+};
+
+const LANGUAGE = (() => {
+  const requested = new URLSearchParams(location.search).get("lang");
+  const preferred = requested || (navigator.languages && navigator.languages[0]) || navigator.language || "en";
+  return String(preferred).toLowerCase().startsWith("ko") ? "ko" : "en";
+})();
+
+function t(key, values) {
+  const template = MESSAGES[LANGUAGE][key] ?? MESSAGES.en[key] ?? key;
+  if (!values) return template;
+  return template.replace(/\{(\w+)\}/g, (match, name) => (name in values ? String(values[name]) : match));
+}
+
+function translatePage() {
+  document.documentElement.lang = LANGUAGE;
+  document.body.dataset.dropText = t("drop");
+  for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll("[data-i18n-label]")) node.setAttribute("aria-label", t(node.dataset.i18nLabel));
+}
+
+translatePage();
 
 const SVG_NS = document.getElementById("graph").namespaceURI;
 const GATE_ID = "core:release-gate";
@@ -269,12 +627,12 @@ const RUN_TOKEN_HEADER = "X-Motif-Run-Token";
 const RECENT_RUN_LIMIT = 20;
 const TEMPLATE_VALUES = { str: "", int: 0, float: 0, bool: false, list: [], dict: {} };
 
-const KIND_LABELS = {
-  agent: "에이전트", block: "블록", step: "스텝", tool: "도구", registered: "등록 함수", function: "함수", verifier: "검증기",
-  model: "모델", "model-slot": "모델 슬롯", "tool-slot": "도구 슬롯", "verifier-slot": "검증기 슬롯",
-  core: "Core", unknown: "미해결 대상"
-};
-const CERTAINTY_LABELS = { confirmed: "확정", possible: "가능", unresolved: "미해결" };
+const KIND_LABELS = Object.fromEntries(
+  ["agent", "block", "step", "tool", "registered", "function", "verifier", "model", "model-slot", "tool-slot", "verifier-slot", "core", "unknown"].map(kind => [kind, t(`kind.${kind}`)])
+);
+const CERTAINTY_LABELS = Object.fromEntries(
+  ["confirmed", "possible", "unresolved"].map(certainty => [certainty, t(`certainty.${certainty}`)])
+);
 
 const state = {
   manifest: null,
@@ -385,25 +743,25 @@ function normalizeNode(n) {
 }
 
 function normalizeManifest(raw) {
-  if (!isObject(raw)) throw new Error("매니페스트 최상위 값이 JSON 객체가 아닙니다.");
+  if (!isObject(raw)) throw new Error(t("load.notObject"));
   const warnings = [];
   for (const key of ["schema_version", "agents", "nodes", "edges"]) {
-    if (!(key in raw)) warnings.push(`매니페스트에 "${key}" 항목이 없습니다.`);
+    if (!(key in raw)) warnings.push(t("load.missingKey", { key }));
   }
   if (raw.schema_version !== undefined && raw.schema_version !== "1") {
-    warnings.push(`지원하지 않는 schema_version "${text(raw.schema_version)}"입니다. 이 뷰어는 "1"을 읽습니다.`);
+    warnings.push(t("load.unsupportedSchema", { version: text(raw.schema_version) }));
   }
   const seen = new Set();
   const unique = (items, label) => items.filter(item => {
     const id = text(item.id);
-    if (!id) { warnings.push(`id가 없는 ${label} 항목을 건너뛰었습니다.`); return false; }
-    if (seen.has(id)) { warnings.push(`중복된 id "${id}"를 건너뛰었습니다.`); return false; }
+    if (!id) { warnings.push(t("load.missingId", { label })); return false; }
+    if (seen.has(id)) { warnings.push(t("load.duplicateId", { id })); return false; }
     seen.add(id);
     return true;
   });
-  const nodes = unique(list(raw.nodes).filter(isObject), "노드").map(normalizeNode);
+  const nodes = unique(list(raw.nodes).filter(isObject), t("word.node")).map(normalizeNode);
   const catalog = list(raw.catalog).filter(isObject).map(c => ({ ...normalizeNode(c), used: c.used === true })).filter(c => c.id);
-  const slots = unique(list(raw.slots).filter(isObject), "슬롯").map(s => ({
+  const slots = unique(list(raw.slots).filter(isObject), t("word.slot")).map(s => ({
     id: text(s.id),
     kind: text(s.kind) || "model",
     target: text(s.target),
@@ -461,7 +819,7 @@ function buildGraph(manifest) {
   }
   for (const s of manifest.slots) {
     const kindKey = `${s.kind}-slot`;
-    const implementation = s.active.length ? s.active.map(a => a.implementation).join(", ") : "활성 구현 없음";
+    const implementation = s.active.length ? s.active.map(a => a.implementation).join(", ") : t("slot.noActive");
     items.set(s.id, { id: s.id, kind: kindKey, isSlot: true, label: shortName(implementation), role: s.target, data: s });
   }
   const edges = [];
@@ -473,7 +831,7 @@ function buildGraph(manifest) {
   }
   if (manifest.hasPolicy) items.set(GATE_ID, {
     id: GATE_ID, kind: "core", isSlot: false, core: true,
-    label: "release gate", role: "출력 판정 · 교체 불가", data: null
+    label: "release gate", role: t("gate.role"), data: null
   });
   const incoming = new Map();
   const outgoing = new Map();
@@ -580,13 +938,13 @@ function renderLegend() {
     return el("span", null, [s, " " + label]);
   };
   appendChildren(legend, [
-    el("span", null, [el("span", { class: "swatch agent" }), "에이전트(코드)"]),
-    el("span", null, [el("span", { class: "swatch" }), "블록·스텝·함수·도구·모델·검증기(코드)"]),
-    el("span", null, [el("span", { class: "swatch slot" }), "슬롯(교체 가능 구현)"]),
-    state.manifest && state.manifest.hasPolicy ? el("span", null, [el("span", { class: "swatch core" }), "Core(교체 불가)"]) : null,
-    line("confirmed", "확정"),
-    line("possible", "가능"),
-    line("unresolved", "미해결")
+    el("span", null, [el("span", { class: "swatch agent" }), t("legend.agent")]),
+    el("span", null, [el("span", { class: "swatch" }), t("legend.code")]),
+    el("span", null, [el("span", { class: "swatch slot" }), t("legend.slot")]),
+    state.manifest && state.manifest.hasPolicy ? el("span", null, [el("span", { class: "swatch core" }), t("legend.core")]) : null,
+    line("confirmed", CERTAINTY_LABELS.confirmed),
+    line("possible", CERTAINTY_LABELS.possible),
+    line("unresolved", CERTAINTY_LABELS.unresolved)
   ]);
 }
 
@@ -622,7 +980,7 @@ function renderGraph() {
       d, class: `edge ${edge.certainty}`, "marker-end": `url(#arrow-${markerClass})`,
       "data-from": edge.from, "data-to": edge.to
     }));
-    const label = edge.certainty === "unresolved" ? "미해결" : edge.certainty === "core-link" ? "출력 판정" : null;
+    const label = edge.certainty === "unresolved" ? CERTAINTY_LABELS.unresolved : edge.certainty === "core-link" ? t("edge.gate") : null;
     if (label) {
       const fill = edge.certainty === "core-link" ? "var(--core-border)" : null;
       labelLayer.appendChild(svgEl("rect", { x: mid.x - 30, y: mid.y - 9, width: 60, height: 17, rx: 4, class: "edge-label-bg" }));
@@ -643,7 +1001,7 @@ function renderNode(item) {
   if (item.ghost) classes.push("ghost");
   if (state.selection === item.id) classes.push("selected");
   const kindLabel = KIND_LABELS[item.kind] || item.kind;
-  const accessible = [kindLabel, item.label, item.role ? `역할 ${item.role}` : ""].filter(Boolean).join(", ");
+  const accessible = [kindLabel, item.label, item.role ? t("node.role", { role: item.role }) : ""].filter(Boolean).join(", ");
   const group = svgEl("g", {
     class: classes.join(" "), tabindex: 0, role: "button",
     "aria-label": accessible, "aria-pressed": state.selection === item.id ? "true" : "false",
@@ -659,10 +1017,10 @@ function renderNode(item) {
   group.appendChild(svgEl("rect", { class: "focus-ring", x: -5, y: -5, width: NODE_W + 10, height: NODE_H + 10, rx: 12 }));
   group.appendChild(svgEl("rect", { class: "frame", width: NODE_W, height: NODE_H, rx: item.isSlot ? 4 : 9 }));
   if (item.core) group.appendChild(svgEl("rect", { class: "inner", x: 4, y: 4, width: NODE_W - 8, height: NODE_H - 8, rx: 6 }));
-  const kindText = item.isSlot ? `${kindLabel} · 교체 가능` : item.core ? "Core · 고정" : kindLabel;
+  const kindText = item.isSlot ? t("node.swappable", { kind: kindLabel }) : item.core ? t("node.coreFixed") : kindLabel;
   group.appendChild(svgEl("text", { x: 12, y: 18, class: "kind", text: kindText }));
   group.appendChild(svgEl("text", { x: 12, y: 38, "font-weight": 600, text: shorten(item.label || item.id, 26) }));
-  group.appendChild(svgEl("text", { x: 12, y: 56, class: "role", text: item.role ? shorten(item.role, 32) : "역할 미지정" }));
+  group.appendChild(svgEl("text", { x: 12, y: 56, class: "role", text: item.role ? shorten(item.role, 32) : t("node.noRole") }));
   return group;
 }
 
@@ -692,13 +1050,13 @@ function kv(pairs) {
   for (const [key, value] of pairs) {
     if (value === undefined) continue;
     dl.appendChild(el("dt", { text: key }));
-    dl.appendChild(el("dd", null, value === null || value === "" ? el("span", { class: "muted", text: "없음" }) : value));
+    dl.appendChild(el("dd", null, value === null || value === "" ? el("span", { class: "muted", text: t("none") }) : value));
   }
   return dl;
 }
 
 function codeList(values) {
-  if (!values.length) return el("span", { class: "muted", text: "없음" });
+  if (!values.length) return el("span", { class: "muted", text: t("none") });
   const span = el("span");
   values.forEach((v, i) => { if (i) span.appendChild(document.createTextNode(" ")); span.appendChild(el("code", { text: v })); });
   return span;
@@ -713,25 +1071,25 @@ function renderSide() {
   clear(body);
   const title = document.getElementById("side-title");
   if (!state.manifest) {
-    title.textContent = "상세";
-    body.appendChild(el("p", { class: "muted", text: "매니페스트를 불러오면 노드, 슬롯, 정책 정보가 여기에 표시됩니다. 뷰어는 흐름과 정책을 수정하지 않습니다." }));
+    title.textContent = t("details");
+    body.appendChild(el("p", { class: "muted", text: t("details.empty") }));
     return;
   }
   const item = state.selection ? state.graph.items.get(state.selection) : null;
   const entry = !item && state.catalogSelection ? state.manifest.catalog.find(c => c.id === state.catalogSelection) : null;
   if (entry) {
-    title.textContent = "블록 카탈로그";
-    body.appendChild(el("p", null, el("button", { type: "button", text: "← 개요로", on: { click: showOverview } })));
+    title.textContent = t("catalog.title");
+    body.appendChild(el("p", null, el("button", { type: "button", text: t("backToOverview"), on: { click: showOverview } })));
     renderCatalogEntry(body, entry);
     return;
   }
   if (!item) {
-    title.textContent = "개요";
+    title.textContent = t("overview");
     renderOverview(body);
     return;
   }
-  title.textContent = item.isSlot ? "슬롯 상세" : item.core ? "Core 상세" : "노드 상세";
-  body.appendChild(el("p", null, el("button", { type: "button", text: "← 개요로", on: { click: showOverview } })));
+  title.textContent = item.isSlot ? t("details.slot") : item.core ? t("details.core") : t("details.node");
+  body.appendChild(el("p", null, el("button", { type: "button", text: t("backToOverview"), on: { click: showOverview } })));
   if (item.isSlot) renderSlot(body, item.data);
   else if (item.core) renderGate(body);
   else if (item.ghost) renderGhost(body, item);
@@ -742,27 +1100,27 @@ function renderSide() {
 
 function renderOverview(body) {
   const m = state.manifest;
-  body.appendChild(el("h3", { text: "매니페스트" }));
+  body.appendChild(el("h3", { text: t("manifest") }));
   body.appendChild(kv([
     ["schema_version", m.schema_version],
-    ["생성 시각", m.generated_at],
-    ["코드·구성 버전", m.version],
-    ["노드 / 슬롯 / 간선", `${m.nodes.length} / ${m.slots.length} / ${m.edges.length}`]
+    [t("field.generatedAt"), m.generated_at],
+    [t("field.version"), m.version],
+    [t("field.counts"), `${m.nodes.length} / ${m.slots.length} / ${m.edges.length}`]
   ]));
-  body.appendChild(el("h3", { text: "에이전트" }));
-  if (!m.agents.length) body.appendChild(el("p", { class: "muted", text: "선언된 에이전트가 없습니다." }));
+  body.appendChild(el("h3", { text: t("agents") }));
+  if (!m.agents.length) body.appendChild(el("p", { class: "muted", text: t("agents.none") }));
   for (const agent of m.agents) {
     body.appendChild(kv([
       ["id", agent.id],
-      ["노드", agent.node_id && state.graph.items.has(agent.node_id) ? jumpButton(agent.node_id) : agent.node_id],
-      ["진입점", agent.entrypoint ? el("code", { text: agent.entrypoint }) : null],
-      ["요구 차원", codeList(agent.requires)]
+      [t("field.node"), agent.node_id && state.graph.items.has(agent.node_id) ? jumpButton(agent.node_id) : agent.node_id],
+      [t("field.entrypoint"), agent.entrypoint ? el("code", { text: agent.entrypoint }) : null],
+      [t("field.requiredDimensions"), codeList(agent.requires)]
     ]));
   }
   renderRoles(body);
   renderCatalog(body);
   if (m.hasPolicy) renderPolicy(body);
-  body.appendChild(el("p", { class: "muted", text: "노드를 클릭하거나 Tab으로 이동해 Enter를 누르면 상세가 열립니다. Esc는 개요로 돌아갑니다." }));
+  body.appendChild(el("p", { class: "muted", text: t("overview.hint") }));
 }
 
 function selectCatalog(id) {
@@ -783,27 +1141,27 @@ function catalogRows(list, entries) {
   clear(list);
   const shown = entries.filter(entry => catalogMatches(entry, state.catalogFilter));
   if (!shown.length) {
-    list.appendChild(el("p", { class: "muted", text: "검색어에 맞는 블록이 없습니다." }));
+    list.appendChild(el("p", { class: "muted", text: t("catalog.noMatch") }));
     return;
   }
   const dl = el("dl", { class: "kv" });
   for (const entry of shown) {
     dl.appendChild(el("dt", null, el("button", { class: "linkish", type: "button", text: entry.name, on: { click: () => selectCatalog(entry.id) } })));
-    dl.appendChild(el("dd", null, [entry.description || "설명 없음", entry.used ? el("span", { class: "badge", text: "사용 중" }) : null]));
+    dl.appendChild(el("dd", null, [entry.description || t("noDescription"), entry.used ? el("span", { class: "badge", text: t("catalog.used") }) : null]));
   }
   list.appendChild(dl);
 }
 
 function renderCatalog(body) {
   const entries = state.manifest.catalog;
-  body.appendChild(el("h3", { text: `블록 카탈로그 (${entries.length})` }));
+  body.appendChild(el("h3", { text: t("catalog.count", { count: entries.length }) }));
   if (!entries.length) {
-    body.appendChild(el("p", { class: "muted", text: "매니페스트에 카탈로그가 없습니다. 앱 정의에 catalog=standard_blocks()를 넘기면 표준 블록 전체가 보입니다." }));
+    body.appendChild(el("p", { class: "muted", text: t("catalog.missing") }));
     return;
   }
   const list = el("div", { class: "catalog-list" });
   const search = el("input", {
-    type: "search", placeholder: "이름·역할·설명 검색", "aria-label": "블록 카탈로그 검색", value: state.catalogFilter,
+    type: "search", placeholder: t("catalog.search"), "aria-label": t("catalog.searchLabel"), value: state.catalogFilter,
     on: { input: event => { state.catalogFilter = event.target.value; catalogRows(list, entries); } }
   });
   body.appendChild(el("p", null, search));
@@ -815,17 +1173,17 @@ function renderCatalogEntry(body, entry) {
   body.appendChild(el("div", { class: "title-row" }, [
     el("span", { class: "name", text: entry.name }),
     el("span", { class: "badge", text: KIND_LABELS[entry.kind] || entry.kind }),
-    el("span", { class: "badge", text: entry.used ? "사용 중" : "미사용" })
+    el("span", { class: "badge", text: entry.used ? t("catalog.used") : t("catalog.unused") })
   ]));
   body.appendChild(kv([
     ["id", el("code", { text: entry.id })],
-    ["역할", entry.role],
-    ["설명", entry.description],
-    ["위치", locationText(entry.location)]
+    [t("field.role"), entry.role],
+    [t("field.description"), entry.description],
+    [t("field.location"), locationText(entry.location)]
   ]));
   renderInterface(body, entry.interface);
-  if (entry.used && state.graph.items.has(entry.id)) body.appendChild(el("p", null, jumpButton(entry.id, "그래프에서 보기")));
-  else body.appendChild(el("p", { class: "muted", text: "이 앱의 에이전트는 아직 이 블록을 부르지 않습니다." }));
+  if (entry.used && state.graph.items.has(entry.id)) body.appendChild(el("p", null, jumpButton(entry.id, t("catalog.show"))));
+  else body.appendChild(el("p", { class: "muted", text: t("catalog.notCalled") }));
 }
 
 function roleGroups() {
@@ -849,10 +1207,10 @@ function nodeLinks(nodes) {
 }
 
 function renderRoles(body) {
-  body.appendChild(el("h3", { text: "역할별 블록" }));
+  body.appendChild(el("h3", { text: t("roles.title") }));
   const groups = roleGroups();
   if (!groups.length) {
-    body.appendChild(el("p", { class: "muted", text: "역할이 지정된 블록이 없습니다." }));
+    body.appendChild(el("p", { class: "muted", text: t("roles.none") }));
     return;
   }
   body.appendChild(kv(groups.map(([role, nodes]) => [role, nodeLinks(nodes)])));
@@ -861,19 +1219,19 @@ function renderRoles(body) {
 function renderWrappers(body, node) {
   const wrappers = wrappersOf(node);
   if (!wrappers.length) return;
-  body.appendChild(el("h3", { text: "이 블록을 감싼 같은 역할의 블록" }));
-  body.appendChild(kv(wrappers.map(w => [jumpButton(w.id, w.name), w.description || "설명 없음"])));
+  body.appendChild(el("h3", { text: t("wrappers.title") }));
+  body.appendChild(kv(wrappers.map(w => [jumpButton(w.id, w.name), w.description || t("noDescription")])));
 }
 
 function renderPolicy(body) {
   const p = state.manifest.policy;
-  body.appendChild(el("h3", { text: "정책" }));
+  body.appendChild(el("h3", { text: t("policy") }));
   const layers = p.layers.length
-    ? el("ol", { style: "margin:0;padding-left:18px" }, p.layers.map(l => el("li", null, [el("code", { text: l.name || "(이름 없음)" }), ` · 출처 ${l.source || "미상"}`])))
+    ? el("ol", { style: "margin:0;padding-left:18px" }, p.layers.map(l => el("li", null, [el("code", { text: l.name || t("unnamed") }), ` · ${t("policy.source", { source: l.source || t("unknown") })}`])))
     : null;
   body.appendChild(kv([
-    ["필수 차원", codeList(p.required_dimensions)],
-    ["정책 계층", layers],
+    [t("field.mandatoryDimensions"), codeList(p.required_dimensions)],
+    [t("field.policyLayers"), layers],
     ["policy_version", p.policy_version]
   ]));
 }
@@ -887,85 +1245,85 @@ function renderCodeNode(body, node) {
   body.appendChild(el("div", { class: "title-row" }, [
     el("span", { class: "name", text: node.name }),
     el("span", { class: "badge", text: KIND_LABELS[node.kind] || node.kind }),
-    el("span", { class: "badge", text: "흐름(코드)" })
+    el("span", { class: "badge", text: t("badge.flow") })
   ]));
   const routeSlot = node.route && state.graph.items.get(node.route);
   const dimensionSlot = node.dimension && state.manifest.slots.find(s => s.kind === "verifier" && s.target === node.dimension);
-  body.appendChild(el("h3", { text: "선언" }));
+  body.appendChild(el("h3", { text: t("declaration") }));
   body.appendChild(kv([
     ["id", el("code", { text: node.id })],
-    ["역할", node.role],
-    ["설명", node.description],
-    ["위치", locationText(node.location)],
-    ["부여(grants)", codeList(node.grants)],
-    ["요구(requires)", codeList(node.requires)],
-    ["경로(route)", node.route ? el("span", null, [el("code", { text: node.route }), routeSlot && routeSlot.isSlot ? el("span", null, [" ", jumpButton(node.route, "슬롯 보기")]) : null]) : null],
-    ["호출 범위(calls)", callScope(node.calls)],
-    ["퍼미션(permission)", node.permission ? el("code", { text: node.permission }) : null],
-    ["차원(dimension)", node.dimension ? el("span", null, [el("code", { text: node.dimension }), dimensionSlot ? el("span", null, [" ", jumpButton(dimensionSlot.id, "검증기 슬롯 보기")]) : null]) : null]
+    [t("field.role"), node.role],
+    [t("field.description"), node.description],
+    [t("field.location"), locationText(node.location)],
+    [t("field.grants"), codeList(node.grants)],
+    [t("field.requires"), codeList(node.requires)],
+    [t("field.route"), node.route ? el("span", null, [el("code", { text: node.route }), routeSlot && routeSlot.isSlot ? el("span", null, [" ", jumpButton(node.route, t("showSlot"))]) : null]) : null],
+    [t("field.calls"), callScope(node.calls)],
+    [t("field.permission"), node.permission ? el("code", { text: node.permission }) : null],
+    [t("field.dimension"), node.dimension ? el("span", null, [el("code", { text: node.dimension }), dimensionSlot ? el("span", null, [" ", jumpButton(dimensionSlot.id, t("showVerifierSlot"))]) : null]) : null]
   ]));
   renderInterface(body, node.interface);
   renderWrappers(body, node);
   const agent = state.manifest.agents.find(a => a.node_id === node.id);
   if (agent) {
-    body.appendChild(el("h3", { text: "에이전트 진입점" }));
+    body.appendChild(el("h3", { text: t("agentEntrypoint") }));
     body.appendChild(kv([
       ["agent id", agent.id],
-      ["진입점", agent.entrypoint ? el("code", { text: agent.entrypoint }) : null],
-      ["요구 차원", codeList(agent.requires)]
+      [t("field.entrypoint"), agent.entrypoint ? el("code", { text: agent.entrypoint }) : null],
+      [t("field.requiredDimensions"), codeList(agent.requires)]
     ]));
     if (state.run) renderRunPanel(body, agent);
   }
 }
 
 const PARAMETER_KINDS = {
-  positional_only: "위치 전용",
-  positional: "위치·키워드",
-  variadic_positional: "가변 위치(*)",
-  keyword_only: "키워드 전용",
-  variadic_keyword: "가변 키워드(**)"
+  positional_only: t("param.positional_only"),
+  positional: t("param.positional"),
+  variadic_positional: t("param.variadic_positional"),
+  keyword_only: t("param.keyword_only"),
+  variadic_keyword: t("param.variadic_keyword")
 };
 
 function parameterText(parameter) {
-  const parts = [parameter.annotation || "타입 미표기", PARAMETER_KINDS[parameter.kind] || parameter.kind];
-  parts.push(parameter.default ? `기본값 ${parameter.default}` : parameter.kind.startsWith("variadic") ? "선택" : "필수");
+  const parts = [parameter.annotation || t("param.noType"), PARAMETER_KINDS[parameter.kind] || parameter.kind];
+  parts.push(parameter.default ? t("param.default", { value: parameter.default }) : parameter.kind.startsWith("variadic") ? t("param.optional") : t("param.required"));
   return parts.join(" · ");
 }
 
 function renderInterface(body, signature) {
-  body.appendChild(el("h3", { text: "인터페이스" }));
+  body.appendChild(el("h3", { text: t("interface") }));
   if (!signature) {
-    body.appendChild(el("p", { class: "muted", text: "소스에서 시그니처를 읽을 수 없습니다." }));
+    body.appendChild(el("p", { class: "muted", text: t("interface.missing") }));
     return;
   }
   body.appendChild(el("pre", { class: "signature" }, el("code", { text: signature.text })));
   body.appendChild(kv([
     ...signature.parameters.map(p => [p.name, parameterText(p)]),
-    ["반환", signature.returns]
+    [t("field.returns"), signature.returns]
   ]));
 }
 
 function callScope(calls) {
-  if (calls === null) return el("span", { class: "muted", text: "선언 없음 · 제한하지 않음" });
-  if (!calls.length) return el("span", { text: "어떤 경로도 부를 수 없음" });
+  if (calls === null) return el("span", { class: "muted", text: t("calls.undeclared") });
+  if (!calls.length) return el("span", { text: t("calls.none") });
   return codeList(calls);
 }
 
 function renderGhost(body, item) {
   body.appendChild(el("div", { class: "title-row" }, [
     el("span", { class: "name", text: item.id }),
-    el("span", { class: "badge level-warning", text: "미해결 대상" })
+    el("span", { class: "badge level-warning", text: KIND_LABELS.unknown })
   ]));
-  body.appendChild(el("p", { class: "muted", text: "간선이 가리키는 id가 매니페스트의 노드나 슬롯에 없습니다. 정적 분석이 호출 대상을 확정하지 못한 경우입니다." }));
+  body.appendChild(el("p", { class: "muted", text: t("ghost.text") }));
 }
 
 function renderGate(body) {
   body.appendChild(el("div", { class: "title-row" }, [
     el("span", { class: "name", text: "release gate" }),
     el("span", { class: "badge", text: "Core" }),
-    el("span", { class: "badge", text: "교체 불가" })
+    el("span", { class: "badge", text: t("badge.fixed") })
   ]));
-  body.appendChild(el("p", { text: "모든 출력은 Core의 release gate를 거칩니다. 필수 차원의 검증 결과와 정책으로 송출 여부를 판정하며, 슬롯처럼 다른 구현으로 바꿀 수 없습니다." }));
+  body.appendChild(el("p", { text: t("gate.text") }));
   renderPolicy(body);
 }
 
@@ -988,22 +1346,22 @@ function renderSlot(body, slot) {
   body.appendChild(el("div", { class: "title-row" }, [
     el("span", { class: "name", text: slot.id }),
     el("span", { class: "badge", text: KIND_LABELS[`${slot.kind}-slot`] || slot.kind }),
-    el("span", { class: "badge", text: "슬롯(교체 가능)" })
+    el("span", { class: "badge", text: t("badge.slot") })
   ]));
-  body.appendChild(el("h3", { text: "대상" }));
-  body.appendChild(kv([["target", slot.target ? el("code", { text: slot.target }) : null], ["종류", slot.kind]]));
-  body.appendChild(el("h3", { text: "활성 구현" }));
+  body.appendChild(el("h3", { text: t("slot.target") }));
+  body.appendChild(kv([["target", slot.target ? el("code", { text: slot.target }) : null], [t("field.kind"), slot.kind]]));
+  body.appendChild(el("h3", { text: t("slot.active") }));
   body.appendChild(slot.active.length
-    ? el("ul", { class: "plain" }, slot.active.map(a => el("li", null, [el("code", { text: a.implementation || "(이름 없음)" }), a.version ? ` · 버전 ${a.version}` : ""])))
-    : el("p", { class: "muted", text: "활성 구현이 없습니다." }));
-  body.appendChild(el("h3", { text: "후보" }));
-  if (!slot.candidates.length) body.appendChild(el("p", { class: "muted", text: "후보가 없습니다." }));
+    ? el("ul", { class: "plain" }, slot.active.map(a => el("li", null, [el("code", { text: a.implementation || t("unnamed") }), a.version ? ` · ${t("version", { version: a.version })}` : ""])))
+    : el("p", { class: "muted", text: t("slot.noActiveText") }));
+  body.appendChild(el("h3", { text: t("slot.candidates") }));
+  if (!slot.candidates.length) body.appendChild(el("p", { class: "muted", text: t("slot.noCandidates") }));
   slot.candidates.forEach((candidate, index) => {
     const card = el("div", { class: `candidate${candidate.compatible ? "" : " incompatible"}` });
     card.appendChild(el("div", { class: "head" }, [
-      el("code", { text: candidate.implementation || "(이름 없음)" }),
-      candidate.version ? el("span", { class: "muted", text: `버전 ${candidate.version}` }) : null,
-      el("span", { class: `badge ${candidate.compatible ? "ok" : "fail"}`, text: candidate.compatible ? "호환" : "비호환" })
+      el("code", { text: candidate.implementation || t("unnamed") }),
+      candidate.version ? el("span", { class: "muted", text: t("version", { version: candidate.version }) }) : null,
+      el("span", { class: `badge ${candidate.compatible ? "ok" : "fail"}`, text: candidate.compatible ? t("slot.compatible") : t("slot.incompatible") })
     ]));
     if (candidate.diagnostics.length) {
       card.appendChild(el("ul", null, candidate.diagnostics.map(d => el("li", { text: d }))));
@@ -1011,11 +1369,11 @@ function renderSlot(body, slot) {
     if (candidate.compatible) {
       card.appendChild(el("button", {
         type: "button", class: "candidate-select", "aria-pressed": state.candidateIndex === index ? "true" : "false",
-        text: "이 후보로 구성 제안 보기",
+        text: t("slot.propose"),
         on: { click: () => { state.candidateIndex = state.candidateIndex === index ? null : index; renderSide(); focusSnippet(); } }
       }));
     } else {
-      card.appendChild(el("p", { class: "muted", style: "margin:6px 0 0", text: "비호환 후보는 구성 제안을 만들지 않습니다." }));
+      card.appendChild(el("p", { class: "muted", style: "margin:6px 0 0", text: t("slot.noProposal") }));
     }
     body.appendChild(card);
   });
@@ -1030,31 +1388,31 @@ function focusSnippet() {
 
 function renderSnippet(slot, candidate) {
   const snippet = candidate.snippet || generatedSnippet(slot, candidate);
-  const box = el("div", { class: "snippet", role: "region", "aria-label": "구성 제안" });
+  const box = el("div", { class: "snippet", role: "region", "aria-label": t("snippet.label") });
   if (!snippet) {
-    box.appendChild(el("div", { class: "snippet-head", text: "슬롯 대상을 경로로 해석할 수 없어 구성 제안을 만들지 못했습니다." }));
+    box.appendChild(el("div", { class: "snippet-head", text: t("snippet.noPath") }));
     return box;
   }
   const status = el("span", { class: "muted", "aria-live": "polite" });
   const pre = el("pre", { tabindex: 0 }, el("code", { text: snippet }));
   box.appendChild(el("div", { class: "snippet-head" }, [
-    el("span", { text: candidate.snippet ? "구성 제안(매니페스트 제공)" : "구성 제안(뷰어 생성)" }),
-    el("span", null, [status, " ", el("button", { type: "button", text: "복사", on: { click: () => copyText(snippet, pre, status) } })])
+    el("span", { text: candidate.snippet ? t("snippet.fromManifest") : t("snippet.fromViewer") }),
+    el("span", null, [status, " ", el("button", { type: "button", text: t("copy"), on: { click: () => copyText(snippet, pre, status) } })])
   ]));
   box.appendChild(pre);
-  box.appendChild(el("div", { class: "snippet-head", text: "제안일 뿐입니다. 런타임이 시작할 때 이 구성을 검증하며, 뷰어는 흐름이나 정책을 수정하지 않습니다." }));
+  box.appendChild(el("div", { class: "snippet-head", text: t("snippet.note") }));
   return box;
 }
 
 function copyText(value, pre, status) {
-  const done = () => { status.textContent = "복사했습니다"; };
+  const done = () => { status.textContent = t("copied"); };
   const fallback = () => {
     const range = document.createRange();
     range.selectNodeContents(pre);
     const selection = window.getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
-    status.textContent = document.execCommand && document.execCommand("copy") ? "복사했습니다" : "선택했습니다. Ctrl+C로 복사하세요";
+    status.textContent = document.execCommand && document.execCommand("copy") ? t("copied") : t("selectedCopy");
   };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(value).then(done, fallback);
   else fallback();
@@ -1066,7 +1424,7 @@ function renderConnections(body, id) {
   const incoming = all.filter(e => e.to === id);
   const outgoing = all.filter(e => e.from === id);
   if (!incoming.length && !outgoing.length) return;
-  body.appendChild(el("h3", { text: "연결" }));
+  body.appendChild(el("h3", { text: t("connections") }));
   const items = [];
   const describe = (edge, other, arrow) => el("li", null, [
     arrow, " ", jumpButton(other, other === GATE_ID ? "release gate" : other), " ",
@@ -1077,12 +1435,16 @@ function renderConnections(body, id) {
   body.appendChild(el("ul", { class: "plain" }, items));
 }
 
+function levelLabel(level) {
+  return t(`level.${level === "error" || level === "warning" ? level : "info"}`);
+}
+
 function renderNodeDiagnostics(body, id) {
   const diagnostics = state.manifest.diagnostics.filter(d => d.node_id === id);
   if (!diagnostics.length) return;
-  body.appendChild(el("h3", { text: "진단" }));
+  body.appendChild(el("h3", { text: t("diagnostics") }));
   body.appendChild(el("ul", { class: "plain" }, diagnostics.map(d => el("li", null, [
-    el("span", { class: `badge level-${d.level}`, text: d.level }), " ",
+    el("span", { class: `badge level-${d.level}`, text: levelLabel(d.level) }), " ",
     d.code ? el("code", { text: d.code }) : null, " ", d.message || ""
   ]))));
 }
@@ -1091,30 +1453,30 @@ function renderDiagnostics() {
   const host = document.getElementById("diagnostics");
   clear(host);
   if (!state.manifest) {
-    host.appendChild(el("p", { class: "muted", style: "padding:6px 12px", text: "매니페스트를 불러오면 진단이 표시됩니다." }));
+    host.appendChild(el("p", { class: "muted", style: "padding:6px 12px", text: t("diag.empty") }));
     return;
   }
   const entries = state.manifest.diagnostics.map(d => ({ ...d, origin: "manifest" }));
   for (const edge of state.manifest.edges) {
     if (edge.certainty === "unresolved") {
-      entries.push({ level: "warning", code: "unresolved_edge", message: `미해결 간선: ${edge.from} → ${edge.to}. 실행 시 호출 대상이 달라질 수 있습니다.`, node_id: edge.from, origin: "viewer" });
+      entries.push({ level: "warning", code: "unresolved_edge", message: t("diag.unresolvedEdge", { from: edge.from, to: edge.to }), node_id: edge.from, origin: "viewer" });
     }
   }
   for (const item of state.graph.items.values()) {
-    if (item.ghost) entries.push({ level: "warning", code: "unknown_endpoint", message: `간선이 매니페스트에 없는 id "${item.id}"를 가리킵니다.`, node_id: item.id, origin: "viewer" });
+    if (item.ghost) entries.push({ level: "warning", code: "unknown_endpoint", message: t("diag.unknownEndpoint", { id: item.id }), node_id: item.id, origin: "viewer" });
   }
   if (!entries.length) {
-    host.appendChild(el("p", { class: "muted", style: "padding:6px 12px", text: "진단 항목이 없습니다." }));
+    host.appendChild(el("p", { class: "muted", style: "padding:6px 12px", text: t("diag.none") }));
     return;
   }
   const order = { error: 0, warning: 1, info: 2 };
   entries.sort((a, b) => order[a.level] - order[b.level]);
   host.appendChild(el("ul", { class: "plain diag-list", id: "diagnostic-list" }, entries.map(d => el("li", null, [
-    el("span", { class: `badge level-${d.level}`, text: d.level === "error" ? "오류" : d.level === "warning" ? "경고" : "정보" }),
+    el("span", { class: `badge level-${d.level}`, text: levelLabel(d.level) }),
     d.code ? el("code", { text: d.code }) : null,
     el("span", { text: d.message || "" }),
     d.node_id && state.graph.items.has(d.node_id) ? jumpButton(d.node_id) : (d.node_id ? el("code", { text: d.node_id }) : null),
-    d.origin === "viewer" ? el("span", { class: "muted", text: "(뷰어 판단)" }) : null
+    d.origin === "viewer" ? el("span", { class: "muted", text: t("diag.viewer") }) : null
   ]))));
 }
 
@@ -1125,7 +1487,7 @@ function configureRun() {
   try {
     state.run = { url: sameOriginUrl(path), token: params.get("token") || "" };
   } catch (error) {
-    state.loadErrors.push(`실행 경로 ?run= 을 쓸 수 없습니다: ${error.message}`);
+    state.loadErrors.push(t("run.badPath", { message: error.message }));
   }
 }
 
@@ -1140,19 +1502,19 @@ function inputTemplate(agent) {
 }
 
 function inputText(input) {
-  return [input.annotation || "타입 미표기", input.default !== null ? `기본값 ${input.default}` : "필수"].join(" · ");
+  return [input.annotation || t("param.noType"), input.default !== null ? t("param.default", { value: input.default }) : t("param.required")].join(" · ");
 }
 
 function renderRunPanel(body, agent) {
-  body.appendChild(el("h3", { text: "실행해 보기" }));
+  body.appendChild(el("h3", { text: t("run.title") }));
   if (agent.inputs === null) {
-    body.appendChild(el("p", { class: "muted", text: "매니페스트에 입력 목록(inputs)이 없어 빈 JSON 객체로 시작합니다." }));
+    body.appendChild(el("p", { class: "muted", text: t("run.noInputs") }));
   } else if (agent.inputs.length) {
     body.appendChild(kv(agent.inputs.map(input => [input.name, inputText(input)])));
   }
   if (state.runDrafts[agent.id] === undefined) state.runDrafts[agent.id] = inputTemplate(agent);
   const field = el("textarea", {
-    id: "run-input", spellcheck: "false", "aria-label": `${agent.id} 실행 입력(JSON 객체)`,
+    id: "run-input", spellcheck: "false", "aria-label": t("run.inputLabel", { agent: agent.id }),
     on: { input: event => { state.runDrafts[agent.id] = event.target.value; } }
   });
   field.value = state.runDrafts[agent.id];
@@ -1161,18 +1523,18 @@ function renderRunPanel(body, agent) {
     el("div", { class: "run-actions" }, [
       el("button", {
         type: "button", id: "run-button", disabled: state.running,
-        text: state.running ? "실행 중…" : "실행",
+        text: state.running ? t("run.running") : t("run.run"),
         on: { click: () => startRun(agent.id) }
       }),
-      el("span", { class: "muted", "aria-live": "polite", text: state.running ? "에이전트가 응답할 때까지 기다립니다." : "입력은 JSON 객체입니다." })
+      el("span", { class: "muted", "aria-live": "polite", text: state.running ? t("run.waiting") : t("run.inputHint") })
     ])
   ]));
   const runs = state.runs.filter(record => record.agent === agent.id);
   if (runs.length) {
-    body.appendChild(el("h3", { text: `최근 실행 (${runs.length})` }));
+    body.appendChild(el("h3", { text: t("run.recent", { count: runs.length }) }));
     for (const record of runs) body.appendChild(renderRunResult(record));
   }
-  body.appendChild(el("p", { class: "muted", text: "실행의 상세 기록은 trace_id로 OpenTelemetry 백엔드에서 봅니다. 기록은 이 페이지를 닫으면 사라집니다." }));
+  body.appendChild(el("p", { class: "muted", text: t("run.traceNote") }));
 }
 
 function runFailure(agentId, message) {
@@ -1185,11 +1547,11 @@ async function startRun(agentId) {
   try {
     input = JSON.parse(state.runDrafts[agentId]);
   } catch (error) {
-    recordRun(runFailure(agentId, `입력을 JSON으로 읽지 못했습니다: ${error.message}`));
+    recordRun(runFailure(agentId, t("run.badJson", { message: error.message })));
     return;
   }
   if (!isObject(input)) {
-    recordRun(runFailure(agentId, "입력은 JSON 객체여야 합니다."));
+    recordRun(runFailure(agentId, t("run.notObject")));
     return;
   }
   state.running = true;
@@ -1206,7 +1568,7 @@ async function startRun(agentId) {
       ? { agent: agentId, at: new Date().toLocaleTimeString(), failure: null, response: normalizeRunResponse(JSON.parse(content)) }
       : runFailure(agentId, `HTTP ${response.status}: ${content}`);
   } catch (error) {
-    record = runFailure(agentId, `실행 요청이 실패했습니다: ${error.message}`);
+    record = runFailure(agentId, t("run.failed", { message: error.message }));
   }
   state.running = false;
   recordRun(record);
@@ -1235,7 +1597,7 @@ function normalizeRunResponse(raw) {
 function copyableCode(value) {
   const status = el("span", { class: "muted", "aria-live": "polite" });
   const code = el("code", { text: value });
-  return el("span", null, [code, " ", el("button", { type: "button", class: "linkish", text: "복사", on: { click: () => copyText(value, code, status) } }), " ", status]);
+  return el("span", null, [code, " ", el("button", { type: "button", class: "linkish", text: t("copy"), on: { click: () => copyText(value, code, status) } }), " ", status]);
 }
 
 function outputText(output) {
@@ -1245,23 +1607,23 @@ function outputText(output) {
 function renderRunResult(record) {
   if (record.failure) {
     return el("div", { class: "run-result error" }, [
-      el("div", { class: "head" }, [el("span", { class: "badge fail", text: "요청 실패" }), el("span", { class: "muted", text: record.at })]),
+      el("div", { class: "head" }, [el("span", { class: "badge fail", text: t("run.requestFailed") }), el("span", { class: "muted", text: record.at })]),
       el("p", { style: "margin:0", text: record.failure })
     ]);
   }
   const r = record.response;
   const box = el("div", { class: `run-result${r.status === "ok" ? "" : " error"}` }, [
     el("div", { class: "head" }, [
-      el("span", { class: `badge ${r.status === "ok" ? "ok" : "fail"}`, text: r.status === "ok" ? "실행됨" : "오류" }),
+      el("span", { class: `badge ${r.status === "ok" ? "ok" : "fail"}`, text: r.status === "ok" ? t("run.ran") : t("run.error") }),
       r.outcome ? el("span", { class: "badge", text: r.outcome }) : null,
       el("span", { class: "muted", text: record.at })
     ]),
     kv([
       ["run_id", r.run_id ? copyableCode(r.run_id) : null],
       ["trace_id", r.trace_id ? copyableCode(r.trace_id) : null],
-      ["사유", r.reason],
-      ["진단", codeList(r.diagnostics)],
-      ["메시지", r.message === null ? undefined : r.message]
+      [t("field.reason"), r.reason],
+      [t("diagnostics"), codeList(r.diagnostics)],
+      [t("field.message"), r.message === null ? undefined : r.message]
     ])
   ]);
   if (r.output !== null) box.appendChild(el("pre", { tabindex: 0 }, el("code", { text: outputText(r.output) })));
@@ -1292,7 +1654,7 @@ function loadManifestText(content, name) {
   try {
     raw = JSON.parse(content);
   } catch (error) {
-    state.loadErrors.push(`매니페스트 ${name}을(를) JSON으로 읽지 못했습니다: ${error.message}`);
+    state.loadErrors.push(t("load.badJson", { name, message: error.message }));
     return;
   }
   try {
@@ -1304,7 +1666,7 @@ function loadManifestText(content, name) {
     state.candidateIndex = null;
     document.getElementById("manifest-name").textContent = name;
   } catch (error) {
-    state.loadErrors.push(`매니페스트 ${name}: ${error.message}`);
+    state.loadErrors.push(t("load.invalid", { name, message: error.message }));
   }
 }
 
@@ -1316,13 +1678,13 @@ async function readFile(file) {
 
 function sameOriginUrl(value) {
   if (location.protocol !== "http:" && location.protocol !== "https:") {
-    throw new Error("쿼리 매개변수로 불러오기는 http(s)로 연 페이지에서만 됩니다. 예: python -m http.server");
+    throw new Error(t("load.needsHttp"));
   }
   if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value) || /^[\\/]{2}/.test(value) || /^[/\\][\\]/.test(value)) {
-    throw new Error(`"${value}"는 상대 경로가 아닙니다. 같은 출처의 상대 경로만 허용합니다.`);
+    throw new Error(t("load.notRelative", { value }));
   }
   const url = new URL(value, location.href);
-  if (url.origin !== location.origin) throw new Error(`"${value}"는 다른 출처를 가리킵니다.`);
+  if (url.origin !== location.origin) throw new Error(t("load.otherOrigin", { value }));
   return url;
 }
 
@@ -1335,7 +1697,7 @@ async function fetchParameter(name) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return { content: await response.text(), name: value };
   } catch (error) {
-    state.loadErrors.push(`매니페스트 ?${name}= 를 불러오지 못했습니다: ${error.message}`);
+    state.loadErrors.push(t("load.queryFailed", { name, message: error.message }));
     return null;
   }
 }

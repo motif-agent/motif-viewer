@@ -44,7 +44,7 @@
 <div align="center">
 <img src=".github/assets/demo.gif" alt="다크 모드의 motif viewer 화면: 확정·가능·미해결 간선이 있는 작은 고객 지원 에이전트의 호출 그래프, 이어서 스텝, 미해결 디스패치 대상, 도구의 상세 패널과 아래쪽 진단 목록." width="100%">
 <br>
-<sub>작은 고객 지원 에이전트를 내장 뷰어로 연 화면입니다.</sub>
+<sub>작은 고객 지원 에이전트를 내장 뷰어로 연 화면입니다. 뷰어는 브라우저 언어가 한국어면 한국어로, 아니면 영어로 열립니다.</sub>
 </div>
 
 <br>
@@ -164,8 +164,8 @@ motif-viewer dev my_agent:rag
 ```
 
 ```text
-에이전트 그래프: http://127.0.0.1:8000/index.html?manifest=manifest.json&watch=1
-파일을 저장하면 그래프가 다시 그려집니다. 끝내려면 Ctrl+C를 누르세요.
+Agent graph: http://127.0.0.1:8000/index.html?manifest=manifest.json&watch=1
+The graph redraws when you save a file. Press Ctrl+C to stop.
 ```
 
 출력된 주소를 엽니다. `my_agent.py`를 고쳐 저장하면 그래프가 다시 그려집니다.
@@ -253,10 +253,10 @@ motif-viewer page -o viewer --manifest manifest.json
 ```
 
 ```text
-뷰어를 viewer에 썼습니다.
-열 주소: index.html?manifest=manifest.json
-로컬 서버: python -m http.server --bind 127.0.0.1 --directory viewer 8000
-브라우저: http://localhost:8000/index.html?manifest=manifest.json
+Wrote the viewer to viewer.
+Page: index.html?manifest=manifest.json
+Local server: python -m http.server --bind 127.0.0.1 --directory viewer 8000
+Browser: http://localhost:8000/index.html?manifest=manifest.json
 ```
 
 페이지를 연 뒤 매니페스트 파일을 끌어다 놓아도 됩니다.
@@ -297,7 +297,7 @@ validate_manifest(manifest)
 | `loader.py` | `module:attribute` 참조를 현재 디렉터리에서도 찾아 import합니다. |
 | `server.py` | 로컬 서버: 페이지, 파일이 바뀌면 하위 프로세스로 다시 만드는 매니페스트, 요청을 명령에 넘기는 선택적 `/run` 경로, `Host`·`Origin`·토큰 검사. |
 | `cli.py` | `manifest`, `dev`, `page` 명령. |
-| `index.html` | 그래프, 상세, 진단, 그리고 실행 경로가 있을 때의 실행 패널을 담은 단일 파일 뷰어. |
+| `index.html` | 그래프, 상세, 진단, 그리고 실행 경로가 있을 때의 실행 패널을 담은 단일 파일 뷰어. 영어와 한국어를 지원합니다. |
 
 <br>
 
@@ -332,6 +332,7 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 - [x] LangChain, OpenAI Agents SDK, MCP, PydanticAI, CrewAI 데코레이터로 선언한 도구를 `tool` 노드로 그립니다
 - [x] OpenAI Agents SDK, CrewAI, PydanticAI의 에이전트 객체를 도구·handoff와 함께 진입점으로 쓸 수 있습니다
 - [x] import 중에 실패한 모듈은 예외 종류와 메시지로 알립니다
+- [x] 뷰어가 영어와 한국어를 지원합니다. `?lang=en`·`?lang=ko`로 고르고, 없으면 브라우저 언어를 따릅니다. CLI 출력과 매니페스트 진단 메시지는 영어입니다
 
 **0.1.0에 포함됨**
 
@@ -434,7 +435,7 @@ motif-viewer page -o viewer_dir [--manifest manifest.json]
 - 인식하는 프레임워크 도구 데코레이터(`manifest.py`의 `FRAMEWORK_TOOL_DECORATORS`: `langchain_core.tool`, `agents.function_tool`, `mcp`의 `tool`, `pydantic_ai`의 `tool`·`tool_plain`, `crewai.tool`)가 붙은 프로젝트 함수는 `tool` 끝 노드입니다. 데코레이터가 함수 대신 객체를 돌려주면 그 객체를 프로젝트 모듈의 `def`까지 거슬러 찾고, 그 객체의 메서드 호출도 도구로 이어집니다.
 - 인자(또는 인자로 넘긴 리스트·튜플·집합의 원소)로 표시된 함수를 넘기면 `possible` 간선을 만듭니다.
 - 본문 최상위 호출은 `confirmed`, 분기·반복·`try`·조건 표현식·`and`/`or` 뒤쪽·컴프리헨션·내부 함수 안이거나 앞 문장에 `return`·`raise`가 있으면 `possible`입니다. 첨자 호출, 지역 이름 호출, 찾을 수 없는 이름 호출은 `unresolved`입니다.
-- 진단 코드: `dynamic_dispatch`·`source_unavailable`(경고), `conditional_call`(정보).
+- 진단 코드: `dynamic_dispatch`·`source_unavailable`(경고), `conditional_call`(정보). 메시지는 뷰어 언어와 관계없이 영어입니다.
 
 </details>
 

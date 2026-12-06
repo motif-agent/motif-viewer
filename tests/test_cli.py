@@ -164,7 +164,7 @@ def test_page_without_inputs_and_rerun_in_place(
 ) -> None:
     code, out, _ = run_page(capsys, "-o", str(tmp_path))
     assert code == 0
-    assert "열 주소: index.html\n" in out
+    assert "Page: index.html\n" in out
     manifest = tmp_path / "manifest.json"
     manifest.write_text("{}", encoding="utf-8")
     code, _, _ = run_page(capsys, "-o", str(tmp_path), "--manifest", str(manifest))

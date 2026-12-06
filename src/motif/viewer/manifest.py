@@ -339,7 +339,7 @@ class _Builder:
                 self.report(
                     "warning",
                     "source_unavailable",
-                    f"{node.name}의 소스를 읽을 수 없어 호출 관계를 분석하지 못했습니다.",
+                    f"The source of {node.name} could not be read, so its calls were not analyzed.",
                     node.node_id,
                 )
 
@@ -402,7 +402,7 @@ class _Builder:
             self.report(
                 "warning",
                 "dynamic_dispatch",
-                f"{expression} 호출 대상을 정적으로 확정할 수 없습니다"
+                f"The target of {expression} cannot be determined statically "
                 f"({_call_location(function, call, self.root)}).",
                 caller.node_id,
             )
@@ -429,7 +429,8 @@ class _Builder:
                 self.report(
                     "info",
                     "conditional_call",
-                    f"{node.name}는 {caller.name}에서 조건문·반복문·예외 처리 안에서만 호출됩니다.",
+                    f"{caller.name} calls {node.name} only inside a branch, loop or "
+                    "exception handler.",
                     node.node_id,
                 )
             return

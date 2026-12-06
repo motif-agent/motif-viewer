@@ -44,7 +44,7 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 <div align="center">
 <img src=".github/assets/demo.gif" alt="The motif viewer page in dark mode: a small support agent's call graph with a confirmed, a possible and an unresolved edge, then the detail panels of a step, of the unresolved dispatch target and of a tool, with the diagnostics below." width="100%">
 <br>
-<sub>The bundled viewer on a small support agent. The viewer UI is in Korean.</sub>
+<sub>The bundled viewer on a small support agent. The recording shows the Korean UI; the viewer opens in English unless the browser prefers Korean.</sub>
 </div>
 
 <br>
@@ -164,11 +164,11 @@ motif-viewer dev my_agent:rag
 ```
 
 ```text
-에이전트 그래프: http://127.0.0.1:8000/index.html?manifest=manifest.json&watch=1
-파일을 저장하면 그래프가 다시 그려집니다. 끝내려면 Ctrl+C를 누르세요.
+Agent graph: http://127.0.0.1:8000/index.html?manifest=manifest.json&watch=1
+The graph redraws when you save a file. Press Ctrl+C to stop.
 ```
 
-Open the printed URL. Edit `my_agent.py`, save, and the graph redraws. The CLI messages are currently in Korean: the first line is the graph URL, the second says the graph redraws on save and Ctrl+C stops the server.
+Open the printed URL. Edit `my_agent.py`, save, and the graph redraws.
 
 > [!TIP]
 > Prefer not to install anything? `uvx motif-viewer dev my_agent:rag` runs the same command in a throwaway environment.
@@ -253,10 +253,10 @@ motif-viewer page -o viewer --manifest manifest.json
 ```
 
 ```text
-뷰어를 viewer에 썼습니다.
-열 주소: index.html?manifest=manifest.json
-로컬 서버: python -m http.server --bind 127.0.0.1 --directory viewer 8000
-브라우저: http://localhost:8000/index.html?manifest=manifest.json
+Wrote the viewer to viewer.
+Page: index.html?manifest=manifest.json
+Local server: python -m http.server --bind 127.0.0.1 --directory viewer 8000
+Browser: http://localhost:8000/index.html?manifest=manifest.json
 ```
 
 The output lists the folder, the page address, a ready-to-run local server command, and the browser URL. You can also open the page and drag a manifest onto it.
@@ -297,7 +297,7 @@ validate_manifest(manifest)
 | `loader.py` | Imports `module:attribute` references, also from the current directory. |
 | `server.py` | The local server: the page, the manifest rebuilt in a subprocess on file changes, an optional `/run` endpoint that hands requests to a command, `Host`, `Origin` and token checks. |
 | `cli.py` | The `manifest`, `dev` and `page` commands. |
-| `index.html` | The viewer: graph, details, diagnostics and, when served with a run endpoint, the run panel, in one file. |
+| `index.html` | The viewer: graph, details, diagnostics and, when served with a run endpoint, the run panel, in one file, in English and Korean. |
 
 <br>
 
@@ -332,6 +332,7 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 - [x] Tools declared with LangChain, OpenAI Agents SDK, MCP, PydanticAI and CrewAI decorators are drawn as `tool` nodes
 - [x] OpenAI Agents SDK, CrewAI and PydanticAI agent objects can be entries, with their tools and handoffs
 - [x] A module that fails while importing is reported with the exception type and message
+- [x] The viewer speaks English and Korean: `?lang=en` or `?lang=ko`, otherwise the browser language. CLI output and manifest diagnostics are in English
 
 **Shipped in 0.1.0**
 
@@ -384,7 +385,7 @@ motif-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOS
 motif-viewer page -o viewer_dir [--manifest manifest.json]
 ```
 
-`python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download.
+`python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download. The page shows English or Korean: add `lang=en` or `lang=ko` to its query, otherwise it follows the browser language.
 
 - `module:attribute` names one agent function or framework agent object, or a list or tuple of them. Modules are also looked up in the current working directory (`motif.viewer.loader.load_reference`). An exception raised while importing is reported as `loading raised <type>: <message>`. Exit codes: `0` success, `2` usage error, `1` failure.
 - `manifest` writes the manifest JSON to stdout, or to the file given with `-o`.
@@ -434,7 +435,7 @@ To render manifests from another tool with this viewer, follow the contract in `
 - A project function decorated with a recognized framework tool decorator (`FRAMEWORK_TOOL_DECORATORS` in `manifest.py`: `langchain_core.tool`, `agents.function_tool`, `mcp` `tool`, `pydantic_ai` `tool` and `tool_plain`, `crewai.tool`) is a `tool` leaf. When the decorator returns an object instead of the function, the object is traced back to its `def` in a project module, and a method call on it leads to the tool.
 - Passing a marked function as an argument, or as an element of a list, tuple or set passed as an argument, creates a `possible` edge.
 - Calls at the top level of a body are `confirmed`. Calls inside a branch, loop, `try`, conditional expression, the right side of `and` / `or`, a comprehension or a nested function, or after a statement containing `return` or `raise`, are `possible`. Subscript calls, calls to local names and calls to names that cannot be found are `unresolved`.
-- Diagnostic codes: `dynamic_dispatch` and `source_unavailable` (warning), `conditional_call` (info).
+- Diagnostic codes: `dynamic_dispatch` and `source_unavailable` (warning), `conditional_call` (info). Their messages are in English, whatever language the viewer shows.
 
 </details>
 
