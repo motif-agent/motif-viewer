@@ -1,5 +1,6 @@
 import ast
 import inspect
+import sys
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -13,7 +14,9 @@ from motif.viewer.analysis import (
     display_path,
     dotted_path,
     find_function,
+    first_line_of,
     interface_of,
+    interface_of_definition,
     is_local,
     namespace_of,
     resolve,
@@ -30,6 +33,17 @@ from motif.viewer.schema import (
 )
 
 THIRD_PARTY_DIRECTORIES = frozenset({"site-packages", "dist-packages"})
+FRAMEWORK_TOOL_DECORATORS = frozenset(
+    {
+        ("agents", "function_tool"),
+        ("crewai", "tool"),
+        ("langchain_core", "tool"),
+        ("mcp", "tool"),
+        ("pydantic_ai", "tool"),
+        ("pydantic_ai", "tool_plain"),
+    }
+)
+FRAMEWORK_PACKAGES = frozenset(package for package, _ in FRAMEWORK_TOOL_DECORATORS)
 
 
 @dataclass(frozen=True)
@@ -39,15 +53,23 @@ class Node:
     name: str
     description: str | None
     target: Any = field(compare=False)
+    definition: tuple[str, FunctionNode] | None = field(default=None, compare=False)
 
     def record(self, root: Path) -> dict[str, Any]:
+        if self.definition is None:
+            location = location_of(self.target, root)
+            interface = interface_of(self.target)
+        else:
+            file, definition = self.definition
+            location = {"file": display_path(file, root), "line": first_line_of(definition)}
+            interface = interface_of_definition(definition)
         return node_record(
             id=self.node_id,
             kind=str(self.kind),
             name=self.name,
             description=self.description,
-            location=location_of(self.target, root),
-            interface=interface_of(self.target),
+            location=location,
+            interface=interface,
         )
 
 
@@ -74,6 +96,48 @@ def node_of(value: Any, mark: NodeMark) -> Node:
     target = target_of(value)
     return Node(
         node_id_of(target), mark.kind, mark.name or target.__name__, mark.description, target
+    )
+
+
+def package_of(value: object) -> str | None:
+    module = getattr(value, "__module__", None)
+    return module.partition(".")[0] if isinstance(module, str) else None
+
+
+def is_framework_tool(definition: FunctionNode, namespace: dict[str, Any]) -> bool:
+    for decorator in definition.decorator_list:
+        callee = decorator.func if isinstance(decorator, ast.Call) else decorator
+        path = dotted_path(callee)
+        if not path or path[0] not in namespace:
+            continue
+        found, value = resolve_attributes(namespace[path[0]], path[1:])
+        if inspect.ismethod(value):
+            value = value.__func__
+        name = getattr(value, "__name__", None)
+        if (
+            found
+            and isinstance(name, str)
+            and (package_of(value), name) in FRAMEWORK_TOOL_DECORATORS
+        ):
+            return True
+    return False
+
+
+def summary_of(definition: FunctionNode) -> str | None:
+    docstring = ast.get_docstring(definition)
+    return docstring.strip().splitlines()[0] if docstring and docstring.strip() else None
+
+
+def framework_tool_node(
+    node_id: str, target: Any, definition: FunctionNode, file: str | None = None
+) -> Node:
+    return Node(
+        node_id,
+        NodeKind.TOOL,
+        definition.name,
+        summary_of(definition),
+        target,
+        None if file is None else (file, definition),
     )
 
 
@@ -108,6 +172,7 @@ class _Builder:
         self.diagnostics: set[Diagnostic] = set()
         self._pending: list[Node] = []
         self._trees: dict[str, ast.Module | None] = {}
+        self._bound_tools: dict[int, tuple[object, Node | None]] = {}
 
     def add(self, node: Node) -> None:
         if node.node_id in self.nodes:
@@ -116,11 +181,52 @@ class _Builder:
         if node.kind in FOLLOWED_KINDS:
             self._pending.append(node)
 
-    def mark_of(self, value: object) -> NodeMark | None:
+    def node_for(self, value: object) -> Node | None:
         mark = mark_of(value)
-        if mark is None and self.all_functions and self._project_function(value) is not None:
-            return NodeMark(NodeKind.FUNCTION)
-        return mark
+        if mark is not None:
+            return node_of(value, mark)
+        function = self._project_function(value)
+        if function is None:
+            return self._bound_tool(value)
+        definition = self._function_node(function)
+        if definition is not None and is_framework_tool(definition, function.__globals__):
+            return framework_tool_node(node_id_of(function), function, definition)
+        if self.all_functions:
+            return node_of(function, NodeMark(NodeKind.FUNCTION))
+        return None
+
+    def _tool_owning(self, function: Any, path: tuple[str, ...]) -> object:
+        if len(path) < 2:
+            return None
+        found, owner = self._resolve(function, path[:-1])
+        return owner if found and self._bound_tool(owner) is not None else None
+
+    def _bound_tool(self, value: object) -> Node | None:
+        if package_of(type(value)) not in FRAMEWORK_PACKAGES:
+            return None
+        cached = self._bound_tools.get(id(value))
+        if cached is None or cached[0] is not value:
+            cached = (value, self._find_bound_tool(value))
+            self._bound_tools[id(value)] = cached
+        return cached[1]
+
+    def _find_bound_tool(self, value: object) -> Node | None:
+        for module_name, module in sorted(sys.modules.copy().items()):
+            file = getattr(module, "__file__", None)
+            if not isinstance(file, str) or not self._is_project_file(file):
+                continue
+            namespace = vars(module)
+            names = {name for name, bound in namespace.items() if bound is value}
+            tree = self._tree(file) if names else None
+            for statement in [] if tree is None else tree.body:
+                if (
+                    isinstance(statement, FunctionNode)
+                    and statement.name in names
+                    and is_framework_tool(statement, namespace)
+                ):
+                    node_id = f"{module_name}.{statement.name}"
+                    return framework_tool_node(node_id, value, statement, file)
+        return None
 
     def edge(self, source: str, target: str, certainty: Certainty) -> None:
         strengthen_edge(self.edges, source, target, certainty)
@@ -147,13 +253,16 @@ class _Builder:
             return None
         if file is None or code is None:
             return None
+        tree = self._tree(file)
+        return None if tree is None else find_function(tree, function.__name__, code.co_firstlineno)
+
+    def _tree(self, file: str) -> ast.Module | None:
         if file not in self._trees:
             try:
                 self._trees[file] = ast.parse(Path(file).read_text(encoding="utf-8"), file)
             except (OSError, SyntaxError, UnicodeDecodeError):
                 self._trees[file] = None
-        tree = self._trees[file]
-        return None if tree is None else find_function(tree, function.__name__, code.co_firstlineno)
+        return self._trees[file]
 
     def _walk(
         self, caller: Node, function: Any, conditional: bool, visited: frozenset[int]
@@ -178,7 +287,8 @@ class _Builder:
         path = dotted_path(call.func)
         resolved, value = self._resolve_callee(function, call.func, path)
         if resolved:
-            self._reach(caller, value, certainty, conditional, visited)
+            tool = self._tool_owning(function, path)
+            self._reach(caller, value if tool is None else tool, certainty, conditional, visited)
         elif self._is_dynamic(function, call.func, path):
             expression = ast.unparse(call.func)
             self.edge(
@@ -193,9 +303,8 @@ class _Builder:
             )
         for reference in _referenced_values(call):
             found, referenced = self._resolve(function, dotted_path(reference))
-            mark = self.mark_of(referenced) if found else None
-            if mark is not None:
-                node = node_of(referenced, mark)
+            node = self.node_for(referenced) if found else None
+            if node is not None:
                 self.add(node)
                 self.edge(caller.node_id, node.node_id, Certainty.POSSIBLE)
 
@@ -207,9 +316,8 @@ class _Builder:
         conditional: bool,
         visited: frozenset[int],
     ) -> None:
-        mark = self.mark_of(value)
-        if mark is not None:
-            node = node_of(value, mark)
+        node = self.node_for(value)
+        if node is not None:
             self.add(node)
             self.edge(caller.node_id, node.node_id, certainty)
             if certainty is Certainty.POSSIBLE:
@@ -236,10 +344,12 @@ class _Builder:
             return None
         if file is None:
             return None
+        return target if self._is_project_file(file) else None
+
+    def _is_project_file(self, file: str) -> bool:
         path = Path(file).resolve()
         inside = path.is_relative_to(self.root)
-        third_party = THIRD_PARTY_DIRECTORIES.intersection(path.parts)
-        return target if inside and not third_party else None
+        return inside and not THIRD_PARTY_DIRECTORIES.intersection(path.parts)
 
     def _resolve_callee(
         self, function: Any, callee: ast.expr, path: tuple[str, ...]

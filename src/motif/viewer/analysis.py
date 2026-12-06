@@ -221,6 +221,10 @@ def interface_of(value: Any) -> dict[str, Any] | None:
     definition = tree.body[0] if tree.body else None
     if not isinstance(definition, FunctionNode):
         return None
+    return interface_of_definition(definition)
+
+
+def interface_of_definition(definition: FunctionNode) -> dict[str, Any]:
     returns = None if definition.returns is None else ast.unparse(definition.returns)
     text = f"({ast.unparse(definition.args)})" + ("" if returns is None else f" -> {returns}")
     return {"text": text, "parameters": _parameters(definition.args), "returns": returns}

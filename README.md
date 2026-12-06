@@ -214,6 +214,18 @@ motif-viewer dev my_agent:rag --all-functions
 
 Marked functions keep their own kind. Functions outside the working directory or inside `site-packages` stay hidden, as without the flag.
 
+Tools you already declared with an agent framework are recognized as `tool` nodes, with or without the flag:
+
+| Framework | Decorator |
+|---|---|
+| LangChain | `@tool` from `langchain_core` |
+| OpenAI Agents SDK | `@function_tool` |
+| MCP Python SDK | `@server.tool()` |
+| PydanticAI | `@agent.tool`, `@agent.tool_plain` |
+| CrewAI | `@tool("name")` |
+
+The decorator is matched by the package and name it resolves to, so an import alias still counts and a home-grown `@tool` does not. A call such as `search.invoke(...)` on the tool object leads to the tool, and the first docstring line becomes its description.
+
 ### Publish a static viewer
 
 Bundle the viewer with a manifest.
@@ -299,6 +311,7 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 **Unreleased**
 
 - [x] `--all-functions` draws unmarked project functions as `function` nodes, so existing code shows a graph before any decorator is added
+- [x] Tools declared with LangChain, OpenAI Agents SDK, MCP, PydanticAI and CrewAI decorators are drawn as `tool` nodes
 
 **Shipped in 0.1.0**
 
@@ -398,6 +411,7 @@ To render manifests from another tool with this viewer, follow the contract in `
 - Analysis starts from each entry function and follows the bodies of `agent` and `step` nodes. `tool` and `model` are leaf nodes. An unmarked entry function is treated as an agent. An entry function marked as something other than an agent, or two agents with the same name, raise `ManifestError`.
 - Call targets are looked up in closures, module globals and builtins, following dotted paths. `self.method()` and `Planner().plan()` are looked up on the class.
 - Unmarked functions are followed into when they live under `root` (the current working directory by default) and outside `site-packages` and `dist-packages`. No function is followed twice. With `all_functions=True` such a function becomes a `function` node (`NodeKind.FUNCTION`) whose body is followed like a `step`, so the graph shows it and its own edges instead of crediting its calls to the caller.
+- A project function decorated with a recognized framework tool decorator (`FRAMEWORK_TOOL_DECORATORS` in `manifest.py`: `langchain_core.tool`, `agents.function_tool`, `mcp` `tool`, `pydantic_ai` `tool` and `tool_plain`, `crewai.tool`) is a `tool` leaf. When the decorator returns an object instead of the function, the object is traced back to its `def` in a project module, and a method call on it leads to the tool.
 - Passing a marked function as an argument, or as an element of a list, tuple or set passed as an argument, creates a `possible` edge.
 - Calls at the top level of a body are `confirmed`. Calls inside a branch, loop, `try`, conditional expression, the right side of `and` / `or`, a comprehension or a nested function, or after a statement containing `return` or `raise`, are `possible`. Subscript calls, calls to local names and calls to names that cannot be found are `unresolved`.
 - Diagnostic codes: `dynamic_dispatch` and `source_unavailable` (warning), `conditional_call` (info).
