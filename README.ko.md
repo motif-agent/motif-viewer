@@ -226,6 +226,24 @@ motif-viewer dev my_agent:rag --all-functions
 
 데코레이터는 실제로 가리키는 패키지와 이름으로 판별하므로, import 별칭을 써도 인식하고 직접 만든 `@tool`은 인식하지 않습니다. 도구 객체의 메서드 호출(`search.invoke(...)` 등)도 그 도구로 이어지며, docstring 첫 줄이 설명이 됩니다.
 
+프레임워크의 에이전트 객체도 다룹니다. OpenAI Agents SDK의 `Agent`, CrewAI의 `Agent`·`Crew`, PydanticAI의 `Agent`가 대상입니다. 진입점으로 지정하거나 함수 안에서 호출하면, 그 객체의 도구·handoff·크루 구성원이 `possible` 간선으로 나타납니다. 이 가운데 무엇을 쓸지는 실행할 때 모델이 정하기 때문입니다.
+
+```bash
+motif-viewer dev my_agent:triage
+```
+
+```python
+triage = Agent(name="triage", handoffs=[weather_agent])
+
+
+async def answer(question: str) -> str:
+    return await Runner.run(triage, question)
+```
+
+`my_agent:triage`와 `my_agent:answer` 어느 쪽을 주어도 `triage`, `weather_agent`, 그 도구까지 그립니다. 에이전트 객체는 id와 위치를 얻을 수 있도록 프로젝트 모듈의 이름에 대입되어 있어야 합니다.
+
+모듈을 import하다 실패하면(예: import 시점에 환경 변수에서 API 키를 읽는 경우) 오류 메시지가 원인을 알려 줍니다(`loading raised KeyError: 'OPENAI_API_KEY'`). 실제로 호출하는 것은 없으므로 임시 값만 넣어도 됩니다.
+
 ### 정적 뷰어 배포
 
 뷰어를 매니페스트와 함께 묶습니다.
@@ -312,6 +330,8 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 
 - [x] `--all-functions`: 표시 없는 프로젝트 함수를 `function` 노드로 그려, 데코레이터를 붙이기 전에도 기존 코드의 그래프를 볼 수 있습니다
 - [x] LangChain, OpenAI Agents SDK, MCP, PydanticAI, CrewAI 데코레이터로 선언한 도구를 `tool` 노드로 그립니다
+- [x] OpenAI Agents SDK, CrewAI, PydanticAI의 에이전트 객체를 도구·handoff와 함께 진입점으로 쓸 수 있습니다
+- [x] import 중에 실패한 모듈은 예외 종류와 메시지로 알립니다
 
 **0.1.0에 포함됨**
 
@@ -366,7 +386,7 @@ motif-viewer page -o viewer_dir [--manifest manifest.json]
 
 `python -m motif.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다.
 
-- `module:attribute`는 에이전트 함수 하나나 그 리스트·튜플을 가리킵니다. 모듈은 현재 작업 디렉터리에서도 찾습니다(`motif.viewer.loader.load_reference`). 성공은 `0`, 사용법 오류는 `2`, 실패는 `1`입니다.
+- `module:attribute`는 에이전트 함수나 프레임워크 에이전트 객체 하나, 또는 그 리스트·튜플을 가리킵니다. 모듈은 현재 작업 디렉터리에서도 찾습니다(`motif.viewer.loader.load_reference`). import 중에 난 예외는 `loading raised <종류>: <메시지>`로 알립니다. 성공은 `0`, 사용법 오류는 `2`, 실패는 `1`입니다.
 - `manifest`는 매니페스트 JSON을 표준 출력이나 `-o` 파일에 씁니다.
 - `--all-functions`(`manifest`·`dev`)를 주면 분석이 닿는 표시 없는 프로젝트 함수를 지나쳐 가지 않고 `function` 노드로 그립니다.
 - `dev`는 로컬 서버를 띄우고 `http://<host>:<port>/index.html?manifest=manifest.json&watch=1` 주소를 출력합니다. `/index.html`(뷰어)과 `/manifest.json` 말고는 404이며, `dev`에는 실행 경로가 없습니다. `/manifest.json`을 요청할 때마다 현재 작업 디렉터리의 `.py` 파일 수정 시각과 크기를 보고, 바뀌었으면 별도 프로세스로 매니페스트를 다시 만듭니다. DNS 리바인딩을 막으려고 허용하지 않은 `Host` 헤더는 403으로 거절하며, `--host`가 loopback이 아니면 stderr에 경고를 냅니다.
@@ -408,7 +428,7 @@ motif-viewer page -o viewer_dir [--manifest manifest.json]
 
 <br>
 
-- 진입 함수에서 시작해 `agent`·`step` 노드의 본문을 따라갑니다. `tool`·`model`은 끝 노드입니다. 표시하지 않은 진입 함수는 에이전트로 보며, 에이전트가 아닌 진입 함수나 같은 이름의 에이전트 둘은 `ManifestError`입니다.
+- 진입 함수에서 시작해 `agent`·`step` 노드의 본문을 따라갑니다. `tool`·`model`은 끝 노드입니다. 표시하지 않은 진입 함수는 에이전트로 봅니다. 프레임워크 에이전트 객체(`manifest.py`의 `FRAMEWORK_AGENT_CLASSES`)는 대입된 변수 이름을 쓰는 `agent` 노드가 되고, 위치는 그 대입문이며, `tools`·`handoffs`·`agents`·`toolsets`의 구성원과 `possible` 간선으로 이어집니다. 그 객체의 메서드 호출(`crew.kickoff()` 등)도 이 노드로 이어집니다. 또한 에이전트가 아닌 진입 함수나 같은 이름의 에이전트 둘은 `ManifestError`입니다.
 - 호출 대상은 클로저·모듈 전역·내장 이름에서 찾고 점 경로를 따라갑니다. `self.method()`와 `Planner().plan()`은 클래스에서 찾습니다.
 - 표시하지 않은 함수라도 `root`(기본은 현재 작업 디렉터리) 아래이고 `site-packages`·`dist-packages` 밖이면 안으로 따라 들어갑니다. 같은 함수를 두 번 따라가지 않습니다. `all_functions=True`이면 이런 함수가 `function` 노드(`NodeKind.FUNCTION`)가 되고 `step`처럼 본문을 따라가므로, 그 호출이 호출자의 간선으로 합쳐지지 않고 해당 노드의 간선으로 그려집니다.
 - 인식하는 프레임워크 도구 데코레이터(`manifest.py`의 `FRAMEWORK_TOOL_DECORATORS`: `langchain_core.tool`, `agents.function_tool`, `mcp`의 `tool`, `pydantic_ai`의 `tool`·`tool_plain`, `crewai.tool`)가 붙은 프로젝트 함수는 `tool` 끝 노드입니다. 데코레이터가 함수 대신 객체를 돌려주면 그 객체를 프로젝트 모듈의 `def`까지 거슬러 찾고, 그 객체의 메서드 호출도 도구로 이어집니다.

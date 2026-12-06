@@ -226,6 +226,24 @@ Tools you already declared with an agent framework are recognized as `tool` node
 
 The decorator is matched by the package and name it resolves to, so an import alias still counts and a home-grown `@tool` does not. A call such as `search.invoke(...)` on the tool object leads to the tool, and the first docstring line becomes its description.
 
+Framework agent objects work too: an OpenAI Agents SDK `Agent`, a CrewAI `Agent` or `Crew`, or a PydanticAI `Agent`. Name one as the entry, or call it from a function, and its tools, handoffs and crew members appear as `possible` edges, because the model decides at run time which of them to use.
+
+```bash
+motif-viewer dev my_agent:triage
+```
+
+```python
+triage = Agent(name="triage", handoffs=[weather_agent])
+
+
+async def answer(question: str) -> str:
+    return await Runner.run(triage, question)
+```
+
+Either `my_agent:triage` or `my_agent:answer` draws `triage`, `weather_agent` and its tools. An agent object must be bound to a name in a project module so that it has an id and a location.
+
+If importing your module fails, for example because an API key is read from the environment at import time, the error names the cause (`loading raised KeyError: 'OPENAI_API_KEY'`). A placeholder value is enough, because nothing is called.
+
 ### Publish a static viewer
 
 Bundle the viewer with a manifest.
@@ -312,6 +330,8 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 
 - [x] `--all-functions` draws unmarked project functions as `function` nodes, so existing code shows a graph before any decorator is added
 - [x] Tools declared with LangChain, OpenAI Agents SDK, MCP, PydanticAI and CrewAI decorators are drawn as `tool` nodes
+- [x] OpenAI Agents SDK, CrewAI and PydanticAI agent objects can be entries, with their tools and handoffs
+- [x] A module that fails while importing is reported with the exception type and message
 
 **Shipped in 0.1.0**
 
@@ -366,7 +386,7 @@ motif-viewer page -o viewer_dir [--manifest manifest.json]
 
 `python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download.
 
-- `module:attribute` names one agent function, or a list or tuple of them. Modules are also looked up in the current working directory (`motif.viewer.loader.load_reference`). Exit codes: `0` success, `2` usage error, `1` failure.
+- `module:attribute` names one agent function or framework agent object, or a list or tuple of them. Modules are also looked up in the current working directory (`motif.viewer.loader.load_reference`). An exception raised while importing is reported as `loading raised <type>: <message>`. Exit codes: `0` success, `2` usage error, `1` failure.
 - `manifest` writes the manifest JSON to stdout, or to the file given with `-o`.
 - `--all-functions` (on `manifest` and `dev`) draws every unmarked project function the analysis reaches as a `function` node instead of walking through it.
 - `dev` starts a local server and prints `http://<host>:<port>/index.html?manifest=manifest.json&watch=1`. Only `/index.html` (the viewer) and `/manifest.json` are served; everything else is 404. `dev` has no run endpoint. On each request for `/manifest.json` it checks the modification time and size of the `.py` files in the working directory and, if any changed, rebuilds the manifest in a separate process. To prevent DNS rebinding, requests with a `Host` header that is not allowed are rejected with 403, and a warning goes to stderr when `--host` is not a loopback address.
@@ -408,7 +428,7 @@ To render manifests from another tool with this viewer, follow the contract in `
 
 <br>
 
-- Analysis starts from each entry function and follows the bodies of `agent` and `step` nodes. `tool` and `model` are leaf nodes. An unmarked entry function is treated as an agent. An entry function marked as something other than an agent, or two agents with the same name, raise `ManifestError`.
+- Analysis starts from each entry function and follows the bodies of `agent` and `step` nodes. `tool` and `model` are leaf nodes. An unmarked entry function is treated as an agent. A framework agent object (`FRAMEWORK_AGENT_CLASSES` in `manifest.py`) is an `agent` node named after the variable it is bound to, located at that assignment, and linked by `possible` edges to the members in its `tools`, `handoffs`, `agents` and `toolsets`. A method call on it, such as `crew.kickoff()`, leads to it. An entry function marked as something other than an agent, or two agents with the same name, raise `ManifestError`.
 - Call targets are looked up in closures, module globals and builtins, following dotted paths. `self.method()` and `Planner().plan()` are looked up on the class.
 - Unmarked functions are followed into when they live under `root` (the current working directory by default) and outside `site-packages` and `dist-packages`. No function is followed twice. With `all_functions=True` such a function becomes a `function` node (`NodeKind.FUNCTION`) whose body is followed like a `step`, so the graph shows it and its own edges instead of crediting its calls to the caller.
 - A project function decorated with a recognized framework tool decorator (`FRAMEWORK_TOOL_DECORATORS` in `manifest.py`: `langchain_core.tool`, `agents.function_tool`, `mcp` `tool`, `pydantic_ai` `tool` and `tool_plain`, `crewai.tool`) is a `tool` leaf. When the decorator returns an object instead of the function, the object is traced back to its `def` in a project module, and a method call on it leads to the tool.

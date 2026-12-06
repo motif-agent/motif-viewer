@@ -234,3 +234,26 @@ def test_manifest_draws_unmarked_functions_with_the_all_functions_flag(
         {"from": "cli_plain_app.answer", "to": "cli_plain_app.lookup", "certainty": "confirmed"}
     ]
     assert [n["kind"] for n in manifest["nodes"]] == ["agent", "function"]
+
+
+FRAMEWORK_AGENT_APP = """
+class Agent:
+    def __init__(self, tools):
+        self.tools = tools
+
+
+Agent.__module__ = "agents.agent"
+triage = Agent([])
+"""
+
+
+def test_manifest_accepts_a_framework_agent_object(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "cli_framework_app.py").write_text(FRAMEWORK_AGENT_APP, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert main(["manifest", "cli_framework_app:triage"]) == 0
+    manifest = json.loads(capsys.readouterr().out)
+    assert manifest["agents"][0]["entrypoint"] == "cli_framework_app:triage"
+    assert main(["manifest", "cli_framework_app:Agent.__init__.__code__"]) == 2
+    assert "is not a callable, a framework agent" in capsys.readouterr().err

@@ -9,7 +9,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from motif.viewer.loader import ReferenceLoadError, load_reference
-from motif.viewer.manifest import build_manifest
+from motif.viewer.manifest import build_manifest, is_framework_agent
 from motif.viewer.page import viewer_html
 from motif.viewer.schema import ManifestError
 from motif.viewer.server import (
@@ -32,14 +32,16 @@ class ServeError(Exception): ...
 def load_agents(reference: str) -> list[Callable[..., Any]]:
     try:
         value = load_reference(
-            reference, expected="'module:attribute' naming an agent function or a list of them"
+            reference,
+            expected="'module:attribute' naming an agent function, a framework agent or a list",
         )
     except ReferenceLoadError as error:
         raise UsageError(f"motif/viewer/cli.py: {reference}: {error.reason}") from error
     agents = list(value) if isinstance(value, list | tuple) else [value]
-    if not agents or not all(callable(agent) for agent in agents):
+    if not agents or not all(callable(agent) or is_framework_agent(agent) for agent in agents):
         raise UsageError(
-            f"motif/viewer/cli.py: {reference}: is not a callable or a list of callables"
+            f"motif/viewer/cli.py: {reference}: is not a callable, a framework agent or a list "
+            "of them"
         )
     return agents
 
