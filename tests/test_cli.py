@@ -209,3 +209,28 @@ def test_page_refuses_to_write_through_a_symlink_in_the_output_directory(
     assert code == 2
     assert f"motif/viewer/cli.py: page: {site / linked}: " in err
     assert victim.read_text("utf-8") == "precious"
+
+
+PLAIN_APP = """
+def lookup(question):
+    return question
+
+
+def answer(question):
+    return lookup(question)
+"""
+
+
+def test_manifest_draws_unmarked_functions_with_the_all_functions_flag(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "cli_plain_app.py").write_text(PLAIN_APP, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert main(["manifest", "cli_plain_app:answer"]) == 0
+    assert json.loads(capsys.readouterr().out)["edges"] == []
+    assert main(["manifest", "cli_plain_app:answer", "--all-functions"]) == 0
+    manifest = json.loads(capsys.readouterr().out)
+    assert manifest["edges"] == [
+        {"from": "cli_plain_app.answer", "to": "cli_plain_app.lookup", "certainty": "confirmed"}
+    ]
+    assert [n["kind"] for n in manifest["nodes"]] == ["agent", "function"]

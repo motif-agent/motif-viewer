@@ -100,8 +100,9 @@ def _referenced_values(call: ast.Call) -> Iterator[ast.expr]:
 
 
 class _Builder:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, all_functions: bool = False) -> None:
         self.root = root
+        self.all_functions = all_functions
         self.nodes: dict[str, Node] = {}
         self.edges: dict[tuple[str, str], Certainty] = {}
         self.diagnostics: set[Diagnostic] = set()
@@ -114,6 +115,12 @@ class _Builder:
         self.nodes[node.node_id] = node
         if node.kind in FOLLOWED_KINDS:
             self._pending.append(node)
+
+    def mark_of(self, value: object) -> NodeMark | None:
+        mark = mark_of(value)
+        if mark is None and self.all_functions and self._project_function(value) is not None:
+            return NodeMark(NodeKind.FUNCTION)
+        return mark
 
     def edge(self, source: str, target: str, certainty: Certainty) -> None:
         strengthen_edge(self.edges, source, target, certainty)
@@ -186,7 +193,7 @@ class _Builder:
             )
         for reference in _referenced_values(call):
             found, referenced = self._resolve(function, dotted_path(reference))
-            mark = mark_of(referenced) if found else None
+            mark = self.mark_of(referenced) if found else None
             if mark is not None:
                 node = node_of(referenced, mark)
                 self.add(node)
@@ -200,7 +207,7 @@ class _Builder:
         conditional: bool,
         visited: frozenset[int],
     ) -> None:
-        mark = mark_of(value)
+        mark = self.mark_of(value)
         if mark is not None:
             node = node_of(value, mark)
             self.add(node)
@@ -289,8 +296,9 @@ def build_manifest(
     version: str | None = None,
     root: str | Path | None = None,
     generated_at: datetime | None = None,
+    all_functions: bool = False,
 ) -> dict[str, Any]:
-    builder = _Builder(Path(root or Path.cwd()).resolve())
+    builder = _Builder(Path(root or Path.cwd()).resolve(), all_functions)
     entries: dict[str, Node] = {}
     for value in agents:
         node = entry_node(value)

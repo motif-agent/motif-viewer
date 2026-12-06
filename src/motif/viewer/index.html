@@ -270,7 +270,7 @@ const RECENT_RUN_LIMIT = 20;
 const TEMPLATE_VALUES = { str: "", int: 0, float: 0, bool: false, list: [], dict: {} };
 
 const KIND_LABELS = {
-  agent: "에이전트", block: "블록", step: "스텝", tool: "도구", registered: "등록 함수", verifier: "검증기",
+  agent: "에이전트", block: "블록", step: "스텝", tool: "도구", registered: "등록 함수", function: "함수", verifier: "검증기",
   model: "모델", "model-slot": "모델 슬롯", "tool-slot": "도구 슬롯", "verifier-slot": "검증기 슬롯",
   core: "Core", unknown: "미해결 대상"
 };
@@ -581,7 +581,7 @@ function renderLegend() {
   };
   appendChildren(legend, [
     el("span", null, [el("span", { class: "swatch agent" }), "에이전트(코드)"]),
-    el("span", null, [el("span", { class: "swatch" }), "블록·스텝·도구·모델·검증기(코드)"]),
+    el("span", null, [el("span", { class: "swatch" }), "블록·스텝·함수·도구·모델·검증기(코드)"]),
     el("span", null, [el("span", { class: "swatch slot" }), "슬롯(교체 가능 구현)"]),
     state.manifest && state.manifest.hasPolicy ? el("span", null, [el("span", { class: "swatch core" }), "Core(교체 불가)"]) : null,
     line("confirmed", "확정"),

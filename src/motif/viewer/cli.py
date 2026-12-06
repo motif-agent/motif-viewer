@@ -46,7 +46,9 @@ def load_agents(reference: str) -> list[Callable[..., Any]]:
 
 def _manifest(arguments: argparse.Namespace) -> int:
     agents = [agent for reference in arguments.agents for agent in load_agents(reference)]
-    manifest = build_manifest(agents, version=arguments.version)
+    manifest = build_manifest(
+        agents, version=arguments.version, all_functions=arguments.all_functions
+    )
     text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
     if arguments.output is None:
         sys.stdout.write(text)
@@ -58,7 +60,10 @@ def _manifest(arguments: argparse.Namespace) -> int:
 def _dev(arguments: argparse.Namespace) -> int:
     for reference in arguments.agents:
         load_agents(reference)
-    source = ManifestSource(manifest_command(arguments.agents, arguments.version), Path.cwd())
+    command = manifest_command(
+        arguments.agents, arguments.version, all_functions=arguments.all_functions
+    )
+    source = ManifestSource(command, Path.cwd())
     try:
         server = make_server(source, arguments.host, arguments.port, arguments.allow_host)
     except OSError as error:
@@ -134,6 +139,11 @@ def _parser() -> argparse.ArgumentParser:
     manifest.add_argument("agents", nargs="+", metavar="module:attribute")
     manifest.add_argument("-o", "--output")
     manifest.add_argument("--version")
+    manifest.add_argument(
+        "--all-functions",
+        action="store_true",
+        help="표시가 없는 프로젝트 함수도 노드로 그린다",
+    )
     manifest.set_defaults(handler=_manifest)
     dev = commands.add_parser("dev", help="그래프를 보여 주고 저장할 때마다 갱신한다")
     dev.add_argument("agents", nargs="+", metavar="module:attribute")
@@ -141,6 +151,11 @@ def _parser() -> argparse.ArgumentParser:
     dev.add_argument("--port", type=int, default=8000)
     dev.add_argument("--allow-host", action="append", default=[], metavar="HOST")
     dev.add_argument("--version")
+    dev.add_argument(
+        "--all-functions",
+        action="store_true",
+        help="표시가 없는 프로젝트 함수도 노드로 그린다",
+    )
     dev.set_defaults(handler=_dev)
     page = commands.add_parser("page", help="매니페스트를 볼 뷰어 페이지를 디렉터리에 쓴다")
     page.add_argument("-o", "--output", required=True, help="출력 디렉터리")
