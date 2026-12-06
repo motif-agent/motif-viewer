@@ -385,7 +385,7 @@ motif-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOS
 motif-viewer page -o viewer_dir [--manifest manifest.json]
 ```
 
-`python -m motif.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다.
+`python -m motif.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다. 뷰어 페이지는 쿼리에 `lang=en`이나 `lang=ko`를 붙이면 그 언어로, 없으면 브라우저 언어에 따라 영어나 한국어로 표시합니다.
 
 - `module:attribute`는 에이전트 함수나 프레임워크 에이전트 객체 하나, 또는 그 리스트·튜플을 가리킵니다. 모듈은 현재 작업 디렉터리에서도 찾습니다(`motif.viewer.loader.load_reference`). import 중에 난 예외는 `loading raised <종류>: <메시지>`로 알립니다. 성공은 `0`, 사용법 오류는 `2`, 실패는 `1`입니다.
 - `manifest`는 매니페스트 JSON을 표준 출력이나 `-o` 파일에 씁니다.
