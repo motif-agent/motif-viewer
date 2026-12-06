@@ -44,7 +44,7 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 <div align="center">
 <img src=".github/assets/demo.gif" alt="The motif viewer page in dark mode: a small support agent's call graph with a confirmed, a possible and an unresolved edge, then the detail panels of a step, of the unresolved dispatch target and of a tool, with the diagnostics below." width="100%">
 <br>
-<sub>The bundled viewer on a small support agent. The recording shows the Korean UI; the viewer opens in English unless the browser prefers Korean.</sub>
+<sub>The bundled viewer on a small support agent. Add <code>?lang=ko</code> for the Korean UI.</sub>
 </div>
 
 <br>
