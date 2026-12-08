@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from motif.viewer.analysis import (
+    NESTED_SCOPES,
     Certainty,
     FunctionNode,
     conditional_calls,
@@ -55,6 +56,13 @@ FRAMEWORK_PACKAGES = frozenset(
     package for package, _ in FRAMEWORK_TOOL_DECORATORS | FRAMEWORK_AGENT_CLASSES
 )
 FRAMEWORK_MEMBER_LISTS = ("tools", "handoffs", "agents")
+BUILTIN_METHOD_NAMES = frozenset(
+    name
+    for kind in (str, bytes, list, dict, set, tuple, int, float)
+    for name in dir(kind)
+    if not name.startswith("_")
+)
+UNTRACKED_CALLS_SHOWN = 8
 
 
 @dataclass(frozen=True)
@@ -211,6 +219,36 @@ def _is_subscript_dispatch(callee: ast.expr) -> bool:
     return isinstance(callee, ast.Subscript)
 
 
+def _scope_nodes(statements: list[ast.stmt]) -> Iterator[ast.AST]:
+    pending: list[ast.AST] = list(statements)
+    while pending:
+        node = pending.pop()
+        yield node
+        pending.extend(
+            child for child in ast.iter_child_nodes(node) if not isinstance(child, NESTED_SCOPES)
+        )
+
+
+def _class_named(namespace: dict[str, Any], expression: ast.expr) -> type | None:
+    path = dotted_path(expression)
+    if not path or path[0] not in namespace:
+        return None
+    found, value = resolve_attributes(namespace[path[0]], path[1:])
+    return value if found and inspect.isclass(value) else None
+
+
+def _assignment_counts(definition: FunctionNode) -> dict[str, int]:
+    arguments = definition.args
+    counts = {
+        argument.arg: 1
+        for argument in [*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs]
+    }
+    for node in _scope_nodes(definition.body):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            counts[node.id] = counts.get(node.id, 0) + 1
+    return counts
+
+
 def _referenced_values(call: ast.Call) -> Iterator[ast.expr]:
     for value in [*call.args, *(keyword.value for keyword in call.keywords)]:
         if isinstance(value, ast.List | ast.Tuple | ast.Set):
@@ -229,6 +267,9 @@ class _Builder:
         self._pending: list[Node] = []
         self._trees: dict[str, ast.Module | None] = {}
         self._bound: dict[int, tuple[object, Node | None]] = {}
+        self._untracked: dict[str, dict[str, str]] = {}
+        self._local_types: dict[int, dict[str, type]] = {}
+        self._field_types: dict[int, dict[str, type]] = {}
 
     def add(self, node: Node) -> None:
         if node.node_id in self.nodes:
@@ -342,6 +383,22 @@ class _Builder:
                     f"The source of {node.name} could not be read, so its calls were not analyzed.",
                     node.node_id,
                 )
+        self._report_untracked()
+
+    def _report_untracked(self) -> None:
+        for node_id, calls in self._untracked.items():
+            shown = [f"{call} ({location})" for call, location in calls.items()][
+                :UNTRACKED_CALLS_SHOWN
+            ]
+            rest = len(calls) - len(shown)
+            listed = ", ".join(shown) + (f" and {rest} more" if rest else "")
+            self.report(
+                "info",
+                "untracked_call",
+                f"{self.nodes[node_id].name} makes calls whose target cannot be traced "
+                f"statically, so they were not followed: {listed}.",
+                node_id,
+            )
 
     def _expand(self, node: Node) -> None:
         for member in framework_members(node.target):
@@ -394,7 +451,7 @@ class _Builder:
         if resolved:
             owner = self._framework_owner(function, path)
             self._reach(caller, value if owner is None else owner, certainty, conditional, visited)
-        elif self._is_dynamic(function, call.func, path):
+        elif isinstance(call.func, ast.Call) or self._is_dynamic(function, call.func, path):
             expression = ast.unparse(call.func)
             self.edge(
                 caller.node_id, f"{UNRESOLVED_TARGET_PREFIX}{expression}", Certainty.UNRESOLVED
@@ -406,6 +463,9 @@ class _Builder:
                 f"({_call_location(function, call, self.root)}).",
                 caller.node_id,
             )
+        elif self._is_untracked(function, call.func, path):
+            calls = self._untracked.setdefault(caller.node_id, {})
+            calls.setdefault(ast.unparse(call.func), _call_location(function, call, self.root))
         for reference in _referenced_values(call):
             found, referenced = self._resolve(function, dotted_path(reference))
             node = self.node_for(referenced) if found else None
@@ -468,10 +528,99 @@ class _Builder:
         return self._resolve(function, path)
 
     def _resolve(self, function: Any, path: tuple[str, ...]) -> tuple[bool, object]:
-        if path and len(path) > 1 and is_local(function, path[0]):
-            owner = self._owner_of(function, path[0])
-            return (False, None) if owner is None else resolve_attributes(owner, path[1:])
+        if path and is_local(function, path[0]):
+            owner = self._owner_of(function, path[0]) if len(path) > 1 else None
+            if owner is None:
+                return self._resolve_on(self._local_types_of(function).get(path[0]), path[1:])
+            found, value = resolve_attributes(owner, path[1:])
+            if found:
+                return found, value
+            fields = self._field_types_of(owner) if isinstance(owner, type) else {}
+            return self._resolve_on(fields.get(path[1]), path[2:])
         return resolve(function, path)
+
+    @staticmethod
+    def _resolve_on(kind: type | None, attributes: tuple[str, ...]) -> tuple[bool, object]:
+        if kind is None or not attributes:
+            return False, None
+        return resolve_attributes(kind, attributes)
+
+    def _local_types_of(self, function: Any) -> dict[str, type]:
+        key = id(function.__code__)
+        if key not in self._local_types:
+            definition = self._function_node(function)
+            found = {} if definition is None else self._types_in(function, definition)
+            self._local_types[key] = found
+        return self._local_types[key]
+
+    def _types_in(self, function: Any, definition: FunctionNode) -> dict[str, type]:
+        counts = _assignment_counts(definition)
+        arguments = definition.args
+        sources: dict[str, ast.expr] = {
+            argument.arg: argument.annotation
+            for argument in [*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs]
+            if argument.annotation is not None
+        }
+        for node in _scope_nodes(definition.body):
+            if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                sources[node.target.id] = node.annotation
+            elif (
+                isinstance(node, ast.Assign)
+                and len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Name)
+                and isinstance(node.value, ast.Call)
+            ):
+                sources[node.targets[0].id] = node.value.func
+        namespace = namespace_of(function)
+        types = {}
+        for name, source in sources.items():
+            kind = _class_named(namespace, source)
+            if kind is not None and counts.get(name) == 1:
+                types[name] = kind
+        return types
+
+    def _field_types_of(self, owner: type) -> dict[str, type]:
+        key = id(owner)
+        if key not in self._field_types:
+            types: dict[str, type] = {}
+            for kind in reversed(owner.__mro__):
+                types.update(self._initialized_types(kind))
+            self._field_types[key] = types
+        return self._field_types[key]
+
+    def _initialized_types(self, kind: type) -> dict[str, type]:
+        initializer = kind.__dict__.get("__init__")
+        if not inspect.isfunction(initializer) or initializer.__code__.co_argcount == 0:
+            return {}
+        definition = self._function_node(initializer)
+        if definition is None:
+            return {}
+        receiver = initializer.__code__.co_varnames[0]
+        parameters = self._local_types_of(initializer)
+        namespace = namespace_of(initializer)
+        sources: dict[str, list[type | None]] = {}
+        for node in _scope_nodes(definition.body):
+            if not isinstance(node, ast.Assign):
+                continue
+            for target in node.targets:
+                if (
+                    isinstance(target, ast.Attribute)
+                    and isinstance(target.value, ast.Name)
+                    and target.value.id == receiver
+                ):
+                    value = node.value
+                    if isinstance(value, ast.Call):
+                        found = _class_named(namespace, value.func)
+                    elif isinstance(value, ast.Name):
+                        found = parameters.get(value.id)
+                    else:
+                        found = None
+                    sources.setdefault(target.attr, []).append(found)
+        return {
+            name: kinds[0]
+            for name, kinds in sources.items()
+            if len(kinds) == 1 and kinds[0] is not None
+        }
 
     def _owner_of(self, function: Any, receiver: str) -> object:
         code = function.__code__
@@ -487,6 +636,19 @@ class _Builder:
             return None
         declared = owner.__dict__.get(function.__name__)
         return None if isinstance(declared, staticmethod) else owner
+
+    def _is_untracked(self, function: Any, callee: ast.expr, path: tuple[str, ...]) -> bool:
+        if not isinstance(callee, ast.Attribute):
+            return False
+        if callee.attr.startswith("__") or callee.attr in BUILTIN_METHOD_NAMES:
+            return False
+        if path:
+            return is_local(function, path[0])
+        receiver = callee.value
+        if not isinstance(receiver, ast.Call):
+            return False
+        found, value = self._resolve(function, dotted_path(receiver.func))
+        return found and self._project_function(value) is not None
 
     def _is_dynamic(self, function: Any, callee: ast.expr, path: tuple[str, ...]) -> bool:
         if _is_subscript_dispatch(callee):

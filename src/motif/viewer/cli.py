@@ -8,10 +8,12 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
+from motif.viewer.diff import diff_manifests
 from motif.viewer.loader import ReferenceLoadError, load_reference
 from motif.viewer.manifest import build_manifest, is_framework_agent
+from motif.viewer.mermaid import mermaid_of
 from motif.viewer.page import viewer_html
-from motif.viewer.schema import ManifestError
+from motif.viewer.schema import ManifestError, validate_manifest
 from motif.viewer.server import (
     LOOPBACK_NAMES,
     ManifestSource,
@@ -51,12 +53,44 @@ def _manifest(arguments: argparse.Namespace) -> int:
     manifest = build_manifest(
         agents, version=arguments.version, all_functions=arguments.all_functions
     )
-    text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
-    if arguments.output is None:
+    if arguments.format == "mermaid":
+        text = mermaid_of(manifest)
+    else:
+        text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+    _write(text, arguments.output)
+    return 0
+
+
+def _write(text: str, output: str | None) -> None:
+    if output is None:
         sys.stdout.write(text)
     else:
-        Path(arguments.output).write_text(text, encoding="utf-8")
-    return 0
+        Path(output).write_text(text, encoding="utf-8")
+
+
+def _read_manifest(source: str) -> dict[str, Any]:
+    path = Path(source)
+    if not path.is_file():
+        raise UsageError(f"motif/viewer/cli.py: diff: {source}: file not found")
+    try:
+        manifest: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, UnicodeDecodeError) as error:
+        raise ManifestError(f"motif/viewer/cli.py: diff: {source}: not JSON: {error}") from error
+    try:
+        validate_manifest(manifest)
+    except ManifestError as error:
+        raise ManifestError(f"motif/viewer/cli.py: diff: {source}: {error}") from error
+    return manifest
+
+
+def _diff(arguments: argparse.Namespace) -> int:
+    difference = diff_manifests(_read_manifest(arguments.old), _read_manifest(arguments.new))
+    if arguments.format == "markdown":
+        text = difference.markdown()
+    else:
+        text = difference.text()
+    _write(text, arguments.output)
+    return 1 if arguments.exit_code and difference.changed else 0
 
 
 def _dev(arguments: argparse.Namespace) -> int:
@@ -141,6 +175,7 @@ def _parser() -> argparse.ArgumentParser:
     manifest.add_argument("agents", nargs="+", metavar="module:attribute")
     manifest.add_argument("-o", "--output")
     manifest.add_argument("--version")
+    manifest.add_argument("--format", choices=("json", "mermaid"), default="json")
     manifest.add_argument(
         "--all-functions",
         action="store_true",
@@ -163,6 +198,15 @@ def _parser() -> argparse.ArgumentParser:
     page.add_argument("-o", "--output", required=True, help="output directory")
     page.add_argument("--manifest", help="manifest JSON file")
     page.set_defaults(handler=_page)
+    diff = commands.add_parser("diff", help="compare two manifests")
+    diff.add_argument("old", help="manifest JSON before the change")
+    diff.add_argument("new", help="manifest JSON after the change")
+    diff.add_argument("--format", choices=("text", "markdown"), default="text")
+    diff.add_argument("-o", "--output")
+    diff.add_argument(
+        "--exit-code", action="store_true", help="exit with 1 when the structure changed"
+    )
+    diff.set_defaults(handler=_diff)
     return parser
 
 

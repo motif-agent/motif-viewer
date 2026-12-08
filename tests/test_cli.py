@@ -257,3 +257,65 @@ def test_manifest_accepts_a_framework_agent_object(
     assert manifest["agents"][0]["entrypoint"] == "cli_framework_app:triage"
     assert main(["manifest", "cli_framework_app:Agent.__init__.__code__"]) == 2
     assert "is not a callable, a framework agent" in capsys.readouterr().err
+
+
+def test_manifest_prints_a_mermaid_flowchart(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_app(tmp_path, "cli_app_mermaid")
+    monkeypatch.chdir(tmp_path)
+    assert main(["manifest", "cli_app_mermaid:rag", "--format", "mermaid"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "flowchart TD",
+        '    n0["step: answer"]',
+        '    n1(["agent: rag"])',
+        "    n1 --> n0",
+        "    classDef agent stroke-width:2px",
+        "    class n1 agent",
+    ]
+
+
+def write_manifests(directory: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    write_app(directory, "cli_app_diff")
+    monkeypatch.chdir(directory)
+    assert main(["manifest", "cli_app_diff:rag", "-o", "old.json"]) == 0
+    assert main(["manifest", "cli_app_diff:rag", "--all-functions", "-o", "same.json"]) == 0
+    (directory / "empty.json").write_text(
+        json.dumps(
+            {
+                **json.loads((directory / "old.json").read_text("utf-8")),
+                "agents": [],
+                "nodes": [],
+                "edges": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+def test_diff_reports_changes_in_each_format(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_manifests(tmp_path, monkeypatch)
+    assert main(["diff", "old.json", "same.json"]) == 0
+    assert capsys.readouterr().out == "No structural changes.\n"
+    assert main(["diff", "empty.json", "old.json", "--exit-code"]) == 1
+    assert capsys.readouterr().out.startswith("Summary: nodes +2 -0, edges +1 -0")
+    assert main(["diff", "old.json", "same.json", "--exit-code"]) == 0
+    capsys.readouterr()
+    assert main(["diff", "empty.json", "old.json", "--format", "markdown", "-o", "c.md"]) == 0
+    assert "```mermaid" in (tmp_path / "c.md").read_text("utf-8")
+
+
+def test_diff_refuses_missing_and_invalid_manifests(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_manifests(tmp_path, monkeypatch)
+    (tmp_path / "broken.json").write_text("{", encoding="utf-8")
+    (tmp_path / "wrong.json").write_text("{}", encoding="utf-8")
+    assert main(["diff", "missing.json", "old.json"]) == 2
+    assert capsys.readouterr().err.startswith("motif/viewer/cli.py: diff: missing.json: file")
+    assert main(["diff", "broken.json", "old.json"]) == 1
+    assert "diff: broken.json: not JSON" in capsys.readouterr().err
+    assert main(["diff", "old.json", "wrong.json"]) == 1
+    assert capsys.readouterr().err.startswith("motif/viewer/cli.py: diff: wrong.json: ")
