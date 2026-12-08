@@ -1,6 +1,6 @@
 [project]
 name = "motif-viewer"
-version = "0.2.0"
+version = "0.2.1"
 description = "데코레이터만 붙이면 에이전트 구조 그래프를 보여 주는 표준 라이브러리 전용 뷰어"
 readme = "README.md"
 requires-python = ">=3.12"

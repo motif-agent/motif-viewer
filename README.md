@@ -320,19 +320,19 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 
 ## Roadmap
 
-**Changed in 0.2.0**
-
-- [x] The audit-log run overlay and `page --audit` are removed; runs are inspected in a tracing backend
-- [x] Optional `agents[].inputs` in the manifest and a run endpoint contract (`validate_run_request`, `validate_run_response`)
-- [x] `motif.viewer.server` is public: `ManifestSource` takes the generating command, `RunCommand` serves `/run`
-
-**Unreleased**
+**Changed in 0.2.1**
 
 - [x] `--all-functions` draws unmarked project functions as `function` nodes, so existing code shows a graph before any decorator is added
 - [x] Tools declared with LangChain, OpenAI Agents SDK, MCP, PydanticAI and CrewAI decorators are drawn as `tool` nodes
 - [x] OpenAI Agents SDK, CrewAI and PydanticAI agent objects can be entries, with their tools and handoffs
 - [x] A module that fails while importing is reported with the exception type and message
 - [x] The viewer speaks English and Korean: `?lang=en` or `?lang=ko`, otherwise the browser language. CLI output and manifest diagnostics are in English
+
+**Changed in 0.2.0**
+
+- [x] The audit-log run overlay and `page --audit` are removed; runs are inspected in a tracing backend
+- [x] Optional `agents[].inputs` in the manifest and a run endpoint contract (`validate_run_request`, `validate_run_response`)
+- [x] `motif.viewer.server` is public: `ManifestSource` takes the generating command, `RunCommand` serves `/run`
 
 **Shipped in 0.1.0**
 
@@ -343,7 +343,7 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 - [x] Single-file viewer with node details and diagnostics
 - [x] Releases to PyPI through Trusted Publishing
 
-There is no published plan beyond 0.2.0 yet. Ideas and requests are tracked in [Issues](https://github.com/motif-agent/motif-viewer/issues). Changes to the public names are coordinated with motif-agent, which depends on them.
+There is no published plan beyond 0.2.1 yet. Ideas and requests are tracked in [Issues](https://github.com/motif-agent/motif-viewer/issues). Changes to the public names are coordinated with motif-agent, which depends on them.
 
 <br>
 

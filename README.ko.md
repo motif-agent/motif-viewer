@@ -320,19 +320,19 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 
 ## 로드맵
 
-**0.2.0에서 바뀜**
-
-- [x] 감사 로그 실행 오버레이와 `page --audit`를 없앴습니다. 실행은 추적 백엔드에서 봅니다
-- [x] 매니페스트의 선택 필드 `agents[].inputs`와 실행 경로 계약(`validate_run_request`, `validate_run_response`)
-- [x] `motif.viewer.server` 공개: `ManifestSource`는 생성 명령을 받고, `RunCommand`가 `/run`을 처리합니다
-
-**출시 전**
+**0.2.1에서 바뀜**
 
 - [x] `--all-functions`: 표시 없는 프로젝트 함수를 `function` 노드로 그려, 데코레이터를 붙이기 전에도 기존 코드의 그래프를 볼 수 있습니다
 - [x] LangChain, OpenAI Agents SDK, MCP, PydanticAI, CrewAI 데코레이터로 선언한 도구를 `tool` 노드로 그립니다
 - [x] OpenAI Agents SDK, CrewAI, PydanticAI의 에이전트 객체를 도구·handoff와 함께 진입점으로 쓸 수 있습니다
 - [x] import 중에 실패한 모듈은 예외 종류와 메시지로 알립니다
 - [x] 뷰어가 영어와 한국어를 지원합니다. `?lang=en`·`?lang=ko`로 고르고, 없으면 브라우저 언어를 따릅니다. CLI 출력과 매니페스트 진단 메시지는 영어입니다
+
+**0.2.0에서 바뀜**
+
+- [x] 감사 로그 실행 오버레이와 `page --audit`를 없앴습니다. 실행은 추적 백엔드에서 봅니다
+- [x] 매니페스트의 선택 필드 `agents[].inputs`와 실행 경로 계약(`validate_run_request`, `validate_run_response`)
+- [x] `motif.viewer.server` 공개: `ManifestSource`는 생성 명령을 받고, `RunCommand`가 `/run`을 처리합니다
 
 **0.1.0에 포함됨**
 
@@ -343,7 +343,7 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 - [x] 노드 상세와 진단을 갖춘 단일 파일 뷰어
 - [x] Trusted Publishing을 통한 PyPI 배포
 
-0.2.0 이후의 공개 계획은 아직 없습니다. 아이디어와 요청은 [Issues](https://github.com/motif-agent/motif-viewer/issues)에서 다룹니다. 공개 이름을 바꿀 때는 이에 의존하는 motif-agent와 버전을 함께 맞춥니다.
+0.2.1 이후의 공개 계획은 아직 없습니다. 아이디어와 요청은 [Issues](https://github.com/motif-agent/motif-viewer/issues)에서 다룹니다. 공개 이름을 바꿀 때는 이에 의존하는 motif-agent와 버전을 함께 맞춥니다.
 
 <br>
 
