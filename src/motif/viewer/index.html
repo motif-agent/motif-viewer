@@ -900,10 +900,10 @@ function layoutGraph(graph, view) {
   const outgoing = id => graph.outgoing.get(id).filter(shown);
   const incoming = id => graph.incoming.get(id).filter(shown);
   const layer = new Map();
-  const tops = view.focus ? [view.focus] : graph.agentIds.filter(shown);
-  const roots = view.focus ? tops : graph.roots.filter(shown);
+  const firstRow = view.focus ? [view.focus] : graph.agentIds.filter(shown);
+  const roots = view.focus ? firstRow : graph.roots.filter(shown);
   const queue = [];
-  for (const id of roots) { layer.set(id, tops.includes(id) ? 0 : 1); queue.push(id); }
+  for (const id of roots) { layer.set(id, firstRow.includes(id) ? 0 : 1); queue.push(id); }
   while (queue.length) {
     const current = queue.shift();
     for (const next of outgoing(current)) {
@@ -1019,9 +1019,12 @@ function renderViewBar() {
     on: { click: () => changeView(v => { v.focus = null; v.collapsed.clear(); }) }
   }));
   if (!view.focus) return;
-  const crumbs = pathTo(state.graph, view.focus).map(id => el("li", null, id === view.focus
-    ? el("strong", { text: state.graph.items.get(id).label || id, "aria-current": "page" })
-    : el("button", { class: "linkish", type: "button", text: state.graph.items.get(id).label || id, on: { click: () => focusOn(id) } })));
+  const crumbs = pathTo(state.graph, view.focus).map(id => {
+    const label = state.graph.items.get(id).label || id;
+    return el("li", null, id === view.focus
+      ? el("strong", { text: label, "aria-current": "page" })
+      : el("button", { class: "linkish", type: "button", text: label, on: { click: () => focusOn(id) } }));
+  });
   bar.appendChild(el("ol", null, crumbs));
 }
 
@@ -1161,16 +1164,21 @@ function renderToggle(item) {
   const collapsed = state.view.collapsed.has(item.id);
   const count = state.layout.hiddenCounts.get(item.id) || 0;
   const name = item.label || item.id;
-  const act = event => { event.stopPropagation(); toggleCollapsed(item.id); };
+  const onToggle = event => {
+    event.stopPropagation();
+    toggleCollapsed(item.id);
+    const again = document.querySelector(`#graph .node[data-id="${CSS.escape(item.id)}"] .toggle`);
+    if (again) again.focus({ preventScroll: true });
+  };
   return svgEl("g", {
     class: "toggle", tabindex: 0, role: "button",
     "aria-label": collapsed ? t("view.expand", { name, count }) : t("view.collapse", { name }),
     "aria-expanded": collapsed ? "false" : "true",
     transform: `translate(${NODE_W - 40} 6)`,
     on: {
-      click: act,
+      click: onToggle,
       keydown: event => {
-        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); act(event); }
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onToggle(event); }
       }
     }
   }, [

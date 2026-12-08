@@ -293,7 +293,11 @@ The step needs a Python that can import your agents, so install your dependencie
 motif-viewer manifest my_agent:rag --format mermaid
 ```
 
-The output is a Mermaid `flowchart` that GitHub, GitLab and most documentation sites render inside a ` ```mermaid ` block, so the graph can live in a README or a design document. Agents are stadiums, tools are subroutines, models are hexagons, `possible` and `unresolved` edges are dotted, and unresolved targets are flags.
+The output is a Mermaid `flowchart`. Put it in a ` ```mermaid ` block and GitHub draws it, so the graph can live in a README or a design document.
+
+### Read a deep graph
+
+The `−` button on a node folds what it calls, and the folded node shows how many nodes it hides (`+5`). A node that another visible node also calls stays on screen. "Show only what this node reaches" in a node's details draws that node and what it calls, with the path from its agent above the graph; "Show all" goes back. Choosing a hidden node, for example in the diagnostics, unfolds it. `dev` keeps the view when it redraws.
 
 ### Publish a static viewer
 
@@ -450,8 +454,6 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 ```
 
 `python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download. The page shows English or Korean: add `lang=en` or `lang=ko` to its query, otherwise it follows the browser language.
-
-On a deep graph, the `−` button on a node folds what it calls; a folded node shows how many nodes it hides (`+5`), and nodes another visible node still calls stay on screen. "Show only what this node reaches" in a node's details draws that node and everything under it, with the path from its agent above the graph. "Show all" returns to the whole graph, and choosing a hidden node, for example from the diagnostics, unfolds what hides it. The view is kept while `dev` redraws the graph.
 
 - `module:attribute` names one agent function or framework agent object, or a list or tuple of them. Modules are also looked up in the current working directory (`motif.viewer.loader.load_reference`). An exception raised while importing is reported as `loading raised <type>: <message>`. Exit codes: `0` success, `2` usage error, `1` failure.
 - `manifest` writes the manifest JSON to stdout, or to the file given with `-o`. With `--format mermaid` it writes a Mermaid flowchart instead.
