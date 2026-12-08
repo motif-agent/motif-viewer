@@ -9,8 +9,6 @@ import pytest
 from motif.viewer import build_manifest
 
 MISSED_CALLS_APP = """
-from dataclasses import dataclass
-
 from motif.viewer import agent, model, tool
 
 TOOLS = {}
@@ -22,8 +20,8 @@ class Client:
         return prompt
 
     @tool
-    def __call__(self, prompt):
-        return prompt
+    def search(self, query):
+        return query
 
 
 class Other:
@@ -40,9 +38,8 @@ def make_handler(name):
 
 
 class Base:
-    def __init__(self, client: Client, other: "Other"):
+    def __init__(self, client: Client, other: Other):
         self.client = client
-        self.backup = Client()
         self.other = other
         self.history = []
         self.twice = Client()
@@ -54,20 +51,8 @@ class Assistant(Base):
     def reply(self, question: str) -> str:
         self.history.append(question)
         self.client.ask(question)
-        self.backup(question)
         self.twice.ask(question)
         self.missing.ask(question)
-        return self.other.ask(question)
-
-
-@dataclass
-class Settings:
-    client: Client
-    other: "Other"
-
-    @agent
-    def configured(self, question: str) -> str:
-        self.client.ask(question)
         return self.other.ask(question)
 
 
@@ -80,11 +65,11 @@ def dispatcher(question: str, name: str) -> str:
 
 
 @agent
-def caller(question: str, given: Client, named: "Client", loose) -> str:
+def caller(question: str, given: Client, named: Client, loose) -> str:
     client = Client()
     client.ask(question)
     given.ask(question)
-    named(question)
+    named.search(question)
     annotated: Client = make_client()
     annotated.ask(question)
     changing = Client()
@@ -149,31 +134,24 @@ def test_locals_built_by_a_class_or_annotated_with_one_are_followed(
     manifest = build_manifest([app.caller], root=tmp_path)
     assert targets_of(manifest, "caller") == {
         "missed_calls_app.Client.ask",
-        "missed_calls_app.Client.__call__",
+        "missed_calls_app.Client.search",
     }
     assert untracked(manifest, "caller") == (
-        "changing.ask (missed_calls_app.py:82), loose.ask (missed_calls_app.py:83), "
-        "make_client().ask (missed_calls_app.py:84)."
+        "changing.ask (missed_calls_app.py:67), loose.ask (missed_calls_app.py:68), "
+        "make_client().ask (missed_calls_app.py:69)."
     )
 
 
-def test_attributes_set_in_init_or_declared_on_the_class_are_followed(
-    app: Any, tmp_path: Path
-) -> None:
-    manifest = build_manifest([app.Assistant.reply, app.Settings.configured], root=tmp_path)
-    assert targets_of(manifest, "Assistant.reply") == {
-        "missed_calls_app.Client.ask",
-        "missed_calls_app.Client.__call__",
-    }
+def test_attributes_set_once_in_init_are_followed(app: Any, tmp_path: Path) -> None:
+    manifest = build_manifest([app.Assistant.reply], root=tmp_path)
+    assert targets_of(manifest, "Assistant.reply") == {"missed_calls_app.Client.ask"}
     assert untracked(manifest, "Assistant.reply") == (
-        "self.twice.ask (missed_calls_app.py:48), self.missing.ask (missed_calls_app.py:49)."
+        "self.twice.ask (missed_calls_app.py:44), self.missing.ask (missed_calls_app.py:45)."
     )
-    assert targets_of(manifest, "Settings.configured") == {"missed_calls_app.Client.ask"}
-    assert set(diagnostics_of(manifest, "untracked_call")) == {"missed_calls_app.Assistant.reply"}
 
 
 def test_a_long_list_of_untracked_calls_is_shortened(app: Any, tmp_path: Path) -> None:
     manifest = build_manifest([app.many], root=tmp_path)
     listed = untracked(manifest, "many")
-    assert listed.endswith("h.eight (missed_calls_app.py:94) and 2 more.")
+    assert listed.endswith("h.eight (missed_calls_app.py:79) and 2 more.")
     assert "i.nine" not in listed

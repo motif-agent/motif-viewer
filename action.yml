@@ -26,12 +26,6 @@ outputs:
   changed:
     description: Whether the agent structure changed.
     value: ${{ steps.diff.outputs.changed }}
-  markdown:
-    description: Path of the Markdown report.
-    value: ${{ steps.diff.outputs.markdown }}
-  manifest:
-    description: Path of the manifest built from the pull request.
-    value: ${{ steps.diff.outputs.manifest }}
 runs:
   using: composite
   steps:

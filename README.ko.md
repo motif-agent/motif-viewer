@@ -261,7 +261,7 @@ Summary: nodes +2 -0, edges +2 -0
 + agent support can now reach my_agent.refund
 ```
 
-`--format markdown`은 표와 Mermaid 그래프가 담긴 PR 코멘트를 씁니다. GitHub가 그래프를 그려 주며, 추가된 노드는 초록, 사라진 노드는 빨강으로 표시됩니다. `--format json`은 다른 도구용이고, `--exit-code`를 주면 구조가 바뀌었을 때 `1`로 끝납니다.
+`--format markdown`은 표와 Mermaid 그래프가 담긴 PR 코멘트를 씁니다. GitHub가 그래프를 그려 주며, 추가된 노드는 초록, 사라진 노드는 빨강으로 표시됩니다. `--exit-code`를 주면 구조가 바뀌었을 때 `1`로 끝납니다.
 
 이 저장소의 GitHub Action은 PR마다 이 일을 합니다. 기준 커밋과 PR에서 각각 매니페스트를 만들고, 보고서를 job summary에 쓰고, PR 코멘트 하나를 최신 상태로 유지합니다.
 
@@ -285,7 +285,7 @@ jobs:
           agents: my_agent:rag my_agent:triage
 ```
 
-이 단계에는 에이전트를 import할 수 있는 Python이 필요하므로 의존성을 먼저 설치합니다. motif-viewer는 표준 라이브러리만으로 action 소스에서 바로 실행되므로 따로 설치하지 않습니다. 입력은 `agents`(필수, 공백으로 구분한 참조), `working-directory`, `all-functions`, `comment`(`"false"`면 job summary에만 남김), `python`, `github-token`입니다. 출력은 `changed`, `markdown`(보고서 경로), `manifest`(PR의 매니페스트)입니다. 코멘트는 구조가 바뀌었을 때만 달리고, 이후 푸시에서는 같은 코멘트를 고칩니다. 포크에서 온 PR은 읽기 전용 토큰을 받으므로 보고서는 job summary에만 남습니다. `@main`은 검토한 커밋으로 고정해 쓰세요.
+이 단계에는 에이전트를 import할 수 있는 Python이 필요하므로 의존성을 먼저 설치합니다. motif-viewer는 표준 라이브러리만으로 action 소스에서 바로 실행되므로 따로 설치하지 않습니다. 입력은 `agents`(필수, 공백으로 구분한 참조), `working-directory`, `all-functions`, `comment`(`"false"`면 job summary에만 남김), `python`, `github-token`입니다. 출력은 `changed`입니다. 코멘트는 구조가 바뀌었을 때만 달리고, 이후 푸시에서는 같은 코멘트를 고칩니다. 포크에서 온 PR은 읽기 전용 토큰을 받으므로 보고서는 job summary에만 남습니다. `@main`은 검토한 커밋으로 고정해 쓰세요.
 
 ### Markdown에 그래프 그리기
 
@@ -348,7 +348,7 @@ validate_manifest(manifest)
 | `loader.py` | `module:attribute` 참조를 현재 디렉터리에서도 찾아 import합니다. |
 | `server.py` | 로컬 서버: 페이지, 파일이 바뀌면 하위 프로세스로 다시 만드는 매니페스트, 요청을 명령에 넘기는 선택적 `/run` 경로, `Host`·`Origin`·토큰 검사. |
 | `mermaid.py` | 매니페스트를 Mermaid flowchart로 씁니다. |
-| `diff.py` | 두 매니페스트를 비교해 텍스트, Markdown, JSON으로 알립니다. |
+| `diff.py` | 두 매니페스트를 비교해 텍스트나 Markdown으로 알립니다. |
 | `cli.py` | `manifest`, `dev`, `page`, `diff` 명령. |
 | `action.yml`, `action/structure_diff.sh` | PR의 구조 변경을 알리는 GitHub Action. |
 | `index.html` | 그래프, 상세, 진단, 그리고 실행 경로가 있을 때의 실행 패널을 담은 단일 파일 뷰어. 영어와 한국어를 지원합니다. |
@@ -377,9 +377,9 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 **아직 배포 전**
 
 - [x] `manifest --format mermaid`로 그래프를 Mermaid flowchart로 씁니다
-- [x] `diff`가 두 매니페스트를 텍스트, Markdown, JSON으로 비교하며 `--exit-code`를 지원합니다
+- [x] `diff`가 두 매니페스트를 텍스트나 Markdown으로 비교하며 `--exit-code`를 지원합니다
 - [x] GitHub Action이 PR마다 구조 변경을 코멘트 하나로 알립니다
-- [x] 코드가 클래스를 밝힌 객체의 메서드 호출을 따라갑니다: 클래스 호출로 만들거나 클래스로 주석한 지역 변수, `__init__`에서 대입하거나 클래스에 선언한 속성
+- [x] 코드가 클래스를 밝힌 객체의 메서드 호출을 따라갑니다: 클래스 호출로 만들거나 클래스로 주석한 지역 변수, `__init__`에서 한 번 대입한 속성
 - [x] 따라가지 못한 호출을 알리고(`untracked_call`), `getattr(o, name)()`·`TOOLS.get(name)()`처럼 호출 결과를 다시 호출하면 `unresolved`로 그립니다
 
 **0.2.1에서 바뀜**
@@ -442,17 +442,17 @@ PR을 열기 전에 다음 규칙을 확인해 주세요.
 <br>
 
 ```text
-motif-viewer manifest my_agent:rag [module:attribute ...] [-o manifest.json] [--version V] [--all-functions]
+motif-viewer manifest my_agent:rag [module:attribute ...] [-o manifest.json] [--format json|mermaid] [--version V] [--all-functions]
 motif-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOST ...] [--version V] [--all-functions]
 motif-viewer page -o viewer_dir [--manifest manifest.json]
-motif-viewer diff old.json new.json [--format text|markdown|json] [-o report] [--exit-code]
+motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit-code]
 ```
 
 `python -m motif.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다. 뷰어 페이지는 쿼리에 `lang=en`이나 `lang=ko`를 붙이면 그 언어로, 없으면 브라우저 언어에 따라 영어나 한국어로 표시합니다.
 
 - `module:attribute`는 에이전트 함수나 프레임워크 에이전트 객체 하나, 또는 그 리스트·튜플을 가리킵니다. 모듈은 현재 작업 디렉터리에서도 찾습니다(`motif.viewer.loader.load_reference`). import 중에 난 예외는 `loading raised <종류>: <메시지>`로 알립니다. 성공은 `0`, 사용법 오류는 `2`, 실패는 `1`입니다.
-- `manifest`는 매니페스트 JSON을 표준 출력이나 `-o` 파일에 씁니다. `--format mermaid`를 주면 Mermaid flowchart를 씁니다(`motif.viewer.mermaid.mermaid_of`).
-- `diff`는 두 매니페스트를 검증한 뒤 노드(종류, 이름, 설명, 인터페이스), 간선과 그 확실성, 진단, 각 에이전트가 닿는 도구와 모델을 비교합니다(`motif.viewer.diff.diff_manifests`). 진단 메시지의 줄 번호는 무시하므로 코드를 옮기기만 한 것은 변경이 아닙니다. 한쪽 매니페스트에만 있는 에이전트는 추가되거나 사라진 노드로 나타납니다. `--format markdown` 출력은 `<!-- motif-viewer:structure-diff -->`(`COMMENT_MARKER`)로 시작하므로 봇이 자기 코멘트를 다시 찾을 수 있습니다. 파일이 없으면 사용법 오류(`2`), 올바른 매니페스트가 아니면 실패(`1`)입니다.
+- `manifest`는 매니페스트 JSON을 표준 출력이나 `-o` 파일에 씁니다. `--format mermaid`를 주면 Mermaid flowchart를 씁니다.
+- `diff`는 두 매니페스트를 검증한 뒤 노드(종류, 이름, 설명, 인터페이스), 간선과 그 확실성, 진단, 각 에이전트가 닿는 도구와 모델을 비교합니다. 진단 메시지의 줄 번호는 무시하므로 코드를 옮기기만 한 것은 변경이 아닙니다. 한쪽 매니페스트에만 있는 에이전트는 추가되거나 사라진 노드로 나타납니다. `--format markdown` 출력은 `<!-- motif-viewer:structure-diff -->`로 시작하므로 봇이 자기 코멘트를 다시 찾을 수 있습니다. 파일이 없으면 사용법 오류(`2`), 올바른 매니페스트가 아니면 실패(`1`)입니다.
 - `--all-functions`(`manifest`·`dev`)를 주면 분석이 닿는 표시 없는 프로젝트 함수를 지나쳐 가지 않고 `function` 노드로 그립니다.
 - `dev`는 로컬 서버를 띄우고 `http://<host>:<port>/index.html?manifest=manifest.json&watch=1` 주소를 출력합니다. `/index.html`(뷰어)과 `/manifest.json` 말고는 404이며, `dev`에는 실행 경로가 없습니다. `/manifest.json`을 요청할 때마다 현재 작업 디렉터리의 `.py` 파일 수정 시각과 크기를 보고, 바뀌었으면 별도 프로세스로 매니페스트를 다시 만듭니다. DNS 리바인딩을 막으려고 허용하지 않은 `Host` 헤더는 403으로 거절하며, `--host`가 loopback이 아니면 stderr에 경고를 냅니다.
 - `page`는 이미 만든 매니페스트 JSON(예: 본체 패키지의 매니페스트 명령 출력)을 보는 정적 페이지를 만듭니다. 디렉터리에 `index.html`을 쓰고 매니페스트를 그 옆에 복사한 뒤, 열 주소와 `python -m http.server --bind 127.0.0.1` 명령을 출력합니다. 입력 파일이 없거나 이름이 겹치거나 출력 위치가 심볼릭 링크면 아무것도 쓰지 않고 사용법 오류(`2`)입니다.
@@ -495,7 +495,7 @@ motif-viewer diff old.json new.json [--format text|markdown|json] [-o report] [-
 
 - 진입 함수에서 시작해 `agent`·`step` 노드의 본문을 따라갑니다. `tool`·`model`은 끝 노드입니다. 표시하지 않은 진입 함수는 에이전트로 봅니다. 프레임워크 에이전트 객체(`manifest.py`의 `FRAMEWORK_AGENT_CLASSES`)는 대입된 변수 이름을 쓰는 `agent` 노드가 되고, 위치는 그 대입문이며, `tools`·`handoffs`·`agents`·`toolsets`의 구성원과 `possible` 간선으로 이어집니다. 그 객체의 메서드 호출(`crew.kickoff()` 등)도 이 노드로 이어집니다. 또한 에이전트가 아닌 진입 함수나 같은 이름의 에이전트 둘은 `ManifestError`입니다.
 - 호출 대상은 클로저·모듈 전역·내장 이름에서 찾고 점 경로를 따라갑니다. `self.method()`와 `Planner().plan()`은 클래스에서 찾습니다.
-- 객체의 메서드 호출은 코드가 그 객체의 클래스를 밝힐 때 따라갑니다. 한 번만 대입되는 지역 변수나 매개변수가 클래스 호출(`client = Client()`)이나 클래스 주석(`client: Client`, 문자열 주석 포함)을 가진 경우, 그 클래스나 상위 클래스의 `__init__`이 속성을 한 번만 클래스 호출(`self.client = Client()`)이나 그런 매개변수(`self.client = client`)로 대입한 경우, 데이터클래스처럼 클래스에 속성 주석이 있는 경우입니다. 그런 객체를 호출하면 `__call__`을 따라갑니다.
+- 객체의 메서드 호출은 코드가 그 객체의 클래스를 밝힐 때 따라갑니다. 한 번만 대입되는 지역 변수나 매개변수가 클래스 호출(`client = Client()`)이나 클래스 주석(`client: Client`)을 가진 경우, 그 클래스나 상위 클래스의 `__init__`이 속성을 한 번만 클래스 호출(`self.client = Client()`)이나 그런 매개변수(`self.client = client`)로 대입한 경우입니다.
 - 표시하지 않은 함수라도 `root`(기본은 현재 작업 디렉터리) 아래이고 `site-packages`·`dist-packages` 밖이면 안으로 따라 들어갑니다. 같은 함수를 두 번 따라가지 않습니다. `all_functions=True`이면 이런 함수가 `function` 노드(`NodeKind.FUNCTION`)가 되고 `step`처럼 본문을 따라가므로, 그 호출이 호출자의 간선으로 합쳐지지 않고 해당 노드의 간선으로 그려집니다.
 - 인식하는 프레임워크 도구 데코레이터(`manifest.py`의 `FRAMEWORK_TOOL_DECORATORS`: `langchain_core.tool`, `agents.function_tool`, `mcp`의 `tool`, `pydantic_ai`의 `tool`·`tool_plain`, `crewai.tool`)가 붙은 프로젝트 함수는 `tool` 끝 노드입니다. 데코레이터가 함수 대신 객체를 돌려주면 그 객체를 프로젝트 모듈의 `def`까지 거슬러 찾고, 그 객체의 메서드 호출도 도구로 이어집니다.
 - 인자(또는 인자로 넘긴 리스트·튜플·집합의 원소)로 표시된 함수를 넘기면 `possible` 간선을 만듭니다.
@@ -519,8 +519,6 @@ motif-viewer diff old.json new.json [--format text|markdown|json] [-o report] [-
 | `motif.viewer.server` | `LOOPBACK_NAMES`, `RUN_TOKEN_HEADER`, `ManifestSource`, `RunCommand`, `make_server`, `manifest_command`, `viewer_url` |
 | `motif.viewer.analysis` | `Certainty`, `FunctionNode`, `conditional_calls`, `definition_of`, `display_path`, `dotted_path`, `find_function`, `interface_of`, `is_local`, `resolve` |
 | `motif.viewer.loader` | `load_reference`, `ReferenceLoadError` |
-| `motif.viewer.mermaid` | `mermaid_of` |
-| `motif.viewer.diff` | `diff_manifests`, `ManifestDiff`, `COMMENT_MARKER` |
 
 `viewer_html()`은 뷰어 페이지 HTML 문자열을 돌려줍니다.
 

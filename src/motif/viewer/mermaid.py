@@ -3,8 +3,6 @@ from typing import Any
 
 from motif.viewer.schema import UNRESOLVED_TARGET_PREFIX
 
-__all__ = ["mermaid_of"]
-
 SHAPES = {
     "agent": ("([", "])"),
     "tool": ("[[", "]]"),

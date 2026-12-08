@@ -32,6 +32,6 @@ jobs:
           agents: tests.sample_agents:rag tests.sample_agents:planner
           comment: "false"
           python: python3
-      - run: test -s "$MANIFEST"
+      - run: test -n "$CHANGED"
         env:
-          MANIFEST: ${{ steps.structure.outputs.manifest }}
+          CHANGED: ${{ steps.structure.outputs.changed }}

@@ -1,5 +1,4 @@
 import ast
-import builtins
 import inspect
 import sys
 from collections.abc import Iterator, Sequence
@@ -231,11 +230,6 @@ def _scope_nodes(statements: list[ast.stmt]) -> Iterator[ast.AST]:
 
 
 def _class_named(namespace: dict[str, Any], expression: ast.expr) -> type | None:
-    if isinstance(expression, ast.Constant) and isinstance(expression.value, str):
-        try:
-            expression = ast.parse(expression.value, mode="eval").body
-        except SyntaxError:
-            return None
     path = dotted_path(expression)
     if not path or path[0] not in namespace:
         return None
@@ -275,7 +269,7 @@ class _Builder:
         self._bound: dict[int, tuple[object, Node | None]] = {}
         self._untracked: dict[str, dict[str, str]] = {}
         self._local_types: dict[int, dict[str, type]] = {}
-        self._instance_types: dict[int, dict[str, type]] = {}
+        self._field_types: dict[int, dict[str, type]] = {}
 
     def add(self, node: Node) -> None:
         if node.node_id in self.nodes:
@@ -393,8 +387,9 @@ class _Builder:
 
     def _report_untracked(self) -> None:
         for node_id, calls in self._untracked.items():
-            shown = [f"{call} ({location})" for call, location in calls.items()]
-            shown = shown[:UNTRACKED_CALLS_SHOWN]
+            shown = [f"{call} ({location})" for call, location in calls.items()][
+                :UNTRACKED_CALLS_SHOWN
+            ]
             rest = len(calls) - len(shown)
             listed = ", ".join(shown) + (f" and {rest} more" if rest else "")
             self.report(
@@ -536,27 +531,26 @@ class _Builder:
         if path and is_local(function, path[0]):
             owner = self._owner_of(function, path[0]) if len(path) > 1 else None
             if owner is None:
-                return self._resolve_on(self.local_types(function).get(path[0]), path[1:])
+                return self._resolve_on(self._local_types_of(function).get(path[0]), path[1:])
             found, value = resolve_attributes(owner, path[1:])
             if found:
                 return found, value
-            fields = self.instance_types(owner) if isinstance(owner, type) else {}
+            fields = self._field_types_of(owner) if isinstance(owner, type) else {}
             return self._resolve_on(fields.get(path[1]), path[2:])
         return resolve(function, path)
 
     @staticmethod
     def _resolve_on(kind: type | None, attributes: tuple[str, ...]) -> tuple[bool, object]:
-        if kind is None:
+        if kind is None or not attributes:
             return False, None
-        return resolve_attributes(kind, attributes or ("__call__",))
+        return resolve_attributes(kind, attributes)
 
-    def local_types(self, function: Any) -> dict[str, type]:
+    def _local_types_of(self, function: Any) -> dict[str, type]:
         key = id(function.__code__)
         if key not in self._local_types:
-            self._local_types[key] = {}
             definition = self._function_node(function)
-            if definition is not None:
-                self._local_types[key] = self._types_in(function, definition)
+            found = {} if definition is None else self._types_in(function, definition)
+            self._local_types[key] = found
         return self._local_types[key]
 
     def _types_in(self, function: Any, definition: FunctionNode) -> dict[str, type]:
@@ -585,34 +579,14 @@ class _Builder:
                 types[name] = kind
         return types
 
-    def instance_types(self, owner: type) -> dict[str, type]:
+    def _field_types_of(self, owner: type) -> dict[str, type]:
         key = id(owner)
-        if key not in self._instance_types:
-            self._instance_types[key] = {}
+        if key not in self._field_types:
             types: dict[str, type] = {}
             for kind in reversed(owner.__mro__):
-                types.update(self._declared_types(kind))
                 types.update(self._initialized_types(kind))
-            self._instance_types[key] = types
-        return self._instance_types[key]
-
-    @staticmethod
-    def _declared_types(kind: type) -> dict[str, type]:
-        module = sys.modules.get(kind.__module__)
-        namespace = {**vars(builtins), **(vars(module) if module else {})}
-        try:
-            annotations = inspect.get_annotations(kind)
-        except Exception:
-            return {}
-        types = {}
-        for name, annotation in annotations.items():
-            if inspect.isclass(annotation):
-                types[name] = annotation
-            elif isinstance(annotation, str):
-                found = _class_named(namespace, ast.Constant(annotation))
-                if found is not None:
-                    types[name] = found
-        return types
+            self._field_types[key] = types
+        return self._field_types[key]
 
     def _initialized_types(self, kind: type) -> dict[str, type]:
         initializer = kind.__dict__.get("__init__")
@@ -622,7 +596,7 @@ class _Builder:
         if definition is None:
             return {}
         receiver = initializer.__code__.co_varnames[0]
-        parameters = self.local_types(initializer)
+        parameters = self._local_types_of(initializer)
         namespace = namespace_of(initializer)
         sources: dict[str, list[type | None]] = {}
         for node in _scope_nodes(definition.body):
@@ -643,9 +617,9 @@ class _Builder:
                         found = None
                     sources.setdefault(target.attr, []).append(found)
         return {
-            name: found[0]
-            for name, found in sources.items()
-            if len(found) == 1 and found[0] is not None
+            name: kinds[0]
+            for name, kinds in sources.items()
+            if len(kinds) == 1 and kinds[0] is not None
         }
 
     def _owner_of(self, function: Any, receiver: str) -> object:

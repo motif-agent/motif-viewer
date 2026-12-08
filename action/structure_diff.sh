@@ -55,9 +55,8 @@ else
 fi
 
 motif_viewer diff "$work/old.json" "$work/new.json" --format markdown -o "$work/comment.md"
-motif_viewer diff "$work/old.json" "$work/new.json" --format json -o "$work/diff.json"
 changed=false
-if grep -q '"changed": true' "$work/diff.json"; then
+if ! motif_viewer diff "$work/old.json" "$work/new.json" --exit-code > /dev/null; then
   changed=true
 fi
 
@@ -65,11 +64,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   cat "$work/comment.md" >> "$GITHUB_STEP_SUMMARY"
 fi
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
-  {
-    echo "changed=$changed"
-    echo "markdown=$work/comment.md"
-    echo "manifest=$work/new.json"
-  } >> "$GITHUB_OUTPUT"
+  echo "changed=$changed" >> "$GITHUB_OUTPUT"
 fi
 
 pull_request="${MOTIF_PULL_REQUEST:-}"

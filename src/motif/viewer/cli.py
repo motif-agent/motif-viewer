@@ -68,28 +68,25 @@ def _write(text: str, output: str | None) -> None:
         Path(output).write_text(text, encoding="utf-8")
 
 
-def read_manifest(source: str) -> dict[str, Any]:
+def _read_manifest(source: str) -> dict[str, Any]:
     path = Path(source)
     if not path.is_file():
         raise UsageError(f"motif/viewer/cli.py: diff: {source}: file not found")
     try:
-        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     except (ValueError, UnicodeDecodeError) as error:
         raise ManifestError(f"motif/viewer/cli.py: diff: {source}: not JSON: {error}") from error
     try:
         validate_manifest(manifest)
     except ManifestError as error:
         raise ManifestError(f"motif/viewer/cli.py: diff: {source}: {error}") from error
-    result: dict[str, Any] = manifest
-    return result
+    return manifest
 
 
 def _diff(arguments: argparse.Namespace) -> int:
-    difference = diff_manifests(read_manifest(arguments.old), read_manifest(arguments.new))
+    difference = diff_manifests(_read_manifest(arguments.old), _read_manifest(arguments.new))
     if arguments.format == "markdown":
         text = difference.markdown()
-    elif arguments.format == "json":
-        text = json.dumps(difference.record(), ensure_ascii=False, indent=2) + "\n"
     else:
         text = difference.text()
     _write(text, arguments.output)
@@ -204,7 +201,7 @@ def _parser() -> argparse.ArgumentParser:
     diff = commands.add_parser("diff", help="compare two manifests")
     diff.add_argument("old", help="manifest JSON before the change")
     diff.add_argument("new", help="manifest JSON after the change")
-    diff.add_argument("--format", choices=("text", "markdown", "json"), default="text")
+    diff.add_argument("--format", choices=("text", "markdown"), default="text")
     diff.add_argument("-o", "--output")
     diff.add_argument(
         "--exit-code", action="store_true", help="exit with 1 when the structure changed"

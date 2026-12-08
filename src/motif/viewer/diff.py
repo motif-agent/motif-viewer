@@ -6,8 +6,6 @@ from typing import Any
 from motif.viewer.mermaid import mermaid_of
 from motif.viewer.schema import UNRESOLVED_TARGET_PREFIX
 
-__all__ = ["COMMENT_MARKER", "ManifestDiff", "diff_manifests"]
-
 COMMENT_MARKER = "<!-- motif-viewer:structure-diff -->"
 COMPARED_NODE_FIELDS = ("kind", "name", "description")
 REACHABLE_KINDS = ("tool", "model")
@@ -40,13 +38,13 @@ def _signature(node: Mapping[str, Any]) -> dict[str, Any]:
     return {**{name: node.get(name) for name in COMPARED_NODE_FIELDS}, "interface": text}
 
 
-def reachable(manifest: Manifest) -> dict[str, dict[str, set[str]]]:
+def reachable(manifest: Manifest) -> dict[str, set[str]]:
     nodes = _nodes(manifest)
     following: dict[str, list[str]] = {}
     for source, target in _edges(manifest):
         if not target.startswith(UNRESOLVED_TARGET_PREFIX):
             following.setdefault(source, []).append(target)
-    result: dict[str, dict[str, set[str]]] = {}
+    result: dict[str, set[str]] = {}
     for agent in manifest.get("agents", []):
         seen = {str(agent.get("node_id"))}
         pending = list(seen)
@@ -56,8 +54,7 @@ def reachable(manifest: Manifest) -> dict[str, dict[str, set[str]]]:
                     seen.add(target)
                     pending.append(target)
         result[str(agent.get("id"))] = {
-            kind: {node_id for node_id in seen if nodes.get(node_id, {}).get("kind") == kind}
-            for kind in REACHABLE_KINDS
+            node_id for node_id in seen if nodes.get(node_id, {}).get("kind") in REACHABLE_KINDS
         }
     return result
 
@@ -91,29 +88,6 @@ class ManifestDiff:
                 self.removed_diagnostics,
             )
         )
-
-    def record(self) -> dict[str, Any]:
-        return {
-            "changed": self.changed,
-            "nodes": {
-                "added": self.added_nodes,
-                "removed": self.removed_nodes,
-                "changed": self.changed_nodes,
-            },
-            "edges": {
-                "added": [_edge_record(edge, c) for edge, c in self.added_edges.items()],
-                "removed": [_edge_record(edge, c) for edge, c in self.removed_edges.items()],
-                "changed": [
-                    {"from": edge[0], "to": edge[1], "before": before, "after": after}
-                    for edge, (before, after) in self.changed_edges.items()
-                ],
-            },
-            "diagnostics": {
-                "added": [_diagnostic_record(d) for d in self.added_diagnostics],
-                "removed": [_diagnostic_record(d) for d in self.removed_diagnostics],
-            },
-            "reachable": {"gained": self.gained, "lost": self.lost},
-        }
 
     def text(self) -> str:
         if not self.changed:
@@ -204,19 +178,6 @@ class ManifestDiff:
         return f"{kind} {node_id}"
 
 
-def _edge_record(edge: Edge, certainty: str) -> dict[str, str]:
-    return {"from": edge[0], "to": edge[1], "certainty": certainty}
-
-
-def _diagnostic_record(diagnostic: tuple[str, str, str]) -> dict[str, str]:
-    level, code, message = diagnostic
-    return {"level": level, "code": code, "message": message}
-
-
-def _targets(reach: dict[str, set[str]]) -> set[str]:
-    return {target for targets in reach.values() for target in targets}
-
-
 def _codes(values: list[str]) -> str:
     return ", ".join(f"`{value}`" for value in values)
 
@@ -241,7 +202,7 @@ def diff_manifests(old: Manifest, new: Manifest) -> ManifestDiff:
     for agent in sorted(new_reach):
         if agent not in old_reach:
             continue
-        old_targets, new_targets = _targets(old_reach[agent]), _targets(new_reach[agent])
+        old_targets, new_targets = old_reach[agent], new_reach[agent]
         if new_targets - old_targets:
             gained[agent] = sorted(new_targets - old_targets)
         if old_targets - new_targets:

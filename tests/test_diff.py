@@ -111,22 +111,6 @@ def test_the_markdown_report_is_a_pull_request_comment_with_a_graph() -> None:
     assert any(line.endswith(" added") for line in graph)
 
 
-def test_the_json_record_holds_the_same_changes() -> None:
-    record = diff_manifests(OLD, NEW).record()
-    assert record["changed"] is True
-    assert record["nodes"]["added"] == ["app.shell"]
-    assert record["edges"]["changed"] == [
-        {"from": "app.run", "to": "app.llm", "before": "possible", "after": "confirmed"}
-    ]
-    assert record["edges"]["removed"] == [
-        {"from": "app.run", "to": "app.mail", "certainty": "confirmed"}
-    ]
-    assert record["diagnostics"]["removed"] == [
-        {"level": "warning", "code": "dynamic_call", "message": "app.py:20: gone"}
-    ]
-    assert record["reachable"] == {"gained": {"run": ["app.shell"]}, "lost": {"run": ["app.mail"]}}
-
-
 def test_identical_manifests_and_moved_lines_report_no_change() -> None:
     moved = {**OLD, "diagnostics": [warning("app.py:99: call through self.client")]}
     same = {**OLD, "diagnostics": [warning("app.py:1: call through self.client")]}

@@ -303,11 +303,6 @@ def test_diff_reports_changes_in_each_format(
     assert capsys.readouterr().out.startswith("Summary: nodes +2 -0, edges +1 -0")
     assert main(["diff", "old.json", "same.json", "--exit-code"]) == 0
     capsys.readouterr()
-    assert main(["diff", "empty.json", "old.json", "--format", "json"]) == 0
-    assert json.loads(capsys.readouterr().out)["nodes"]["added"] == [
-        "cli_app_diff.answer",
-        "cli_app_diff.rag",
-    ]
     assert main(["diff", "empty.json", "old.json", "--format", "markdown", "-o", "c.md"]) == 0
     assert "```mermaid" in (tmp_path / "c.md").read_text("utf-8")
 

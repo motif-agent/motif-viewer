@@ -27,9 +27,7 @@ PUBLIC_SURFACE = {
         "is_local",
         "resolve",
     },
-    "motif.viewer.diff": {"COMMENT_MARKER", "ManifestDiff", "diff_manifests"},
     "motif.viewer.loader": {"ReferenceLoadError", "load_reference"},
-    "motif.viewer.mermaid": {"mermaid_of"},
     "motif.viewer.schema": {
         "AGENT_INPUT_FIELDS",
         "LEVEL_RANK",
