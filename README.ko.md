@@ -75,7 +75,7 @@ motif viewer는 그 모양을 코드에서 직접 그립니다.
 <td width="50%" valign="top">
 
 **부작용 없는 정적 분석**<br>
-<sub>호출 대상을 클로저, 모듈 전역, 내장 이름, 점 경로, `self.method()`, `Planner().plan()`에서 찾습니다. 에이전트의 어떤 코드도 실행하지 않습니다.</sub>
+<sub>호출 대상을 클로저, 모듈 전역, 내장 이름, 점 경로, `self.method()`, `Planner().plan()`, 그리고 `self.client = Client()`나 `client: Client`처럼 코드가 클래스를 밝힌 객체에서 찾습니다. 따라가지 못한 호출은 버리지 않고 알려 줍니다. 에이전트의 어떤 코드도 실행하지 않습니다.</sub>
 
 </td>
 </tr>
@@ -379,6 +379,8 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 - [x] `manifest --format mermaid`로 그래프를 Mermaid flowchart로 씁니다
 - [x] `diff`가 두 매니페스트를 텍스트, Markdown, JSON으로 비교하며 `--exit-code`를 지원합니다
 - [x] GitHub Action이 PR마다 구조 변경을 코멘트 하나로 알립니다
+- [x] 코드가 클래스를 밝힌 객체의 메서드 호출을 따라갑니다: 클래스 호출로 만들거나 클래스로 주석한 지역 변수, `__init__`에서 대입하거나 클래스에 선언한 속성
+- [x] 따라가지 못한 호출을 알리고(`untracked_call`), `getattr(o, name)()`·`TOOLS.get(name)()`처럼 호출 결과를 다시 호출하면 `unresolved`로 그립니다
 
 **0.2.1에서 바뀜**
 
@@ -493,11 +495,13 @@ motif-viewer diff old.json new.json [--format text|markdown|json] [-o report] [-
 
 - 진입 함수에서 시작해 `agent`·`step` 노드의 본문을 따라갑니다. `tool`·`model`은 끝 노드입니다. 표시하지 않은 진입 함수는 에이전트로 봅니다. 프레임워크 에이전트 객체(`manifest.py`의 `FRAMEWORK_AGENT_CLASSES`)는 대입된 변수 이름을 쓰는 `agent` 노드가 되고, 위치는 그 대입문이며, `tools`·`handoffs`·`agents`·`toolsets`의 구성원과 `possible` 간선으로 이어집니다. 그 객체의 메서드 호출(`crew.kickoff()` 등)도 이 노드로 이어집니다. 또한 에이전트가 아닌 진입 함수나 같은 이름의 에이전트 둘은 `ManifestError`입니다.
 - 호출 대상은 클로저·모듈 전역·내장 이름에서 찾고 점 경로를 따라갑니다. `self.method()`와 `Planner().plan()`은 클래스에서 찾습니다.
+- 객체의 메서드 호출은 코드가 그 객체의 클래스를 밝힐 때 따라갑니다. 한 번만 대입되는 지역 변수나 매개변수가 클래스 호출(`client = Client()`)이나 클래스 주석(`client: Client`, 문자열 주석 포함)을 가진 경우, 그 클래스나 상위 클래스의 `__init__`이 속성을 한 번만 클래스 호출(`self.client = Client()`)이나 그런 매개변수(`self.client = client`)로 대입한 경우, 데이터클래스처럼 클래스에 속성 주석이 있는 경우입니다. 그런 객체를 호출하면 `__call__`을 따라갑니다.
 - 표시하지 않은 함수라도 `root`(기본은 현재 작업 디렉터리) 아래이고 `site-packages`·`dist-packages` 밖이면 안으로 따라 들어갑니다. 같은 함수를 두 번 따라가지 않습니다. `all_functions=True`이면 이런 함수가 `function` 노드(`NodeKind.FUNCTION`)가 되고 `step`처럼 본문을 따라가므로, 그 호출이 호출자의 간선으로 합쳐지지 않고 해당 노드의 간선으로 그려집니다.
 - 인식하는 프레임워크 도구 데코레이터(`manifest.py`의 `FRAMEWORK_TOOL_DECORATORS`: `langchain_core.tool`, `agents.function_tool`, `mcp`의 `tool`, `pydantic_ai`의 `tool`·`tool_plain`, `crewai.tool`)가 붙은 프로젝트 함수는 `tool` 끝 노드입니다. 데코레이터가 함수 대신 객체를 돌려주면 그 객체를 프로젝트 모듈의 `def`까지 거슬러 찾고, 그 객체의 메서드 호출도 도구로 이어집니다.
 - 인자(또는 인자로 넘긴 리스트·튜플·집합의 원소)로 표시된 함수를 넘기면 `possible` 간선을 만듭니다.
-- 본문 최상위 호출은 `confirmed`, 분기·반복·`try`·조건 표현식·`and`/`or` 뒤쪽·컴프리헨션·내부 함수 안이거나 앞 문장에 `return`·`raise`가 있으면 `possible`입니다. 첨자 호출, 지역 이름 호출, 찾을 수 없는 이름 호출은 `unresolved`입니다.
-- 진단 코드: `dynamic_dispatch`·`source_unavailable`(경고), `conditional_call`(정보). 메시지는 뷰어 언어와 관계없이 영어입니다.
+- 본문 최상위 호출은 `confirmed`, 분기·반복·`try`·조건 표현식·`and`/`or` 뒤쪽·컴프리헨션·내부 함수 안이거나 앞 문장에 `return`·`raise`가 있으면 `possible`입니다. 첨자 호출, 호출 결과를 다시 호출하는 것(`getattr(o, name)()`, `TOOLS.get(name)()`), 클래스를 모르는 지역 이름 호출, 찾을 수 없는 이름 호출은 `unresolved`입니다.
+- 따라가지 못한 메서드 호출은 그리지 않고, 노드마다 `untracked_call` 진단 하나에 위치와 함께 나열합니다. 클래스를 모르는 지역 변수·매개변수·`self` 속성의 메서드나, 프로젝트 함수가 돌려준 값의 메서드(`make_client().ask()`)가 해당합니다. `str`·`bytes`·`list`·`dict`·`set`·`tuple`·`int`·`float`에도 있는 메서드(`append`, `get`, `strip` 등)와 던더 메서드는 빼고, 목록은 처음 8개까지 보여 줍니다.
+- 진단 코드: `dynamic_dispatch`·`source_unavailable`(경고), `conditional_call`·`untracked_call`(정보). 메시지는 뷰어 언어와 관계없이 영어입니다.
 
 </details>
 

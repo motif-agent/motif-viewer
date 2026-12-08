@@ -75,7 +75,7 @@ motif viewer draws that shape from the code itself:
 <td width="50%" valign="top">
 
 **Static and side-effect free**<br>
-<sub>Call sites are resolved through closures, module globals, builtins, dotted paths, `self.method()` and `Planner().plan()`. Nothing in your agent is executed.</sub>
+<sub>Call sites are resolved through closures, module globals, builtins, dotted paths, `self.method()`, `Planner().plan()` and objects whose class the code states, such as `self.client = Client()` or `client: Client`. Calls it cannot trace are listed, not dropped. Nothing in your agent is executed.</sub>
 
 </td>
 </tr>
@@ -379,6 +379,8 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 - [x] `manifest --format mermaid` writes the graph as a Mermaid flowchart
 - [x] `diff` compares two manifests as text, Markdown or JSON, with `--exit-code`
 - [x] A GitHub Action posts the structure change of each pull request as one comment
+- [x] Method calls on objects whose class the code states are followed: locals built from a class or annotated with one, and attributes set in `__init__` or declared on the class
+- [x] Calls that cannot be traced are reported (`untracked_call`), and calling the result of a call, such as `getattr(o, name)()` or `TOOLS.get(name)()`, is `unresolved`
 
 **Changed in 0.2.1**
 
@@ -493,11 +495,13 @@ To render manifests from another tool with this viewer, follow the contract in `
 
 - Analysis starts from each entry function and follows the bodies of `agent` and `step` nodes. `tool` and `model` are leaf nodes. An unmarked entry function is treated as an agent. A framework agent object (`FRAMEWORK_AGENT_CLASSES` in `manifest.py`) is an `agent` node named after the variable it is bound to, located at that assignment, and linked by `possible` edges to the members in its `tools`, `handoffs`, `agents` and `toolsets`. A method call on it, such as `crew.kickoff()`, leads to it. An entry function marked as something other than an agent, or two agents with the same name, raise `ManifestError`.
 - Call targets are looked up in closures, module globals and builtins, following dotted paths. `self.method()` and `Planner().plan()` are looked up on the class.
+- A method call on an object is followed when the code states the object's class: a local or parameter that is assigned only once, from a class call (`client = Client()`) or with a class annotation (`client: Client`, also as a string); an attribute that `__init__` of the class or a base class assigns only once, from a class call (`self.client = Client()`) or from such a parameter (`self.client = client`); or an attribute annotated on the class, as in a dataclass. Calling such an object follows its `__call__`.
 - Unmarked functions are followed into when they live under `root` (the current working directory by default) and outside `site-packages` and `dist-packages`. No function is followed twice. With `all_functions=True` such a function becomes a `function` node (`NodeKind.FUNCTION`) whose body is followed like a `step`, so the graph shows it and its own edges instead of crediting its calls to the caller.
 - A project function decorated with a recognized framework tool decorator (`FRAMEWORK_TOOL_DECORATORS` in `manifest.py`: `langchain_core.tool`, `agents.function_tool`, `mcp` `tool`, `pydantic_ai` `tool` and `tool_plain`, `crewai.tool`) is a `tool` leaf. When the decorator returns an object instead of the function, the object is traced back to its `def` in a project module, and a method call on it leads to the tool.
 - Passing a marked function as an argument, or as an element of a list, tuple or set passed as an argument, creates a `possible` edge.
-- Calls at the top level of a body are `confirmed`. Calls inside a branch, loop, `try`, conditional expression, the right side of `and` / `or`, a comprehension or a nested function, or after a statement containing `return` or `raise`, are `possible`. Subscript calls, calls to local names and calls to names that cannot be found are `unresolved`.
-- Diagnostic codes: `dynamic_dispatch` and `source_unavailable` (warning), `conditional_call` (info). Their messages are in English, whatever language the viewer shows.
+- Calls at the top level of a body are `confirmed`. Calls inside a branch, loop, `try`, conditional expression, the right side of `and` / `or`, a comprehension or a nested function, or after a statement containing `return` or `raise`, are `possible`. Subscript calls, calls on the result of a call (`getattr(o, name)()`, `TOOLS.get(name)()`), calls to local names of unknown class and calls to names that cannot be found are `unresolved`.
+- A method call that cannot be traced is not drawn but listed, once per node, in an `untracked_call` diagnostic with its location: a method on a local, parameter or `self` attribute whose class is unknown, or on what a project function returns (`make_client().ask()`). Methods that `str`, `bytes`, `list`, `dict`, `set`, `tuple`, `int` or `float` also have (`append`, `get`, `strip`, ...) and dunder methods are left out, and the list shows the first 8.
+- Diagnostic codes: `dynamic_dispatch` and `source_unavailable` (warning), `conditional_call` and `untracked_call` (info). Their messages are in English, whatever language the viewer shows.
 
 </details>
 
