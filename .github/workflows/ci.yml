@@ -20,3 +20,18 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --frozen
       - run: make quality
+  structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: structure
+        uses: ./
+        with:
+          agents: tests.sample_agents:rag tests.sample_agents:planner
+          comment: "false"
+          python: python3
+      - run: test -s "$MANIFEST"
+        env:
+          MANIFEST: ${{ steps.structure.outputs.manifest }}

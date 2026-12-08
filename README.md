@@ -244,6 +244,57 @@ Either `my_agent:triage` or `my_agent:answer` draws `triage`, `weather_agent` an
 
 If importing your module fails, for example because an API key is read from the environment at import time, the error names the cause (`loading raised KeyError: 'OPENAI_API_KEY'`). A placeholder value is enough, because nothing is called.
 
+### Review structure changes in pull requests
+
+`diff` compares two manifests: which nodes, edges and diagnostics were added, removed or changed, and which tools and models each agent can now reach or no longer reach.
+
+```bash
+motif-viewer diff before.json after.json
+```
+
+```text
+Summary: nodes +2 -0, edges +2 -0
++ agent my_agent.billing
++ tool my_agent.refund
++ my_agent.billing -> my_agent.refund (confirmed)
++ my_agent.order_status -> my_agent.refund (confirmed)
++ agent support can now reach my_agent.refund
+```
+
+`--format markdown` writes a pull request comment with a table and a Mermaid graph that GitHub renders, added nodes in green and removed ones in red. `--format json` is for other tools, and `--exit-code` exits with `1` when the structure changed.
+
+The GitHub Action in this repository does this on every pull request. It builds the manifest on the base commit and on the pull request, writes the report to the job summary, and keeps one comment on the pull request up to date.
+
+```yaml
+name: agent structure
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: motif-agent/motif-viewer@main
+        with:
+          agents: my_agent:rag my_agent:triage
+```
+
+The step needs a Python that can import your agents, so install your dependencies first; motif-viewer itself is not installed, because it runs from the action's source with the standard library only. Inputs: `agents` (required, space-separated references), `working-directory`, `all-functions`, `comment` (`"false"` keeps the report in the job summary only), `python` and `github-token`. Outputs: `changed`, `markdown` (the report's path) and `manifest` (the pull request's manifest). The comment is posted only when the structure changed, and later pushes update it. Pull requests from forks get a read-only token, so there the report stays in the job summary. Pin `@main` to a commit you have reviewed.
+
+### Draw a graph in Markdown
+
+```bash
+motif-viewer manifest my_agent:rag --format mermaid
+```
+
+The output is a Mermaid `flowchart` that GitHub, GitLab and most documentation sites render inside a ` ```mermaid ` block, so the graph can live in a README or a design document. Agents are stadiums, tools are subroutines, models are hexagons, `possible` and `unresolved` edges are dotted, and unresolved targets are flags.
+
 ### Publish a static viewer
 
 Bundle the viewer with a manifest.
@@ -296,7 +347,10 @@ validate_manifest(manifest)
 | `schema.py` | Owns the schema v1 constants, field defaults and `validate_manifest`. |
 | `loader.py` | Imports `module:attribute` references, also from the current directory. |
 | `server.py` | The local server: the page, the manifest rebuilt in a subprocess on file changes, an optional `/run` endpoint that hands requests to a command, `Host`, `Origin` and token checks. |
-| `cli.py` | The `manifest`, `dev` and `page` commands. |
+| `mermaid.py` | Writes a manifest as a Mermaid flowchart. |
+| `diff.py` | Compares two manifests and reports the change as text, Markdown or JSON. |
+| `cli.py` | The `manifest`, `dev`, `page` and `diff` commands. |
+| `action.yml`, `action/structure_diff.sh` | The GitHub Action that reports structure changes on pull requests. |
 | `index.html` | The viewer: graph, details, diagnostics and, when served with a run endpoint, the run panel, in one file, in English and Korean. |
 
 <br>
@@ -319,6 +373,12 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 <br>
 
 ## Roadmap
+
+**Not released yet**
+
+- [x] `manifest --format mermaid` writes the graph as a Mermaid flowchart
+- [x] `diff` compares two manifests as text, Markdown or JSON, with `--exit-code`
+- [x] A GitHub Action posts the structure change of each pull request as one comment
 
 **Changed in 0.2.1**
 
@@ -383,12 +443,14 @@ Found a bug or an analysis case that resolves wrongly? [Open an issue](https://g
 motif-viewer manifest my_agent:rag [module:attribute ...] [-o manifest.json] [--version V] [--all-functions]
 motif-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOST ...] [--version V] [--all-functions]
 motif-viewer page -o viewer_dir [--manifest manifest.json]
+motif-viewer diff old.json new.json [--format text|markdown|json] [-o report] [--exit-code]
 ```
 
 `python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download. The page shows English or Korean: add `lang=en` or `lang=ko` to its query, otherwise it follows the browser language.
 
 - `module:attribute` names one agent function or framework agent object, or a list or tuple of them. Modules are also looked up in the current working directory (`motif.viewer.loader.load_reference`). An exception raised while importing is reported as `loading raised <type>: <message>`. Exit codes: `0` success, `2` usage error, `1` failure.
-- `manifest` writes the manifest JSON to stdout, or to the file given with `-o`.
+- `manifest` writes the manifest JSON to stdout, or to the file given with `-o`. With `--format mermaid` it writes a Mermaid flowchart instead (`motif.viewer.mermaid.mermaid_of`).
+- `diff` validates both manifests and compares nodes (kind, name, description, interface), edges and their certainty, diagnostics and the tools and models each agent reaches (`motif.viewer.diff.diff_manifests`). Line numbers in diagnostic messages are ignored, so moving code does not count as a change. Agents that exist in only one manifest show up as added or removed nodes. `--format markdown` starts with `<!-- motif-viewer:structure-diff -->` (`COMMENT_MARKER`) so a bot can find its comment again. A missing file is a usage error (`2`), and a file that is not a valid manifest is a failure (`1`).
 - `--all-functions` (on `manifest` and `dev`) draws every unmarked project function the analysis reaches as a `function` node instead of walking through it.
 - `dev` starts a local server and prints `http://<host>:<port>/index.html?manifest=manifest.json&watch=1`. Only `/index.html` (the viewer) and `/manifest.json` are served; everything else is 404. `dev` has no run endpoint. On each request for `/manifest.json` it checks the modification time and size of the `.py` files in the working directory and, if any changed, rebuilds the manifest in a separate process. To prevent DNS rebinding, requests with a `Host` header that is not allowed are rejected with 403, and a warning goes to stderr when `--host` is not a loopback address.
 - `page` builds a static page for an existing manifest JSON (for example, the output of motif-agent's manifest command). It writes `index.html` into the directory, copies the manifest next to it, and prints the address to open and a `python -m http.server --bind 127.0.0.1` command. A missing input file, a file name collision, or an output path that is a symbolic link is a usage error (`2`) and nothing is written.
@@ -453,6 +515,8 @@ Public names are each module's `__all__`, pinned by `tests/test_public_surface.p
 | `motif.viewer.server` | `LOOPBACK_NAMES`, `RUN_TOKEN_HEADER`, `ManifestSource`, `RunCommand`, `make_server`, `manifest_command`, `viewer_url` |
 | `motif.viewer.analysis` | `Certainty`, `FunctionNode`, `conditional_calls`, `definition_of`, `display_path`, `dotted_path`, `find_function`, `interface_of`, `is_local`, `resolve` |
 | `motif.viewer.loader` | `load_reference`, `ReferenceLoadError` |
+| `motif.viewer.mermaid` | `mermaid_of` |
+| `motif.viewer.diff` | `diff_manifests`, `ManifestDiff`, `COMMENT_MARKER` |
 
 `viewer_html()` returns the viewer page HTML as a string.
 
@@ -487,7 +551,7 @@ The viewer never runs an agent. A runtime can serve the page with `make_server(s
 <br>
 
 - Tests never import `motif.agent`. A subprocess test checks that the `manifest` command works from the source tree alone, without `site-packages` (`tests/test_isolation.py`). `tests/test_dependencies.py` pins that the package imports only the standard library and itself, that its dependencies are empty, and that the shared namespace `src/motif` has no `__init__.py`.
-- `.github/workflows/ci.yml` runs `make quality` on Python 3.12 and 3.13 for every pull request and every push to `main`.
+- `.github/workflows/ci.yml` runs `make quality` on Python 3.12 and 3.13 for every pull request and every push to `main`, and its `structure` job runs this repository's GitHub Action on `tests/sample_agents.py`.
 - `.github/workflows/publish.yml` runs on `v*` tags: `make quality`, `uv build`, then uploads to TestPyPI and PyPI. It uses Trusted Publishing without tokens, so this repository, `publish.yml` and the environment names (`testpypi`, `pypi`) must first be registered as trusted publishers on PyPI and TestPyPI.
 - The sdist contains only `src/motif`, `tests`, `README.md`, `LICENSE` and `pyproject.toml`. The wheel contains only `motif/viewer`.
 
