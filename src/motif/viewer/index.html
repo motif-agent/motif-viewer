@@ -669,8 +669,10 @@ const ORDER_PASSES = 12;
 const PLACE_PASSES = 8;
 const TRANSPOSE_ROUNDS = 8;
 const ORDER_RESTARTS = 16;
-const BEND_LOW = 0.3;
-const BEND_HIGH = 0.7;
+const EDGE_STUB = 12;
+const EDGE_CORNER = 10;
+const LANE_GAP = 7;
+const STRAIGHTEN_PASSES = 2;
 const LARGE_COMPONENT = 300;
 const ORDER_BUDGET = 40000;
 const WATCH_INTERVAL_MS = 1000;
@@ -1000,18 +1002,19 @@ function bendsOf(routes) {
       const from = points[i];
       if (from.x === to.x) return;
       const [top, bottom] = from.y < to.y ? [from, to] : [to, from];
-      const key = `${Math.round(top.y)} ${bottom.x < top.x ? "left" : "right"}`;
-      if (!gaps.has(key)) gaps.set(key, []);
-      gaps.get(key).push({ edge, index: i, top, bottom });
+      const key = `${Math.round(top.y)} ${Math.round(bottom.y)}`;
+      if (!gaps.has(key)) gaps.set(key, { left: [], right: [] });
+      gaps.get(key)[bottom.x < top.x ? "left" : "right"].push({ edge, index: i, top, bottom });
     });
   }
-  for (const [key, segments] of gaps) {
-    if (segments.length < 2) continue;
-    const leftward = key.endsWith("left");
-    segments.sort((a, b) => leftward ? a.top.x - b.top.x || a.bottom.x - b.bottom.x : b.top.x - a.top.x || b.bottom.x - a.bottom.x);
-    segments.forEach((segment, i) => {
-      const share = BEND_LOW + (BEND_HIGH - BEND_LOW) * i / (segments.length - 1);
-      bends.get(segment.edge)[segment.index] = segment.top.y + (segment.bottom.y - segment.top.y) * share;
+  for (const { left, right } of gaps.values()) {
+    left.sort((a, b) => a.top.x - b.top.x || a.bottom.x - b.bottom.x);
+    right.sort((a, b) => b.top.x - a.top.x || b.bottom.x - a.bottom.x);
+    const lanes = [...right, ...left];
+    const top = lanes[0].top.y + EDGE_STUB + EDGE_CORNER;
+    const bottom = lanes[0].bottom.y - EDGE_STUB - EDGE_CORNER;
+    lanes.forEach((segment, i) => {
+      bends.get(segment.edge)[segment.index] = top + (bottom - top) * (i + 1) / (lanes.length + 1);
     });
   }
   return bends;
@@ -1096,22 +1099,36 @@ function layoutComponent(ids, edges, rank, first) {
   const order = orderLayers(layers, above, below);
   const x = placeLayers(order, width, above, below);
   const positions = new Map();
-  const rowY = index => index * (NODE_H + GAP_Y);
+  straighten(order, x, width, chains);
+  const ports = portsOf(chains, x, width);
+  const columns = chains.map(({ chain }, index) => chain.map((id, i) => {
+    if (i === 0) return ports.get(`${index}\nout`);
+    if (i === chain.length - 1) return ports.get(`${index}\nin`);
+    return x.get(id) + DUMMY_W / 2;
+  }));
+  const lanes = order.map(() => 0);
+  chains.forEach(({ chain }, index) => chain.slice(1).forEach((id, i) => {
+    if (Math.abs(columns[index][i + 1] - columns[index][i]) >= 1) lanes[layer.get(chain[i])]++;
+  }));
+  const rowTop = [0];
+  for (let index = 1; index < order.length; index++) {
+    const gap = Math.max(GAP_Y, 2 * (EDGE_STUB + EDGE_CORNER) + (lanes[index - 1] + 1) * LANE_GAP);
+    rowTop.push(rowTop[index - 1] + NODE_H + gap);
+  }
   let right = 0;
   for (const row of order) for (const id of row) right = Math.max(right, x.get(id) + width.get(id));
-  for (const id of ids) positions.set(id, { x: x.get(id), y: rowY(layer.get(id)) });
-  const ports = portsOf(chains, x, width);
+  for (const id of ids) positions.set(id, { x: x.get(id), y: rowTop[layer.get(id)] });
   const routes = new Map();
   chains.forEach(({ link, chain }, index) => {
-    const points = [{ x: ports.get(`${index}\nout`), y: rowY(layer.get(link.upper)) + NODE_H }];
-    for (const dummy of chain.slice(1, -1)) {
-      const center = x.get(dummy) + DUMMY_W / 2;
-      points.push({ x: center, y: rowY(layer.get(dummy)) }, { x: center, y: rowY(layer.get(dummy)) + NODE_H });
-    }
-    points.push({ x: ports.get(`${index}\nin`), y: rowY(layer.get(link.lower)) });
+    const points = [{ x: columns[index][0], y: rowTop[layer.get(link.upper)] + NODE_H }];
+    chain.slice(1, -1).forEach((dummy, i) => {
+      const center = columns[index][i + 1];
+      points.push({ x: center, y: rowTop[layer.get(dummy)] }, { x: center, y: rowTop[layer.get(dummy)] + NODE_H });
+    });
+    points.push({ x: columns[index][chain.length - 1], y: rowTop[layer.get(link.lower)] });
     routes.set(link.edge, link.flipped ? points.reverse() : points);
   });
-  return { positions, routes, width: right, height: rowY(order.length - 1) + NODE_H };
+  return { positions, routes, width: right, height: rowTop[order.length - 1] + NODE_H };
 }
 
 function crossings(upper, lower, below) {
@@ -1267,6 +1284,33 @@ function placeLayers(order, width, above, below) {
   return x;
 }
 
+function straighten(order, x, width, chains) {
+  const entering = new Map();
+  chains.forEach(({ chain }, index) => chain.slice(1).forEach((id, i) => {
+    if (!entering.has(id)) entering.set(id, []);
+    entering.get(id).push({ from: chain[i], index, last: i === chain.length - 2 });
+  }));
+  for (let pass = 0; pass < STRAIGHTEN_PASSES; pass++) {
+    for (const row of order.slice(1)) {
+      const ports = portsOf(chains, x, width);
+      row.forEach((id, i) => {
+        const links = entering.get(id) || [];
+        if (links.length !== 1) return;
+        const source = links[0].from;
+        const start = width.get(source) === DUMMY_W ? x.get(source) + DUMMY_W / 2 : ports.get(`${links[0].index}\nout`);
+        const wanted = start - width.get(id) / 2;
+        const gap = (a, b) => (width.get(a) + width.get(b)) / 2 + GAP_X;
+        const center = wanted + width.get(id) / 2;
+        const left = i > 0 ? x.get(row[i - 1]) + width.get(row[i - 1]) / 2 + gap(row[i - 1], id) : -Infinity;
+        const right = i + 1 < row.length ? x.get(row[i + 1]) + width.get(row[i + 1]) / 2 - gap(id, row[i + 1]) : Infinity;
+        if (center >= left && center <= right) x.set(id, wanted);
+      });
+    }
+  }
+  const leftmost = Math.min(...[...x.keys()].map(id => x.get(id)));
+  for (const id of x.keys()) x.set(id, x.get(id) - leftmost);
+}
+
 function portsOf(chains, x, width) {
   const sides = new Map();
   const attach = (id, side, other, index) => {
@@ -1378,21 +1422,33 @@ function edgePath(graph, layout, edge) {
     const sx = a.x + NODE_W;
     const top = a.y + NODE_H * 0.3;
     const bottom = a.y + NODE_H * 0.7;
-    return { d: `M ${sx} ${top} C ${sx + 44} ${top - 10}, ${sx + 44} ${bottom + 10}, ${sx + 4} ${bottom}`, mid: { x: sx + 34, y: a.y + NODE_H / 2 } };
+    return { d: `M ${sx} ${top} C ${sx + 44} ${top - 10}, ${sx + 40} ${bottom}, ${sx + 4} ${bottom}`, mid: { x: sx + 34, y: a.y + NODE_H / 2 } };
   }
   const bends = layout.bends.get(edge);
   const ends = points.slice();
   const last = ends.length - 1;
-  ends[last] = { x: ends[last].x, y: ends[last].y + (ends[last].y > ends[last - 1].y ? -4 : 4) };
+  ends[last] = { x: ends[last].x, y: ends[last].y + (ends[last].y > ends[last - 1].y ? -1 : 1) };
   let d = `M ${ends[0].x} ${ends[0].y}`;
   for (let i = 1; i < ends.length; i++) {
     const from = ends[i - 1];
     const to = ends[i];
-    const middle = bends[i - 1];
-    d += from.x === to.x ? ` L ${to.x} ${to.y}` : ` C ${from.x} ${middle}, ${to.x} ${middle}, ${to.x} ${to.y}`;
+    if (from.x === to.x) {
+      d += ` L ${to.x} ${to.y}`;
+      continue;
+    }
+    const down = Math.sign(to.y - from.y);
+    const across = Math.sign(to.x - from.x);
+    const lane = bends[i - 1];
+    const corner = Math.min(EDGE_CORNER, Math.abs(to.x - from.x) / 2);
+    if (corner < EDGE_CORNER) {
+      d += ` L ${from.x} ${lane - down * EDGE_CORNER} C ${from.x} ${lane}, ${to.x} ${lane}, ${to.x} ${lane + down * EDGE_CORNER} L ${to.x} ${to.y}`;
+      continue;
+    }
+    d += ` L ${from.x} ${lane - down * corner} Q ${from.x} ${lane} ${from.x + across * corner} ${lane}`
+      + ` L ${to.x - across * corner} ${lane} Q ${to.x} ${lane} ${to.x} ${lane + down * corner} L ${to.x} ${to.y}`;
   }
   const half = Math.floor(last / 2);
-  const mid = { x: (ends[half].x + ends[half + 1].x) / 2, y: (ends[half].y + ends[half + 1].y) / 2 };
+  const mid = { x: (ends[half].x + ends[half + 1].x) / 2, y: ends[half].x === ends[half + 1].x ? (ends[half].y + ends[half + 1].y) / 2 : bends[half] };
   return { d, mid };
 }
 

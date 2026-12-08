@@ -310,7 +310,7 @@ The output is a Mermaid `flowchart`. Put it in a ` ```mermaid ` block and GitHub
 
 ### Read a deep graph
 
-The graph flows from the entry agents downward. Every call points down except calls that close a loop, which point back up into the caller, and a function that calls itself shows a loop on its right side. Unconnected groups sit side by side. The left bar and kind label of a node are colored by kind (tool, model, verifier), and the third line shows the role or, without one, the file and line. Selecting a node highlights its edges and dims the rest. "Fit to width" shrinks a wide graph to the panel.
+The graph flows from the entry agents downward. Every call points down except calls that close a loop, which point back up into the caller, and a function that calls itself shows a loop on its right side. Edges run straight with rounded corners, each in its own lane between two rows, so they cross at right angles instead of lying on top of each other. Unconnected groups sit side by side. The left bar and kind label of a node are colored by kind (tool, model, verifier), and the third line shows the role or, without one, the file and line. Selecting a node highlights its edges and dims the rest. "Fit to width" shrinks a wide graph to the panel.
 
 The `−` button, which shows when the pointer or keyboard focus is on a node, folds what it calls, and the folded node shows how many nodes it hides (`+5`). A node that another visible node also calls stays on screen. "Show only what this node reaches" in a node's details draws that node and what it calls, with the path from its agent above the graph; "Show all" goes back. Choosing a hidden node, for example in the diagnostics, unfolds it. `dev` keeps the view when it redraws.
 

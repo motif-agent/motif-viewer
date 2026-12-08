@@ -156,3 +156,10 @@ def test_the_viewer_reorders_layers_until_no_swap_or_move_removes_a_crossing() -
     assert "function transpose(order, above, below)" in page
     assert "shuffled(layers, i + 1)" in page
     assert "function bendsOf(routes)" in page
+
+
+def test_the_viewer_routes_edges_in_lanes_with_straight_ends() -> None:
+    page = viewer_html()
+    assert "function straighten(order, x, width, chains)" in page
+    assert "Math.sign(to.y - from.y)" in page
+    assert "2 * (EDGE_STUB + EDGE_CORNER) + (lanes[index - 1] + 1) * LANE_GAP" in page
