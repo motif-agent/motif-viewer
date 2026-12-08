@@ -667,6 +667,11 @@ const COMPONENT_GAP = 72;
 const WRAP_WIDTH = 1500;
 const ORDER_PASSES = 12;
 const PLACE_PASSES = 8;
+const TRANSPOSE_ROUNDS = 8;
+const ORDER_RESTARTS = 16;
+const BEND_LOW = 0.3;
+const BEND_HIGH = 0.7;
+const LARGE_COMPONENT = 300;
 const WATCH_INTERVAL_MS = 1000;
 const RUN_TOKEN_HEADER = "X-Motif-Run-Token";
 const RECENT_RUN_LIMIT = 20;
@@ -966,6 +971,7 @@ function layoutGraph(graph, view) {
   for (const edge of edges) {
     if (edge.from === edge.to) routes.set(edge, null);
   }
+  const bends = bendsOf(routes);
   const hiddenCounts = new Map();
   for (const id of view.collapsed) {
     if (visible.has(id)) hiddenCounts.set(id, [...descendantsOf(graph, id)].filter(other => !visible.has(other)).length);
@@ -975,11 +981,39 @@ function layoutGraph(graph, view) {
     hiddenCounts,
     edges,
     routes,
+    bends,
     coreLinks: gate ? graph.coreLinks.filter(e => visible.has(e.from)) : [],
     width: contentWidth + (gate ? 60 : 0),
     height,
     contentWidth
   };
+}
+
+function bendsOf(routes) {
+  const gaps = new Map();
+  const bends = new Map();
+  for (const [edge, points] of routes) {
+    if (!points) continue;
+    bends.set(edge, points.slice(1).map((to, i) => (points[i].y + to.y) / 2));
+    points.slice(1).forEach((to, i) => {
+      const from = points[i];
+      if (from.x === to.x) return;
+      const [top, bottom] = from.y < to.y ? [from, to] : [to, from];
+      const key = `${Math.round(top.y)} ${bottom.x < top.x ? "left" : "right"}`;
+      if (!gaps.has(key)) gaps.set(key, []);
+      gaps.get(key).push({ edge, index: i, top, bottom });
+    });
+  }
+  for (const [key, segments] of gaps) {
+    if (segments.length < 2) continue;
+    const leftward = key.endsWith("left");
+    segments.sort((a, b) => leftward ? a.top.x - b.top.x || a.bottom.x - b.bottom.x : b.top.x - a.top.x || b.bottom.x - a.bottom.x);
+    segments.forEach((segment, i) => {
+      const share = BEND_LOW + (BEND_HIGH - BEND_LOW) * i / (segments.length - 1);
+      bends.get(segment.edge)[segment.index] = segment.top.y + (segment.bottom.y - segment.top.y) * share;
+    });
+  }
+  return bends;
 }
 
 function componentsOf(ids, edges, rank) {
@@ -1009,7 +1043,7 @@ function layoutComponent(ids, edges, rank, first) {
   const finished = [];
   const reversed = new Set();
   const visit = start => {
-    const stack = [[start, byRank(out.get(start)), 0]];
+    const stack = [[start, out.get(start), 0]];
     state.set(start, 1);
     while (stack.length) {
       const frame = stack[stack.length - 1];
@@ -1021,7 +1055,7 @@ function layoutComponent(ids, edges, rank, first) {
       }
       const next = frame[1][frame[2]++];
       if (state.get(next) === 1) reversed.add(`${frame[0]}\n${next}`);
-      else if (!state.has(next)) { state.set(next, 1); stack.push([next, byRank(out.get(next)), 0]); }
+      else if (!state.has(next)) { state.set(next, 1); stack.push([next, out.get(next), 0]); }
     }
   };
   const starts = byRank(ids);
@@ -1081,36 +1115,118 @@ function layoutComponent(ids, edges, rank, first) {
 
 function crossings(upper, lower, below) {
   const position = new Map(lower.map((id, i) => [id, i]));
-  const pairs = [];
-  upper.forEach((id, i) => { for (const next of below.get(id)) pairs.push([i, position.get(next)]); });
+  const ends = [];
+  for (const id of upper) {
+    const own = below.get(id).map(next => position.get(next)).sort((x, y) => x - y);
+    ends.push(own);
+  }
   let count = 0;
-  for (let a = 0; a < pairs.length; a++) {
-    for (let b = a + 1; b < pairs.length; b++) {
-      if ((pairs[a][0] - pairs[b][0]) * (pairs[a][1] - pairs[b][1]) < 0) count++;
+  for (let a = 0; a < ends.length; a++) {
+    for (let b = a + 1; b < ends.length; b++) {
+      for (const x of ends[a]) for (const y of ends[b]) if (x > y) count++;
     }
   }
   return count;
 }
 
+function pairCrossings(left, right, neighbours, position) {
+  let count = 0;
+  for (const a of neighbours.get(left)) for (const b of neighbours.get(right)) if (position.get(a) > position.get(b)) count++;
+  return count;
+}
+
+function transpose(order, above, below) {
+  const position = new Map();
+  for (const row of order) row.forEach((id, i) => position.set(id, i));
+  let improved = true;
+  for (let round = 0; improved && round < TRANSPOSE_ROUNDS; round++) {
+    improved = false;
+    for (const row of order) {
+      for (let i = 0; i + 1 < row.length; i++) {
+        const [u, v] = [row[i], row[i + 1]];
+        const kept = pairCrossings(u, v, above, position) + pairCrossings(u, v, below, position);
+        const swapped = pairCrossings(v, u, above, position) + pairCrossings(v, u, below, position);
+        if (swapped < kept) {
+          row[i] = v;
+          row[i + 1] = u;
+          position.set(v, i);
+          position.set(u, i + 1);
+          improved = true;
+        }
+      }
+    }
+  }
+}
+
+function sift(order, above, below) {
+  const position = new Map();
+  for (const row of order) row.forEach((id, i) => position.set(id, i));
+  const between = (left, right) =>
+    pairCrossings(left, right, above, position) + pairCrossings(left, right, below, position);
+  for (const row of order) {
+    for (const id of row.slice()) {
+      const others = row.filter(other => other !== id);
+      let cost = others.reduce((sum, other) => sum + between(id, other), 0);
+      let bestCost = cost;
+      let bestIndex = 0;
+      others.forEach((other, i) => {
+        cost += between(other, id) - between(id, other);
+        if (cost < bestCost) { bestCost = cost; bestIndex = i + 1; }
+      });
+      const current = row.indexOf(id);
+      const currentCost = others.slice(0, current).reduce((sum, other) => sum + between(other, id), 0)
+        + others.slice(current).reduce((sum, other) => sum + between(id, other), 0);
+      if (bestCost >= currentCost) continue;
+      others.splice(bestIndex, 0, id);
+      others.forEach((other, i) => { row[i] = other; position.set(other, i); });
+    }
+  }
+}
+
+function shuffled(layers, seed) {
+  let value = seed;
+  const random = () => {
+    value = (value * 1103515245 + 12345) % 2147483648;
+    return value / 2147483648;
+  };
+  return layers.map(row => {
+    const copy = row.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  });
+}
+
 function orderLayers(layers, above, below) {
-  let order = layers.map(row => (row || []).slice());
+  const size = layers.reduce((sum, row) => sum + row.length, 0);
+  const restarts = size > LARGE_COMPONENT ? 2 : ORDER_RESTARTS;
+  const starts = [layers, ...Array.from({ length: restarts }, (_, i) => shuffled(layers, i + 1))];
   const total = rows => rows.slice(1).reduce((sum, row, i) => sum + crossings(rows[i], row, below), 0);
-  let best = order.map(row => row.slice());
-  let bestCount = total(order);
   const sortBy = (row, neighbours, reference) => {
     const position = new Map(reference.map((id, i) => [id, i]));
     const keyed = row.map((id, i) => {
-      const linked = neighbours.get(id).map(other => position.get(other));
-      return { id, key: linked.length ? linked.reduce((s, v) => s + v, 0) / linked.length : i };
+      const linked = neighbours.get(id).map(other => position.get(other)).sort((x, y) => x - y);
+      const middle = linked.length ? (linked[(linked.length - 1) >> 1] + linked[linked.length >> 1]) / 2 : i;
+      const mean = linked.length ? linked.reduce((sum, value) => sum + value, 0) / linked.length : i;
+      return { id, key: (middle + mean) / 2, index: i };
     });
-    keyed.sort((a, b) => a.key - b.key);
+    keyed.sort((a, b) => (a.key - b.key) || (a.index - b.index));
     return keyed.map(k => k.id);
   };
-  for (let pass = 0; pass < ORDER_PASSES && bestCount > 0; pass++) {
-    if (pass % 2 === 0) for (let i = 1; i < order.length; i++) order[i] = sortBy(order[i], above, order[i - 1]);
-    else for (let i = order.length - 2; i >= 0; i--) order[i] = sortBy(order[i], below, order[i + 1]);
-    const count = total(order);
-    if (count < bestCount) { bestCount = count; best = order.map(row => row.slice()); }
+  let best = null;
+  let bestCount = Infinity;
+  for (const start of starts) {
+    const order = start.map(row => row.slice());
+    for (let pass = 0; pass < ORDER_PASSES && bestCount > 0; pass++) {
+      if (pass % 2 === 0) for (let i = 1; i < order.length; i++) order[i] = sortBy(order[i], above, order[i - 1]);
+      else for (let i = order.length - 2; i >= 0; i--) order[i] = sortBy(order[i], below, order[i + 1]);
+      sift(order, above, below);
+      transpose(order, above, below);
+      const count = total(order);
+      if (count < bestCount) { bestCount = count; best = order.map(row => row.slice()); }
+    }
   }
   return best;
 }
@@ -1262,6 +1378,7 @@ function edgePath(graph, layout, edge) {
     const bottom = a.y + NODE_H * 0.7;
     return { d: `M ${sx} ${top} C ${sx + 44} ${top - 10}, ${sx + 44} ${bottom + 10}, ${sx + 4} ${bottom}`, mid: { x: sx + 34, y: a.y + NODE_H / 2 } };
   }
+  const bends = layout.bends.get(edge);
   const ends = points.slice();
   const last = ends.length - 1;
   ends[last] = { x: ends[last].x, y: ends[last].y + (ends[last].y > ends[last - 1].y ? -4 : 4) };
@@ -1269,7 +1386,7 @@ function edgePath(graph, layout, edge) {
   for (let i = 1; i < ends.length; i++) {
     const from = ends[i - 1];
     const to = ends[i];
-    const middle = (from.y + to.y) / 2;
+    const middle = bends[i - 1];
     d += from.x === to.x ? ` L ${to.x} ${to.y}` : ` C ${from.x} ${middle}, ${to.x} ${middle}, ${to.x} ${to.y}`;
   }
   const half = Math.floor(last / 2);

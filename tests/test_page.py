@@ -148,3 +148,11 @@ def test_the_viewer_lays_out_layers_without_crossing_back_through_nodes() -> Non
     assert "function orderLayers(layers, above, below)" in page
     assert '"view.fit": "Fit to width"' in page and '"view.fit": "너비에 맞춤"' in page
     assert 'related ? " related" : " faded"' in page
+
+
+def test_the_viewer_reorders_layers_until_no_swap_or_move_removes_a_crossing() -> None:
+    page = viewer_html()
+    assert "function sift(order, above, below)" in page
+    assert "function transpose(order, above, below)" in page
+    assert "shuffled(layers, i + 1)" in page
+    assert "function bendsOf(routes)" in page
