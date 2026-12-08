@@ -35,6 +35,12 @@
   --block-soft: #fdf0de;
   --warn: #9a6500;
   --error: #c0362c;
+  --kind-tool: #0f7b6c;
+  --kind-model: #7a3fc4;
+  --kind-verifier: #b2560b;
+  --kind-code: #56637a;
+  --kind-registered: #0e7490;
+  --glyph: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -57,6 +63,12 @@
     --ghost-bg: #2a2a2a;
     --edge: #8f98ab;
     --edge-unresolved: #f08a73;
+    --kind-tool: #4fd1bd;
+    --kind-model: #c19bff;
+    --kind-verifier: #f0a35e;
+    --kind-code: #9aa8c2;
+    --kind-registered: #5ec8e0;
+    --glyph: #14171d;
     --ok: #5cc98a;
     --ok-soft: #173326;
     --fail: #f07f73;
@@ -136,10 +148,8 @@ main {
 #bottom { grid-area: bottom; display: grid; grid-template-columns: 1fr; gap: 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); align-items: center; }
 .legend svg { vertical-align: middle; }
-.swatch { display: inline-block; width: 18px; height: 12px; border-radius: 3px; border: 2px solid var(--node-border); vertical-align: middle; margin-right: 4px; background: var(--node-bg); }
-.swatch.slot { border-style: dashed; border-color: var(--slot-border); background: var(--slot-bg); }
-.swatch.agent { border-color: var(--agent-border); background: var(--agent-bg); }
-.swatch.core { border-style: double; border-width: 3px; border-color: var(--core-border); background: var(--core-bg); }
+.legend .fit { margin-left: auto; }
+.legend .icon, .legend .mark { margin-right: 4px; }
 svg#graph { display: block; }
 .node { cursor: pointer; }
 .node .frame { fill: var(--node-bg); stroke: var(--node-border); stroke-width: 1.5; }
@@ -151,6 +161,35 @@ svg#graph { display: block; }
 .node text { fill: var(--fg); font-size: 13px; }
 .node .kind { fill: var(--muted); font-size: 11px; }
 .node .role { fill: var(--muted); font-size: 11px; }
+.node .where { fill: var(--muted); font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; opacity: .85; }
+.node, :where(svg.icon) { --tone: var(--kind-code); }
+.k-agent { --tone: var(--agent-border); }
+.k-tool { --tone: var(--kind-tool); }
+.k-model { --tone: var(--kind-model); }
+.k-verifier { --tone: var(--kind-verifier); }
+.k-registered { --tone: var(--kind-registered); }
+.k-model-slot, .k-tool-slot, .k-verifier-slot { --tone: var(--slot-border); }
+.k-core { --tone: var(--core-border); }
+.k-unknown { --tone: var(--edge-unresolved); }
+.icon .plate { fill: var(--tone); }
+.icon .line { fill: none; stroke: var(--glyph); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.icon .solid { fill: var(--glyph); }
+.node .kind { fill: var(--tone, var(--muted)); font-weight: 600; }
+.mark .plate { fill: var(--panel); stroke: var(--tone); stroke-width: 1.2; }
+.mark .line { fill: none; stroke: var(--tone); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mark .solid { fill: var(--tone); }
+.mark text { fill: var(--tone); font-size: 10.5px; font-weight: 700; }
+.mark.m-entry { --tone: var(--accent); }
+.mark.m-cycle { --tone: var(--kind-model); }
+.mark.m-callers { --tone: var(--muted); }
+.mark.m-warning { --tone: var(--warn); }
+.mark.m-error { --tone: var(--error); }
+.mark.m-unresolved { --tone: var(--edge-unresolved); }
+.mark.m-guarded { --tone: var(--core-border); }
+.node.faded { opacity: .38; }
+.edge.faded, .edge-label.faded, .edge-label-bg.faded { opacity: .15; }
+.edge.related { stroke: var(--accent); stroke-width: 2.4; }
+.arrow.related { fill: var(--accent); }
 .node:hover .frame { filter: brightness(0.97); }
 .node.selected .frame { stroke: var(--accent); stroke-width: 4; }
 .node .focus-ring { fill: none; stroke: none; }
@@ -169,6 +208,9 @@ svg#graph { display: block; }
 .node .toggle text { font-size: 11px; fill: var(--muted); }
 .node .toggle:hover rect, .node .toggle:focus-visible rect { stroke: var(--accent); }
 .node .toggle:focus { outline: none; }
+.node .toggle { opacity: 0; transition: opacity .12s; }
+.node:hover .toggle, .node:focus-within .toggle, .node.selected .toggle, .node .toggle[aria-expanded="false"] { opacity: 1; }
+@media (hover: none) { .node .toggle { opacity: 1; } }
 .view-bar { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 12px; }
 .view-bar[hidden] { display: none; }
 .view-bar ol { display: contents; list-style: none; }
@@ -303,15 +345,19 @@ const MESSAGES = {
     "word.slot": "slot",
     "slot.noActive": "no active implementation",
     "gate.role": "Output verdict · fixed",
-    "legend.agent": "Agent (code)",
-    "legend.code": "Block · step · function · tool · model · verifier (code)",
     "legend.slot": "Slot (swappable implementation)",
     "legend.core": "Core (fixed)",
     "edge.gate": "Output verdict",
     "node.role": "role {role}",
     "node.swappable": "{kind} · swappable",
     "node.coreFixed": "Core · fixed",
-    "node.noRole": "No role",
+    "mark.entry": "Entry point",
+    "mark.cycle": "Part of a cycle",
+    "mark.callers": "Called from {count} places",
+    "mark.error": "{count} error(s)",
+    "mark.warning": "{count} warning(s)",
+    "mark.unresolved": "{count} unresolved call(s)",
+    "mark.guarded": "Declares permissions or requirements",
     "none": "None",
     "details.empty": "Load a manifest to see its nodes, slots and policy here. The viewer never changes the flow or the policy.",
     "catalog.title": "Block catalog",
@@ -406,6 +452,7 @@ const MESSAGES = {
     "view.focus": "Show only what this node reaches",
     "view.collapse": "Fold what {name} calls",
     "view.expand": "Unfold what {name} calls ({count} hidden)",
+    "view.fit": "Fit to width",
     "diag.empty": "Load a manifest to see its diagnostics.",
     "diag.unresolvedEdge": "Unresolved edge: {from} → {to}. The call target may differ at run time.",
     "diag.unknownEndpoint": "An edge points to the id \"{id}\", which is not in the manifest.",
@@ -475,15 +522,19 @@ const MESSAGES = {
     "word.slot": "슬롯",
     "slot.noActive": "활성 구현 없음",
     "gate.role": "출력 판정 · 교체 불가",
-    "legend.agent": "에이전트(코드)",
-    "legend.code": "블록·스텝·함수·도구·모델·검증기(코드)",
     "legend.slot": "슬롯(교체 가능 구현)",
     "legend.core": "Core(교체 불가)",
     "edge.gate": "출력 판정",
     "node.role": "역할 {role}",
     "node.swappable": "{kind} · 교체 가능",
     "node.coreFixed": "Core · 고정",
-    "node.noRole": "역할 미지정",
+    "mark.entry": "진입점",
+    "mark.cycle": "순환에 포함",
+    "mark.callers": "{count}곳에서 호출",
+    "mark.error": "오류 {count}건",
+    "mark.warning": "경고 {count}건",
+    "mark.unresolved": "미해결 호출 {count}건",
+    "mark.guarded": "권한·요구사항 선언",
     "none": "없음",
     "details.empty": "매니페스트를 불러오면 노드, 슬롯, 정책 정보가 여기에 표시됩니다. 뷰어는 흐름과 정책을 수정하지 않습니다.",
     "catalog.title": "블록 카탈로그",
@@ -578,6 +629,7 @@ const MESSAGES = {
     "view.focus": "이 노드가 닿는 곳만 보기",
     "view.collapse": "{name}: 호출 대상 접기",
     "view.expand": "{name}: 호출 대상 펼치기 ({count}개 숨김)",
+    "view.fit": "너비에 맞춤",
     "diag.empty": "매니페스트를 불러오면 진단이 표시됩니다.",
     "diag.unresolvedEdge": "미해결 간선: {from} → {to}. 실행 시 호출 대상이 달라질 수 있습니다.",
     "diag.unknownEndpoint": "간선이 매니페스트에 없는 id \"{id}\"를 가리킵니다.",
@@ -641,6 +693,20 @@ const NODE_H = 74;
 const GAP_X = 40;
 const GAP_Y = 76;
 const MARGIN = 32;
+const DUMMY_W = 14;
+const PORT_GAP = 26;
+const COMPONENT_GAP = 72;
+const WRAP_WIDTH = 1500;
+const ORDER_PASSES = 12;
+const PLACE_PASSES = 8;
+const TRANSPOSE_ROUNDS = 8;
+const ORDER_RESTARTS = 16;
+const EDGE_STUB = 12;
+const EDGE_CORNER = 10;
+const LANE_GAP = 7;
+const STRAIGHTEN_PASSES = 2;
+const LARGE_COMPONENT = 300;
+const ORDER_BUDGET = 40000;
 const WATCH_INTERVAL_MS = 1000;
 const RUN_TOKEN_HEADER = "X-Motif-Run-Token";
 const RECENT_RUN_LIMIT = 20;
@@ -663,6 +729,7 @@ const state = {
   running: false,
   selection: null,
   view: { focus: null, collapsed: new Set() },
+  fit: false,
   layout: null,
   catalogSelection: null,
   catalogFilter: "",
@@ -858,14 +925,16 @@ function buildGraph(manifest) {
   const outgoing = new Map();
   for (const id of items.keys()) { incoming.set(id, []); outgoing.set(id, []); }
   for (const e of edges) { outgoing.get(e.from).push(e.to); incoming.get(e.to).push(e.from); }
-  const agentIds = manifest.agents.map(a => a.node_id).filter(id => id && items.has(id));
+  const entryIds = manifest.agents.map(a => a.node_id).filter(id => id && items.has(id));
+  const agentIds = entryIds.slice();
   for (const n of manifest.nodes) if (n.kind === "agent" && !agentIds.includes(n.id)) agentIds.push(n.id);
   const roots = agentIds.slice();
   for (const id of items.keys()) {
     if (id !== GATE_ID && !roots.includes(id) && incoming.get(id).length === 0 && !items.get(id).isSlot) roots.push(id);
   }
   const coreLinks = manifest.hasPolicy ? agentIds.map(id => ({ from: id, to: GATE_ID, certainty: "core-link" })) : [];
-  return { items, edges, coreLinks, incoming, outgoing, agentIds, roots, hasPolicy: manifest.hasPolicy };
+  const cyclic = new Set([...items.keys()].filter(id => reachedFrom({ outgoing }, outgoing.get(id), null).has(id)));
+  return { items, edges, coreLinks, incoming, outgoing, agentIds, entryIds, roots, cyclic, hasPolicy: manifest.hasPolicy };
 }
 
 function reachedFrom(graph, starts, stopAt) {
@@ -896,61 +965,49 @@ function visibleIds(graph, view) {
 
 function layoutGraph(graph, view) {
   const visible = visibleIds(graph, view);
-  const shown = id => visible.has(id);
-  const outgoing = id => graph.outgoing.get(id).filter(shown);
-  const incoming = id => graph.incoming.get(id).filter(shown);
-  const layer = new Map();
-  const firstRow = view.focus ? [view.focus] : graph.agentIds.filter(shown);
-  const roots = view.focus ? firstRow : graph.roots.filter(shown);
-  const queue = [];
-  for (const id of roots) { layer.set(id, firstRow.includes(id) ? 0 : 1); queue.push(id); }
-  while (queue.length) {
-    const current = queue.shift();
-    for (const next of outgoing(current)) {
-      if (!layer.has(next)) { layer.set(next, layer.get(current) + 1); queue.push(next); }
-    }
-  }
-  for (const id of visible) if (id !== GATE_ID && !layer.has(id)) layer.set(id, 1);
-  let maxLayer = 0;
-  for (const value of layer.values()) maxLayer = Math.max(maxLayer, value);
   const gate = graph.hasPolicy && visible.has(GATE_ID);
-  if (gate) layer.set(GATE_ID, maxLayer + 1);
-  const layers = [];
-  for (const id of graph.items.keys()) {
-    if (!visible.has(id)) continue;
-    const index = layer.get(id);
-    (layers[index] = layers[index] || []).push(id);
-  }
-  const order = new Map();
-  layers.forEach((ids, index) => {
-    if (!ids) return;
-    if (index > 0) {
-      const position = id => {
-        const parents = incoming(id).filter(p => order.has(p));
-        if (!parents.length) return Number.MAX_SAFE_INTEGER;
-        return parents.reduce((sum, p) => sum + order.get(p), 0) / parents.length;
-      };
-      const original = new Map(ids.map((id, i) => [id, i]));
-      ids.sort((a, b) => (position(a) - position(b)) || (original.get(a) - original.get(b)));
+  const ids = [...graph.items.keys()].filter(id => visible.has(id) && id !== GATE_ID);
+  const edges = graph.edges.filter(e => visible.has(e.from) && visible.has(e.to));
+  const first = view.focus ? [view.focus] : graph.entryIds.filter(id => visible.has(id));
+  const rank = new Map();
+  for (const id of [...first, ...ids]) if (!rank.has(id)) rank.set(id, rank.size);
+  const components = componentsOf(ids, edges.filter(e => e.from !== e.to), rank);
+  const routes = new Map();
+  let x = MARGIN;
+  let y = MARGIN;
+  let bandHeight = 0;
+  let contentWidth = 0;
+  for (const component of components) {
+    const placed = layoutComponent(component.ids, component.edges, rank, new Set(first));
+    if (x > MARGIN && x + placed.width > WRAP_WIDTH) {
+      x = MARGIN;
+      y += bandHeight + GAP_Y;
+      bandHeight = 0;
     }
-    ids.forEach((id, i) => order.set(id, i - ids.length / 2));
-  });
-  const widest = Math.max(1, ...layers.filter(Boolean).map(ids => ids.length));
-  const width = MARGIN * 2 + widest * NODE_W + (widest - 1) * GAP_X + 90;
-  const contentWidth = width - 90;
-  layers.forEach((ids, index) => {
-    if (!ids) return;
-    const rowWidth = ids.length * NODE_W + (ids.length - 1) * GAP_X;
-    const startX = (contentWidth - rowWidth) / 2;
-    ids.forEach((id, i) => {
+    for (const [id, point] of placed.positions) {
       const item = graph.items.get(id);
-      item.x = startX + i * (NODE_W + GAP_X);
-      item.y = MARGIN + index * (NODE_H + GAP_Y);
-      item.layer = index;
-    });
-  });
-  const rows = maxLayer + (gate ? 2 : 1);
-  const height = MARGIN * 2 + rows * NODE_H + (rows - 1) * GAP_Y;
+      item.x = x + point.x;
+      item.y = y + point.y;
+    }
+    for (const [edge, points] of placed.routes) {
+      routes.set(edge, points.map(p => ({ x: x + p.x, y: y + p.y })));
+    }
+    contentWidth = Math.max(contentWidth, x + placed.width);
+    bandHeight = Math.max(bandHeight, placed.height);
+    x += placed.width + COMPONENT_GAP;
+  }
+  let height = y + bandHeight + MARGIN;
+  if (gate) {
+    const item = graph.items.get(GATE_ID);
+    item.x = Math.max(MARGIN, (contentWidth - NODE_W) / 2);
+    item.y = height - MARGIN + GAP_Y;
+    height = item.y + NODE_H + MARGIN;
+  }
+  contentWidth = Math.max(contentWidth, MARGIN + NODE_W) + MARGIN;
+  for (const edge of edges) {
+    if (edge.from === edge.to) routes.set(edge, null);
+  }
+  const bends = bendsOf(routes);
   const hiddenCounts = new Map();
   for (const id of view.collapsed) {
     if (visible.has(id)) hiddenCounts.set(id, [...descendantsOf(graph, id)].filter(other => !visible.has(other)).length);
@@ -958,10 +1015,358 @@ function layoutGraph(graph, view) {
   return {
     visible,
     hiddenCounts,
-    edges: graph.edges.filter(e => visible.has(e.from) && visible.has(e.to)),
+    edges,
+    routes,
+    bends,
     coreLinks: gate ? graph.coreLinks.filter(e => visible.has(e.from)) : [],
-    width, height, contentWidth
+    width: contentWidth + (gate ? 60 : 0),
+    height,
+    contentWidth
   };
+}
+
+function bendsOf(routes) {
+  const gaps = new Map();
+  const bends = new Map();
+  for (const [edge, points] of routes) {
+    if (!points) continue;
+    bends.set(edge, points.slice(1).map((to, i) => (points[i].y + to.y) / 2));
+    points.slice(1).forEach((to, i) => {
+      const from = points[i];
+      if (from.x === to.x) return;
+      const [top, bottom] = from.y < to.y ? [from, to] : [to, from];
+      const key = `${Math.round(top.y)} ${Math.round(bottom.y)}`;
+      if (!gaps.has(key)) gaps.set(key, { left: [], right: [] });
+      gaps.get(key)[bottom.x < top.x ? "left" : "right"].push({ edge, index: i, top, bottom });
+    });
+  }
+  for (const { left, right } of gaps.values()) {
+    left.sort((a, b) => a.top.x - b.top.x || a.bottom.x - b.bottom.x);
+    right.sort((a, b) => b.top.x - a.top.x || b.bottom.x - a.bottom.x);
+    const lanes = [...right, ...left];
+    const top = lanes[0].top.y + EDGE_STUB + EDGE_CORNER;
+    const bottom = lanes[0].bottom.y - EDGE_STUB - EDGE_CORNER;
+    lanes.forEach((segment, i) => {
+      bends.get(segment.edge)[segment.index] = top + (bottom - top) * (i + 1) / (lanes.length + 1);
+    });
+  }
+  return bends;
+}
+
+function componentsOf(ids, edges, rank) {
+  const parent = new Map(ids.map(id => [id, id]));
+  const find = id => {
+    while (parent.get(id) !== id) id = parent.get(id);
+    return id;
+  };
+  for (const e of edges) parent.set(find(e.from), find(e.to));
+  const groups = new Map();
+  for (const id of ids) {
+    const root = find(id);
+    if (!groups.has(root)) groups.set(root, { ids: [], edges: [] });
+    groups.get(root).ids.push(id);
+  }
+  for (const e of edges) groups.get(find(e.from)).edges.push(e);
+  const start = group => Math.min(...group.ids.map(id => rank.get(id)));
+  return [...groups.values()].sort((a, b) => start(a) - start(b));
+}
+
+function layoutComponent(ids, edges, rank, first) {
+  const byRank = list => list.slice().sort((a, b) => rank.get(a) - rank.get(b));
+  const out = new Map(ids.map(id => [id, []]));
+  const into = new Map(ids.map(id => [id, 0]));
+  for (const e of edges) { out.get(e.from).push(e.to); into.set(e.to, into.get(e.to) + 1); }
+  const state = new Map();
+  const finished = [];
+  const reversed = new Set();
+  const visit = start => {
+    const stack = [[start, out.get(start), 0]];
+    state.set(start, 1);
+    while (stack.length) {
+      const frame = stack[stack.length - 1];
+      if (frame[2] === frame[1].length) {
+        state.set(frame[0], 2);
+        finished.push(frame[0]);
+        stack.pop();
+        continue;
+      }
+      const next = frame[1][frame[2]++];
+      if (state.get(next) === 1) reversed.add(`${frame[0]}\n${next}`);
+      else if (!state.has(next)) { state.set(next, 1); stack.push([next, out.get(next), 0]); }
+    }
+  };
+  const starts = byRank(ids);
+  for (const id of [...starts.filter(id => first.has(id)), ...starts.filter(id => into.get(id) === 0), ...starts]) {
+    if (!state.has(id)) visit(id);
+  }
+  const links = edges.map(e => {
+    const flipped = reversed.has(`${e.from}\n${e.to}`);
+    return { edge: e, upper: flipped ? e.to : e.from, lower: flipped ? e.from : e.to, flipped };
+  });
+  const layer = new Map();
+  for (const id of finished.slice().reverse()) {
+    layer.set(id, Math.max(0, ...links.filter(l => l.lower === id && layer.has(l.upper)).map(l => layer.get(l.upper) + 1)));
+  }
+  const width = new Map(ids.map(id => [id, NODE_W]));
+  const above = new Map(ids.map(id => [id, []]));
+  const below = new Map(ids.map(id => [id, []]));
+  const chains = [];
+  let dummies = 0;
+  for (const link of links) {
+    const chain = [link.upper];
+    for (let index = layer.get(link.upper) + 1; index < layer.get(link.lower); index++) {
+      const dummy = `\u0000${dummies++}`;
+      layer.set(dummy, index);
+      width.set(dummy, DUMMY_W);
+      above.set(dummy, []);
+      below.set(dummy, []);
+      chain.push(dummy);
+    }
+    chain.push(link.lower);
+    for (let i = 1; i < chain.length; i++) { below.get(chain[i - 1]).push(chain[i]); above.get(chain[i]).push(chain[i - 1]); }
+    chains.push({ link, chain });
+  }
+  const layers = [];
+  const ordered = [...finished.slice().reverse(), ...chains.flatMap(c => c.chain.slice(1, -1))];
+  for (const id of ordered) (layers[layer.get(id)] = layers[layer.get(id)] || []).push(id);
+  const order = orderLayers(layers, above, below);
+  const x = placeLayers(order, width, above, below);
+  const positions = new Map();
+  straighten(order, x, width, chains);
+  const ports = portsOf(chains, x, width);
+  const columns = chains.map(({ chain }, index) => chain.map((id, i) => {
+    if (i === 0) return ports.get(`${index}\nout`);
+    if (i === chain.length - 1) return ports.get(`${index}\nin`);
+    return x.get(id) + DUMMY_W / 2;
+  }));
+  const lanes = order.map(() => 0);
+  chains.forEach(({ chain }, index) => chain.slice(1).forEach((id, i) => {
+    if (Math.abs(columns[index][i + 1] - columns[index][i]) >= 1) lanes[layer.get(chain[i])]++;
+  }));
+  const rowTop = [0];
+  for (let index = 1; index < order.length; index++) {
+    const gap = Math.max(GAP_Y, 2 * (EDGE_STUB + EDGE_CORNER) + (lanes[index - 1] + 1) * LANE_GAP);
+    rowTop.push(rowTop[index - 1] + NODE_H + gap);
+  }
+  let right = 0;
+  for (const row of order) for (const id of row) right = Math.max(right, x.get(id) + width.get(id));
+  for (const id of ids) positions.set(id, { x: x.get(id), y: rowTop[layer.get(id)] });
+  const routes = new Map();
+  chains.forEach(({ link, chain }, index) => {
+    const points = [{ x: columns[index][0], y: rowTop[layer.get(link.upper)] + NODE_H }];
+    chain.slice(1, -1).forEach((dummy, i) => {
+      const center = columns[index][i + 1];
+      points.push({ x: center, y: rowTop[layer.get(dummy)] }, { x: center, y: rowTop[layer.get(dummy)] + NODE_H });
+    });
+    points.push({ x: columns[index][chain.length - 1], y: rowTop[layer.get(link.lower)] });
+    routes.set(link.edge, link.flipped ? points.reverse() : points);
+  });
+  return { positions, routes, width: right, height: rowTop[order.length - 1] + NODE_H };
+}
+
+function crossings(upper, lower, below) {
+  const position = new Map(lower.map((id, i) => [id, i]));
+  const ends = [];
+  for (const id of upper) {
+    const own = below.get(id).map(next => position.get(next)).sort((x, y) => x - y);
+    ends.push(own);
+  }
+  let count = 0;
+  for (let a = 0; a < ends.length; a++) {
+    for (let b = a + 1; b < ends.length; b++) {
+      for (const x of ends[a]) for (const y of ends[b]) if (x > y) count++;
+    }
+  }
+  return count;
+}
+
+function pairCrossings(left, right, neighbours, position) {
+  let count = 0;
+  for (const a of neighbours.get(left)) for (const b of neighbours.get(right)) if (position.get(a) > position.get(b)) count++;
+  return count;
+}
+
+function transpose(order, above, below) {
+  const position = new Map();
+  for (const row of order) row.forEach((id, i) => position.set(id, i));
+  let improved = true;
+  for (let round = 0; improved && round < TRANSPOSE_ROUNDS; round++) {
+    improved = false;
+    for (const row of order) {
+      for (let i = 0; i + 1 < row.length; i++) {
+        const [u, v] = [row[i], row[i + 1]];
+        const kept = pairCrossings(u, v, above, position) + pairCrossings(u, v, below, position);
+        const swapped = pairCrossings(v, u, above, position) + pairCrossings(v, u, below, position);
+        if (swapped < kept) {
+          row[i] = v;
+          row[i + 1] = u;
+          position.set(v, i);
+          position.set(u, i + 1);
+          improved = true;
+        }
+      }
+    }
+  }
+}
+
+function sift(order, above, below) {
+  const position = new Map();
+  for (const row of order) row.forEach((id, i) => position.set(id, i));
+  const between = (left, right) =>
+    pairCrossings(left, right, above, position) + pairCrossings(left, right, below, position);
+  for (const row of order) {
+    for (const id of row.slice()) {
+      const others = row.filter(other => other !== id);
+      let cost = others.reduce((sum, other) => sum + between(id, other), 0);
+      let bestCost = cost;
+      let bestIndex = 0;
+      others.forEach((other, i) => {
+        cost += between(other, id) - between(id, other);
+        if (cost < bestCost) { bestCost = cost; bestIndex = i + 1; }
+      });
+      const current = row.indexOf(id);
+      const currentCost = others.slice(0, current).reduce((sum, other) => sum + between(other, id), 0)
+        + others.slice(current).reduce((sum, other) => sum + between(id, other), 0);
+      if (bestCost >= currentCost) continue;
+      others.splice(bestIndex, 0, id);
+      others.forEach((other, i) => { row[i] = other; position.set(other, i); });
+    }
+  }
+}
+
+function shuffled(layers, seed) {
+  let value = seed;
+  const random = () => {
+    value = (value * 1103515245 + 12345) % 2147483648;
+    return value / 2147483648;
+  };
+  return layers.map(row => {
+    const copy = row.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  });
+}
+
+function orderLayers(layers, above, below) {
+  const size = layers.reduce((sum, row) => sum + row.length, 0);
+  const restarts = Math.min(ORDER_RESTARTS, Math.floor(ORDER_BUDGET / (size * size)));
+  const passes = size > LARGE_COMPONENT ? ORDER_PASSES / 3 : ORDER_PASSES;
+  const starts = [layers, ...Array.from({ length: restarts }, (_, i) => shuffled(layers, i + 1))];
+  const total = rows => rows.slice(1).reduce((sum, row, i) => sum + crossings(rows[i], row, below), 0);
+  const sortBy = (row, neighbours, reference) => {
+    const position = new Map(reference.map((id, i) => [id, i]));
+    const keyed = row.map((id, i) => {
+      const linked = neighbours.get(id).map(other => position.get(other)).sort((x, y) => x - y);
+      const middle = linked.length ? (linked[(linked.length - 1) >> 1] + linked[linked.length >> 1]) / 2 : i;
+      const mean = linked.length ? linked.reduce((sum, value) => sum + value, 0) / linked.length : i;
+      return { id, key: (middle + mean) / 2, index: i };
+    });
+    keyed.sort((a, b) => (a.key - b.key) || (a.index - b.index));
+    return keyed.map(k => k.id);
+  };
+  let best = null;
+  let bestCount = Infinity;
+  for (const start of starts) {
+    const order = start.map(row => row.slice());
+    for (let pass = 0; pass < passes && bestCount > 0; pass++) {
+      if (pass % 2 === 0) for (let i = 1; i < order.length; i++) order[i] = sortBy(order[i], above, order[i - 1]);
+      else for (let i = order.length - 2; i >= 0; i--) order[i] = sortBy(order[i], below, order[i + 1]);
+      sift(order, above, below);
+      transpose(order, above, below);
+      const count = total(order);
+      if (count < bestCount) { bestCount = count; best = order.map(row => row.slice()); }
+    }
+  }
+  return best;
+}
+
+function placeLayers(order, width, above, below) {
+  const x = new Map();
+  for (const row of order) {
+    let left = 0;
+    for (const id of row) { x.set(id, left); left += width.get(id) + GAP_X; }
+  }
+  const center = id => x.get(id) + width.get(id) / 2;
+  const settle = (row, wanted) => {
+    const gap = (i, j) => (width.get(row[i]) + width.get(row[j])) / 2 + GAP_X;
+    const fromLeft = [];
+    row.forEach((id, i) => { fromLeft[i] = i ? Math.max(wanted[i], fromLeft[i - 1] + gap(i - 1, i)) : wanted[i]; });
+    const fromRight = [];
+    for (let i = row.length - 1; i >= 0; i--) {
+      fromRight[i] = i < row.length - 1 ? Math.min(wanted[i], fromRight[i + 1] - gap(i, i + 1)) : wanted[i];
+    }
+    row.forEach((id, i) => x.set(id, (fromLeft[i] + fromRight[i]) / 2 - width.get(id) / 2));
+  };
+  for (let pass = 0; pass < PLACE_PASSES; pass++) {
+    const rows = pass % 2 === 0 ? order.map((row, i) => i) : order.map((row, i) => order.length - 1 - i);
+    for (const index of rows) {
+      const row = order[index];
+      const wanted = row.map(id => {
+        const primary = pass % 2 === 0 ? above.get(id) : below.get(id);
+        const linked = primary.length ? primary : [...above.get(id), ...below.get(id)];
+        return linked.length ? linked.reduce((s, other) => s + center(other), 0) / linked.length : center(id);
+      });
+      settle(row, wanted);
+    }
+  }
+  const leftmost = Math.min(...[...x.keys()].map(id => x.get(id)));
+  for (const id of x.keys()) x.set(id, x.get(id) - leftmost);
+  return x;
+}
+
+function straighten(order, x, width, chains) {
+  const entering = new Map();
+  chains.forEach(({ chain }, index) => chain.slice(1).forEach((id, i) => {
+    if (!entering.has(id)) entering.set(id, []);
+    entering.get(id).push({ from: chain[i], index, last: i === chain.length - 2 });
+  }));
+  for (let pass = 0; pass < STRAIGHTEN_PASSES; pass++) {
+    for (const row of order.slice(1)) {
+      const ports = portsOf(chains, x, width);
+      row.forEach((id, i) => {
+        const links = entering.get(id) || [];
+        if (links.length !== 1) return;
+        const source = links[0].from;
+        const start = width.get(source) === DUMMY_W ? x.get(source) + DUMMY_W / 2 : ports.get(`${links[0].index}\nout`);
+        const wanted = start - width.get(id) / 2;
+        const gap = (a, b) => (width.get(a) + width.get(b)) / 2 + GAP_X;
+        const center = wanted + width.get(id) / 2;
+        const left = i > 0 ? x.get(row[i - 1]) + width.get(row[i - 1]) / 2 + gap(row[i - 1], id) : -Infinity;
+        const right = i + 1 < row.length ? x.get(row[i + 1]) + width.get(row[i + 1]) / 2 - gap(id, row[i + 1]) : Infinity;
+        if (center >= left && center <= right) x.set(id, wanted);
+      });
+    }
+  }
+  const leftmost = Math.min(...[...x.keys()].map(id => x.get(id)));
+  for (const id of x.keys()) x.set(id, x.get(id) - leftmost);
+}
+
+function portsOf(chains, x, width) {
+  const sides = new Map();
+  const attach = (id, side, other, index) => {
+    const key = `${id}\n${side}`;
+    if (!sides.has(key)) sides.set(key, []);
+    sides.get(key).push({ other, index, side });
+  };
+  chains.forEach(({ chain }, index) => {
+    attach(chain[0], "out", chain[1], index);
+    attach(chain[chain.length - 1], "in", chain[chain.length - 2], index);
+  });
+  const center = id => x.get(id) + width.get(id) / 2;
+  const ports = new Map();
+  for (const [key, attached] of sides) {
+    const id = key.split("\n")[0];
+    attached.sort((a, b) => (center(a.other) - center(b.other)) || (a.index - b.index));
+    const spread = Math.min(width.get(id) - 48, (attached.length - 1) * PORT_GAP);
+    attached.forEach((port, i) => {
+      const offset = attached.length > 1 ? -spread / 2 + (spread * i) / (attached.length - 1) : 0;
+      ports.set(`${port.index}\n${port.side}`, center(id) + offset);
+    });
+  }
+  return ports;
 }
 
 function pathTo(graph, id) {
@@ -1036,29 +1441,71 @@ function shortName(value) {
 
 function edgePath(graph, layout, edge) {
   const a = graph.items.get(edge.from);
-  const b = graph.items.get(edge.to);
   if (edge.certainty === "core-link") {
-    const sx = a.x + NODE_W;
-    const sy = a.y + NODE_H / 2;
+    const b = graph.items.get(edge.to);
+    const sx = a.x + NODE_W - 24;
+    const lane = a.y - 14;
     const tx = b.x + NODE_W;
     const ty = b.y + NODE_H / 2;
-    const side = layout.contentWidth + 20;
-    return { d: `M ${sx} ${sy} H ${side - 12} Q ${side} ${sy} ${side} ${sy + 12} V ${ty - 12} Q ${side} ${ty} ${side - 12} ${ty} H ${tx + 6}`, mid: { x: side, y: (sy + ty) / 2 } };
+    const side = layout.contentWidth + 16;
+    return { d: `M ${sx} ${a.y} V ${lane + 8} Q ${sx} ${lane} ${sx + 8} ${lane} H ${side - 12} Q ${side} ${lane} ${side} ${lane + 12} V ${ty - 12} Q ${side} ${ty} ${side - 12} ${ty} H ${tx + 6}`, mid: { x: side, y: (lane + ty) / 2 } };
   }
-  if (b.layer > a.layer) {
-    const sx = a.x + NODE_W / 2;
-    const sy = a.y + NODE_H;
-    const tx = b.x + NODE_W / 2;
-    const ty = b.y - 4;
-    const cy = (sy + ty) / 2;
-    return { d: `M ${sx} ${sy} C ${sx} ${cy}, ${tx} ${cy}, ${tx} ${ty}`, mid: { x: (sx + tx) / 2, y: cy } };
+  const points = layout.routes.get(edge);
+  if (!points) {
+    const sx = a.x + NODE_W;
+    const top = a.y + NODE_H * 0.3;
+    const bottom = a.y + NODE_H * 0.7;
+    return { d: `M ${sx} ${top} C ${sx + 44} ${top - 10}, ${sx + 40} ${bottom}, ${sx + 4} ${bottom}`, mid: { x: sx + 34, y: a.y + NODE_H / 2 } };
   }
-  const sx = a.x;
-  const sy = a.y + NODE_H / 2;
-  const tx = b.x;
-  const ty = b.y + NODE_H / 2;
-  const bend = Math.min(a.x, b.x) - 36;
-  return { d: `M ${sx} ${sy} C ${bend} ${sy}, ${bend} ${ty}, ${tx - 4} ${ty}`, mid: { x: bend + 8, y: (sy + ty) / 2 } };
+  const bends = layout.bends.get(edge);
+  const ends = points.slice();
+  const last = ends.length - 1;
+  ends[last] = { x: ends[last].x, y: ends[last].y + (ends[last].y > ends[last - 1].y ? -1 : 1) };
+  let d = `M ${ends[0].x} ${ends[0].y}`;
+  for (let i = 1; i < ends.length; i++) {
+    const from = ends[i - 1];
+    const to = ends[i];
+    if (from.x === to.x) {
+      d += ` L ${to.x} ${to.y}`;
+      continue;
+    }
+    const down = Math.sign(to.y - from.y);
+    const across = Math.sign(to.x - from.x);
+    const lane = bends[i - 1];
+    const corner = Math.min(EDGE_CORNER, Math.abs(to.x - from.x) / 2);
+    if (corner < EDGE_CORNER) {
+      d += ` L ${from.x} ${lane - down * EDGE_CORNER} C ${from.x} ${lane}, ${to.x} ${lane}, ${to.x} ${lane + down * EDGE_CORNER} L ${to.x} ${to.y}`;
+      continue;
+    }
+    d += ` L ${from.x} ${lane - down * corner} Q ${from.x} ${lane} ${from.x + across * corner} ${lane}`
+      + ` L ${to.x - across * corner} ${lane} Q ${to.x} ${lane} ${to.x} ${lane + down * corner} L ${to.x} ${to.y}`;
+  }
+  const half = Math.floor(last / 2);
+  const mid = { x: (ends[half].x + ends[half + 1].x) / 2, y: ends[half].x === ends[half + 1].x ? (ends[half].y + ends[half + 1].y) / 2 : bends[half] };
+  return { d, mid };
+}
+
+function legendKinds() {
+  const present = new Set(state.manifest ? state.manifest.nodes.map(n => n.kind) : []);
+  return ["agent", "block", "step", "function", "registered", "tool", "model", "verifier"].filter(kind => present.has(kind));
+}
+
+function legendIcon(kind) {
+  return svgEl("svg", { width: 18, height: 18, viewBox: "0 0 26 26", class: `icon k-${kind}`, "aria-hidden": "true" }, kindIcon(kind, 0, 0));
+}
+
+function legendMarks() {
+  if (!state.graph) return [];
+  const present = new Set();
+  for (const item of state.graph.items.values()) for (const mark of marksOf(item)) present.add(mark.name);
+  return MARK_ORDER.filter(name => present.has(name));
+}
+
+function legendMark(name) {
+  return svgEl("svg", { width: 18, height: 18, viewBox: "0 0 18 18", class: `mark m-${name}`, "aria-hidden": "true" }, [
+    svgEl("rect", { class: "plate", x: 1, y: 1, width: 16, height: 16, rx: 8 }),
+    markGlyph(name, 1, 1)
+  ]);
 }
 
 function renderLegend() {
@@ -1071,13 +1518,17 @@ function renderLegend() {
     return el("span", null, [s, " " + label]);
   };
   appendChildren(legend, [
-    el("span", null, [el("span", { class: "swatch agent" }), t("legend.agent")]),
-    el("span", null, [el("span", { class: "swatch" }), t("legend.code")]),
-    el("span", null, [el("span", { class: "swatch slot" }), t("legend.slot")]),
-    state.manifest && state.manifest.hasPolicy ? el("span", null, [el("span", { class: "swatch core" }), t("legend.core")]) : null,
+    ...legendKinds().map(kind => el("span", null, [legendIcon(kind), KIND_LABELS[kind]])),
+    el("span", null, [legendIcon("tool-slot"), t("legend.slot")]),
+    state.manifest && state.manifest.hasPolicy ? el("span", null, [legendIcon("core"), t("legend.core")]) : null,
+    ...legendMarks().map(mark => el("span", null, [legendMark(mark), t(`mark.${mark}`, { count: "N" })])),
     line("confirmed", CERTAINTY_LABELS.confirmed),
     line("possible", CERTAINTY_LABELS.possible),
-    line("unresolved", CERTAINTY_LABELS.unresolved)
+    line("unresolved", CERTAINTY_LABELS.unresolved),
+    el("button", {
+      class: "fit", type: "button", text: t("view.fit"), "aria-pressed": state.fit ? "true" : "false",
+      on: { click: () => { state.fit = !state.fit; renderLegend(); renderGraph(); } }
+    })
   ]);
 }
 
@@ -1096,8 +1547,9 @@ function renderGraph() {
   svg.setAttribute("width", String(graph.width));
   svg.setAttribute("height", String(graph.height));
   svg.setAttribute("viewBox", `0 0 ${graph.width} ${graph.height}`);
+  svg.style.cssText = state.fit ? `width:100%;height:auto;max-width:${graph.width}px` : "";
   const defs = svgEl("defs");
-  for (const cls of ["confirmed", "unresolved", "core-link"]) {
+  for (const cls of ["confirmed", "unresolved", "core-link", "related"]) {
     defs.appendChild(svgEl("marker", {
       id: `arrow-${cls}`, viewBox: "0 0 10 10", refX: 9, refY: 5,
       markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse"
@@ -1106,37 +1558,138 @@ function renderGraph() {
   svg.appendChild(defs);
   const edgeLayer = svgEl("g", { "aria-hidden": "true" });
   const labelLayer = svgEl("g", { "aria-hidden": "true" });
+  const selected = graph.visible.has(state.selection) ? state.selection : null;
+  const near = new Set(selected ? [selected] : []);
+  for (const edge of graph.edges) {
+    if (edge.from === selected) near.add(edge.to);
+    if (edge.to === selected) near.add(edge.from);
+  }
   for (const edge of [...graph.edges, ...graph.coreLinks]) {
     const { d, mid } = edgePath(state.graph, graph, edge);
-    const markerClass = edge.certainty === "possible" ? "confirmed" : edge.certainty;
+    const related = selected && (edge.from === selected || edge.to === selected);
+    const emphasis = !selected ? "" : related ? " related" : " faded";
+    const markerClass = related ? "related" : edge.certainty === "possible" ? "confirmed" : edge.certainty;
     edgeLayer.appendChild(svgEl("path", {
-      d, class: `edge ${edge.certainty}`, "marker-end": `url(#arrow-${markerClass})`,
+      d, class: `edge ${edge.certainty}${emphasis}`, "marker-end": `url(#arrow-${markerClass})`,
       "data-from": edge.from, "data-to": edge.to
     }));
     const label = edge.certainty === "unresolved" ? CERTAINTY_LABELS.unresolved : edge.certainty === "core-link" ? t("edge.gate") : null;
     if (label) {
       const fill = edge.certainty === "core-link" ? "var(--core-border)" : null;
-      labelLayer.appendChild(svgEl("rect", { x: mid.x - 30, y: mid.y - 9, width: 60, height: 17, rx: 4, class: "edge-label-bg" }));
-      labelLayer.appendChild(svgEl("text", { x: mid.x, y: mid.y + 4, "text-anchor": "middle", class: "edge-label", style: fill ? `fill:${fill}` : null, text: label }));
+      labelLayer.appendChild(svgEl("rect", { x: mid.x - 30, y: mid.y - 9, width: 60, height: 17, rx: 4, class: `edge-label-bg${emphasis}` }));
+      labelLayer.appendChild(svgEl("text", { x: mid.x, y: mid.y + 4, "text-anchor": "middle", class: `edge-label${emphasis}`, style: fill ? `fill:${fill}` : null, text: label }));
     }
   }
   svg.appendChild(edgeLayer);
   svg.appendChild(labelLayer);
   const nodeLayer = svgEl("g");
   for (const item of state.graph.items.values()) {
-    if (graph.visible.has(item.id)) nodeLayer.appendChild(renderNode(item));
+    if (graph.visible.has(item.id)) nodeLayer.appendChild(renderNode(item, selected && !near.has(item.id)));
   }
   svg.appendChild(nodeLayer);
 }
 
-function renderNode(item) {
+function whereOf(item) {
+  const location = item.data && item.data.location;
+  if (location && location.file) return `${location.file.split("/").pop()}${location.line ? `:${location.line}` : ""}`;
+  const owner = item.id.slice(0, Math.max(0, item.id.length - (item.label || "").length - 1));
+  return item.ghost ? "" : owner;
+}
+
+const KIND_GLYPHS = {
+  agent: { line: ["M4 6.5h8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z", "M8 6.5V3.8"], solid: ["M5.4 10a1 1 0 1 0 2 0a1 1 0 1 0-2 0z", "M8.6 10a1 1 0 1 0 2 0a1 1 0 1 0-2 0z", "M7 2.8a1 1 0 1 0 2 0a1 1 0 1 0-2 0z"] },
+  block: { line: ["M8 2l5.5 3v6L8 14l-5.5-3V5z", "M2.5 5L8 8l5.5-3", "M8 8v6"] },
+  step: { line: ["M3 8h9.5", "M9 4.5L12.5 8 9 11.5"] },
+  function: { line: ["M11.5 2.5c-2 0-2.7 1-3 3l-1.2 6.5c-.3 1.7-1 2.2-2.8 2.2", "M5.5 6.8h5.5"] },
+  registered: { line: ["M6 2v3.5", "M10 2v3.5", "M4 5.5h8V8a4 4 0 0 1-8 0z", "M8 12v2.5"] },
+  tool: { line: ["M10.6 2.4a3.2 3.2 0 0 0-3.1 4.3L2.9 11.3a1.3 1.3 0 0 0 1.8 1.8l4.6-4.6a3.2 3.2 0 0 0 4.3-3.1l-2 2-2-.5-.5-2z"] },
+  model: { solid: ["M8 1.5l1.6 4.9 4.9 1.6-4.9 1.6L8 14.5l-1.6-4.9L1.5 8l4.9-1.6z"] },
+  verifier: { line: ["M8 1.8l5 2v4c0 3.2-2.2 5.3-5 6.4-2.8-1.1-5-3.2-5-6.4v-4z", "M5.6 8.1l1.7 1.7 3.2-3.3"] },
+  slot: { line: ["M3 5.5h9.5", "M10.5 3.3l2.2 2.2-2.2 2.2", "M13 10.5H3.5", "M5.5 8.3l-2.2 2.2 2.2 2.2"] },
+  core: { line: ["M4 7.3h8v6.2H4z", "M5.8 7.3V5.4a2.2 2.2 0 0 1 4.4 0v1.9"] },
+  unknown: { line: ["M5.9 6a2.1 2.1 0 1 1 3 1.9c-.6.3-.9.8-.9 1.5v.5"], solid: ["M7.2 12.4a.8.8 0 1 0 1.6 0a.8.8 0 1 0-1.6 0z"] }
+};
+const MARK_GLYPHS = {
+  entry: { solid: ["M5.5 3.5l7 4.5-7 4.5z"] },
+  cycle: { line: ["M12.5 8a4.5 4.5 0 1 1-1.3-3.2", "M11.5 2.3v2.8H8.7"] },
+  callers: { line: ["M8 2.5v8.5", "M4.5 7.5L8 11l3.5-3.5", "M4 13.5h8"] },
+  warning: { line: ["M8 2.5l6 10.5H2z", "M8 6.5v3"], solid: ["M7.3 11.3a.7.7 0 1 0 1.4 0a.7.7 0 1 0-1.4 0z"] },
+  error: { line: ["M8 2.5l6 10.5H2z", "M8 6.5v3"], solid: ["M7.3 11.3a.7.7 0 1 0 1.4 0a.7.7 0 1 0-1.4 0z"] },
+  unresolved: { line: KIND_GLYPHS.unknown.line, solid: KIND_GLYPHS.unknown.solid },
+  guarded: { line: ["M8 1.8l5 2v4c0 3.2-2.2 5.3-5 6.4-2.8-1.1-5-3.2-5-6.4v-4z", "M8 5.5v3.5"] }
+};
+const MARK_ORDER = ["entry", "cycle", "callers", "error", "warning", "unresolved", "guarded"];
+const MARK_SIZE = 18;
+
+function glyphOf(glyph, x, y, scale) {
+  const transform = `translate(${x} ${y}) scale(${scale})`;
+  return [
+    ...(glyph.line || []).map(d => svgEl("path", { class: "line", d, transform })),
+    ...(glyph.solid || []).map(d => svgEl("path", { class: "solid", d, transform }))
+  ];
+}
+
+function kindIcon(kind, x, y) {
+  const name = kind.endsWith("-slot") ? "slot" : KIND_GLYPHS[kind] ? kind : "unknown";
+  return [
+    svgEl("rect", { class: "plate", x, y, width: 26, height: 26, rx: 7 }),
+    ...glyphOf(KIND_GLYPHS[name], x + 5, y + 5, 1)
+  ];
+}
+
+function markGlyph(name, x, y) {
+  return svgEl("g", null, glyphOf(MARK_GLYPHS[name], x + 2.4, y + 2.4, 0.7));
+}
+
+function marksOf(item) {
+  const graph = state.graph;
+  const marks = [];
+  if (graph.entryIds.includes(item.id)) marks.push({ name: "entry" });
+  if (graph.cyclic.has(item.id)) marks.push({ name: "cycle" });
+  const callers = new Set(graph.incoming.get(item.id)).size;
+  if (callers >= 2) marks.push({ name: "callers", count: callers });
+  const diagnostics = state.manifest.diagnostics.filter(d => d.node_id === item.id);
+  const errors = diagnostics.filter(d => d.level === "error").length;
+  const warnings = diagnostics.filter(d => d.level === "warning").length;
+  if (errors) marks.push({ name: "error", count: errors });
+  if (warnings) marks.push({ name: "warning", count: warnings });
+  const unresolved = graph.edges.filter(e => e.from === item.id && e.certainty === "unresolved").length;
+  if (unresolved) marks.push({ name: "unresolved", count: unresolved });
+  const data = item.isSlot || !item.data ? null : item.data;
+  if (data && (data.permission || data.requires.length || data.grants.length)) marks.push({ name: "guarded" });
+  return marks;
+}
+
+function renderMarks(marks) {
+  const group = svgEl("g", { "aria-hidden": "true" });
+  let right = NODE_W - 8;
+  for (const mark of marks.slice().reverse()) {
+    const label = mark.count ? String(mark.count) : "";
+    const width = MARK_SIZE + (label ? label.length * 6.5 + 3 : 0);
+    const x = right - width;
+    const y = NODE_H - MARK_SIZE - 7;
+    group.appendChild(svgEl("g", { class: `mark m-${mark.name}` }, [
+      svgEl("title", { text: t(`mark.${mark.name}`, { count: mark.count || 0 }) }),
+      svgEl("rect", { class: "plate", x, y, width, height: MARK_SIZE, rx: MARK_SIZE / 2 }),
+      markGlyph(mark.name, x, y),
+      label ? svgEl("text", { x: x + MARK_SIZE - 2, y: y + 13, text: label }) : null
+    ]));
+    right = x - 4;
+  }
+  return { group, width: NODE_W - 8 - right };
+}
+
+function renderNode(item, faded) {
   const classes = ["node", `k-${item.kind}`];
+  if (faded) classes.push("faded");
   if (item.isSlot) classes.push("slot");
   if (item.core) classes.push("core");
   if (item.ghost) classes.push("ghost");
   if (state.selection === item.id) classes.push("selected");
   const kindLabel = KIND_LABELS[item.kind] || item.kind;
-  const accessible = [kindLabel, item.label, item.role ? t("node.role", { role: item.role }) : ""].filter(Boolean).join(", ");
+  const marks = marksOf(item);
+  const markLabels = marks.map(mark => t(`mark.${mark.name}`, { count: mark.count || 0 }));
+  const accessible = [kindLabel, item.label, item.role ? t("node.role", { role: item.role }) : "", ...markLabels].filter(Boolean).join(", ");
   const group = svgEl("g", {
     class: classes.join(" "), tabindex: 0, role: "button",
     "aria-label": accessible, "aria-pressed": state.selection === item.id ? "true" : "false",
@@ -1148,14 +1701,20 @@ function renderNode(item) {
       }
     }
   });
-  group.appendChild(svgEl("title", { text: `${item.id}\n${kindLabel}` }));
+  group.appendChild(svgEl("title", { text: [item.id, kindLabel, ...markLabels].join("\n") }));
   group.appendChild(svgEl("rect", { class: "focus-ring", x: -5, y: -5, width: NODE_W + 10, height: NODE_H + 10, rx: 12 }));
   group.appendChild(svgEl("rect", { class: "frame", width: NODE_W, height: NODE_H, rx: item.isSlot ? 4 : 9 }));
   if (item.core) group.appendChild(svgEl("rect", { class: "inner", x: 4, y: 4, width: NODE_W - 8, height: NODE_H - 8, rx: 6 }));
+  group.appendChild(svgEl("g", { class: "icon", "aria-hidden": "true" }, kindIcon(item.kind, 10, 9)));
   const kindText = item.isSlot ? t("node.swappable", { kind: kindLabel }) : item.core ? t("node.coreFixed") : kindLabel;
-  group.appendChild(svgEl("text", { x: 12, y: 18, class: "kind", text: kindText }));
-  group.appendChild(svgEl("text", { x: 12, y: 38, "font-weight": 600, text: shorten(item.label || item.id, 26) }));
-  group.appendChild(svgEl("text", { x: 12, y: 56, class: "role", text: item.role ? shorten(item.role, 32) : t("node.noRole") }));
+  group.appendChild(svgEl("text", { x: 44, y: 19, class: "kind", text: shorten(kindText, 24) }));
+  group.appendChild(svgEl("text", { x: 44, y: 36, "font-weight": 600, text: shorten(item.label || item.id, 21) }));
+  const badges = renderMarks(marks);
+  const room = Math.max(8, Math.floor((NODE_W - 22 - badges.width) / 6.3));
+  group.appendChild(item.role
+    ? svgEl("text", { x: 12, y: 61, class: "role", text: shorten(item.role, room) })
+    : svgEl("text", { x: 12, y: 61, class: "where", text: shorten(whereOf(item), room) }));
+  group.appendChild(badges.group);
   if (state.graph.outgoing.get(item.id).length) group.appendChild(renderToggle(item));
   return group;
 }

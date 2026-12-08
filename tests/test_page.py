@@ -139,3 +139,35 @@ def test_selecting_a_hidden_node_reveals_it_and_a_reload_keeps_the_view() -> Non
     page = viewer_html()
     assert "function select(id) {\n  reveal(id);" in page
     assert "collapsed: new Set([...view.collapsed].filter(kept))" in page
+
+
+def test_the_viewer_lays_out_layers_without_crossing_back_through_nodes() -> None:
+    page = viewer_html()
+    assert "function layoutComponent(ids, edges, rank, first)" in page
+    assert "if (state.get(next) === 1) reversed.add(" in page
+    assert "function orderLayers(layers, above, below)" in page
+    assert '"view.fit": "Fit to width"' in page and '"view.fit": "너비에 맞춤"' in page
+    assert 'related ? " related" : " faded"' in page
+
+
+def test_the_viewer_reorders_layers_until_no_swap_or_move_removes_a_crossing() -> None:
+    page = viewer_html()
+    assert "function sift(order, above, below)" in page
+    assert "function transpose(order, above, below)" in page
+    assert "shuffled(layers, i + 1)" in page
+    assert "function bendsOf(routes)" in page
+
+
+def test_the_viewer_routes_edges_in_lanes_with_straight_ends() -> None:
+    page = viewer_html()
+    assert "function straighten(order, x, width, chains)" in page
+    assert "Math.sign(to.y - from.y)" in page
+    assert "2 * (EDGE_STUB + EDGE_CORNER) + (lanes[index - 1] + 1) * LANE_GAP" in page
+
+
+def test_the_viewer_marks_node_kinds_with_icons_and_states_with_badges() -> None:
+    page = viewer_html()
+    assert "const KIND_GLYPHS = {" in page
+    assert "function marksOf(item)" in page
+    assert '"entry", "cycle", "callers", "error", "warning", "unresolved", "guarded"' in page
+    assert "reachedFrom({ outgoing }, outgoing.get(id), null).has(id)" in page
