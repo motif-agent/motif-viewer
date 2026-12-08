@@ -672,6 +672,7 @@ const ORDER_RESTARTS = 16;
 const BEND_LOW = 0.3;
 const BEND_HIGH = 0.7;
 const LARGE_COMPONENT = 300;
+const ORDER_BUDGET = 40000;
 const WATCH_INTERVAL_MS = 1000;
 const RUN_TOKEN_HEADER = "X-Motif-Run-Token";
 const RECENT_RUN_LIMIT = 20;
@@ -1201,7 +1202,8 @@ function shuffled(layers, seed) {
 
 function orderLayers(layers, above, below) {
   const size = layers.reduce((sum, row) => sum + row.length, 0);
-  const restarts = size > LARGE_COMPONENT ? 2 : ORDER_RESTARTS;
+  const restarts = Math.min(ORDER_RESTARTS, Math.floor(ORDER_BUDGET / (size * size)));
+  const passes = size > LARGE_COMPONENT ? ORDER_PASSES / 3 : ORDER_PASSES;
   const starts = [layers, ...Array.from({ length: restarts }, (_, i) => shuffled(layers, i + 1))];
   const total = rows => rows.slice(1).reduce((sum, row, i) => sum + crossings(rows[i], row, below), 0);
   const sortBy = (row, neighbours, reference) => {
@@ -1219,7 +1221,7 @@ function orderLayers(layers, above, below) {
   let bestCount = Infinity;
   for (const start of starts) {
     const order = start.map(row => row.slice());
-    for (let pass = 0; pass < ORDER_PASSES && bestCount > 0; pass++) {
+    for (let pass = 0; pass < passes && bestCount > 0; pass++) {
       if (pass % 2 === 0) for (let i = 1; i < order.length; i++) order[i] = sortBy(order[i], above, order[i - 1]);
       else for (let i = order.length - 2; i >= 0; i--) order[i] = sortBy(order[i], below, order[i + 1]);
       sift(order, above, below);
