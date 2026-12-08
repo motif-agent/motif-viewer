@@ -293,7 +293,11 @@ The step needs a Python that can import your agents, so install your dependencie
 motif-viewer manifest my_agent:rag --format mermaid
 ```
 
-The output is a Mermaid `flowchart` that GitHub, GitLab and most documentation sites render inside a ` ```mermaid ` block, so the graph can live in a README or a design document. Agents are stadiums, tools are subroutines, models are hexagons, `possible` and `unresolved` edges are dotted, and unresolved targets are flags.
+The output is a Mermaid `flowchart`. Put it in a ` ```mermaid ` block and GitHub draws it, so the graph can live in a README or a design document.
+
+### Read a deep graph
+
+The `−` button on a node folds what it calls, and the folded node shows how many nodes it hides (`+5`). A node that another visible node also calls stays on screen. "Show only what this node reaches" in a node's details draws that node and what it calls, with the path from its agent above the graph; "Show all" goes back. Choosing a hidden node, for example in the diagnostics, unfolds it. `dev` keeps the view when it redraws.
 
 ### Publish a static viewer
 
@@ -351,7 +355,7 @@ validate_manifest(manifest)
 | `diff.py` | Compares two manifests and reports the change as text or Markdown. |
 | `cli.py` | The `manifest`, `dev`, `page` and `diff` commands. |
 | `action.yml`, `action/structure_diff.sh` | The GitHub Action that reports structure changes on pull requests. |
-| `index.html` | The viewer: graph, details, diagnostics and, when served with a run endpoint, the run panel, in one file, in English and Korean. |
+| `index.html` | The viewer: graph with folding and focus, details, diagnostics and, when served with a run endpoint, the run panel, in one file, in English and Korean. |
 
 <br>
 
@@ -381,6 +385,7 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 - [x] A GitHub Action posts the structure change of each pull request as one comment
 - [x] Method calls on objects whose class the code states are followed: locals built from a class or annotated with one, and attributes set once in `__init__`
 - [x] Calls that cannot be traced are reported (`untracked_call`), and calling the result of a call, such as `getattr(o, name)()` or `TOOLS.get(name)()`, is `unresolved`
+- [x] The viewer folds what a node calls with the button on the node, shows only what a node reaches from its details, and shows the path from the agent above the graph
 
 **Changed in 0.2.1**
 

@@ -28,7 +28,7 @@ build_base_manifest() {
     if build_manifest "$1" /dev/null "$reference" 2> /dev/null; then
       present+=("$reference")
     else
-      echo "::notice::action/structure_diff.sh: $reference does not load on the base commit; its nodes count as added"
+      echo "::notice::action/structure_diff.sh: $reference: does not load on the base commit; its nodes count as added"
     fi
   done
   if [ "${#present[@]}" -eq 0 ] || ! build_manifest "$1" "$2" "${present[@]}"; then
@@ -76,8 +76,8 @@ existing="$(gh api "$comments?per_page=100" --paginate \
   --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)" || existing=""
 if [ -n "$existing" ]; then
   gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F "body=@$work/comment.md" > /dev/null \
-    || echo "::warning::action/structure_diff.sh: could not update the pull request comment"
+    || echo "::warning::action/structure_diff.sh: comment $existing: could not update it"
 elif [ "$changed" = "true" ]; then
   gh api -X POST "$comments" -F "body=@$work/comment.md" > /dev/null \
-    || echo "::warning::action/structure_diff.sh: could not comment on the pull request"
+    || echo "::warning::action/structure_diff.sh: pull request $pull_request: could not comment on it"
 fi

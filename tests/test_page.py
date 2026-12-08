@@ -121,3 +121,21 @@ def test_the_viewer_language_follows_the_query_and_then_the_browser() -> None:
     page = viewer_html()
     assert 'new URLSearchParams(location.search).get("lang")' in page
     assert '.startsWith("ko") ? "ko" : "en"' in page
+
+
+def test_the_viewer_folds_a_node_and_focuses_on_what_a_node_reaches() -> None:
+    page = viewer_html()
+    assert "function layoutGraph(graph, view)" in page
+    assert "if (view.focus) return reachedFrom(graph, [view.focus], view.collapsed);" in page
+    assert (
+        "if (state.graph.outgoing.get(item.id).length) group.appendChild(renderToggle(item));"
+        in page
+    )
+    assert '"aria-expanded": collapsed ? "false" : "true"' in page
+    assert 'id="view-bar"' in page and "pathTo(state.graph, view.focus)" in page
+
+
+def test_selecting_a_hidden_node_reveals_it_and_a_reload_keeps_the_view() -> None:
+    page = viewer_html()
+    assert "function select(id) {\n  reveal(id);" in page
+    assert "collapsed: new Set([...view.collapsed].filter(kept))" in page
