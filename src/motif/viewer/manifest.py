@@ -49,6 +49,8 @@ FRAMEWORK_AGENT_CLASSES = frozenset(
         ("agents", "Agent"),
         ("crewai", "Agent"),
         ("crewai", "Crew"),
+        ("langgraph", "CompiledStateGraph"),
+        ("langgraph", "StateGraph"),
         ("pydantic_ai", "Agent"),
     }
 )
@@ -63,6 +65,7 @@ BUILTIN_METHOD_NAMES = frozenset(
     if not name.startswith("_")
 )
 UNTRACKED_CALLS_SHOWN = 8
+LANGGRAPH_START = "__start__"
 
 
 @dataclass(frozen=True)
@@ -190,6 +193,47 @@ def framework_members(agent: object) -> list[object]:
     return members
 
 
+def graph_builder(value: object) -> object:
+    for cls in type(value).__mro__:
+        if package_of(cls) != "langgraph":
+            continue
+        if cls.__name__ == "StateGraph":
+            return value
+        if cls.__name__ == "CompiledStateGraph":
+            return attribute_of(value, "builder")
+    return None
+
+
+def _mapping(value: object) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _items(value: object) -> list[Any]:
+    return list(value) if isinstance(value, dict | list | tuple | set | frozenset) else []
+
+
+def graph_links(builder: object) -> Iterator[tuple[str, str, Certainty]]:
+    for source, target in sorted(_items(attribute_of(builder, "edges"))):
+        yield source, target, Certainty.CONFIRMED
+    for sources, target in sorted(_items(attribute_of(builder, "waiting_edges"))):
+        for source in sources:
+            yield source, target, Certainty.CONFIRMED
+    for name, spec in _mapping(attribute_of(builder, "nodes")).items():
+        for target in _items(attribute_of(spec, "ends")):
+            yield name, target, Certainty.POSSIBLE
+    for source, branches in _mapping(attribute_of(builder, "branches")).items():
+        for branch in _mapping(branches).values():
+            for target in _mapping(attribute_of(branch, "ends")).values():
+                yield source, target, Certainty.POSSIBLE
+
+
+def graph_unmapped_branches(builder: object) -> Iterator[tuple[str, str]]:
+    for source, branches in _mapping(attribute_of(builder, "branches")).items():
+        for name, branch in _mapping(branches).items():
+            if not isinstance(attribute_of(branch, "ends"), dict):
+                yield source, name
+
+
 def assignment_line(statements: list[ast.stmt], name: str) -> int | None:
     line = None
     for statement in statements:
@@ -271,11 +315,11 @@ class _Builder:
         self._local_types: dict[int, dict[str, type]] = {}
         self._field_types: dict[int, dict[str, type]] = {}
 
-    def add(self, node: Node) -> None:
+    def add(self, node: Node, followed: bool = True) -> None:
         if node.node_id in self.nodes:
             return
         self.nodes[node.node_id] = node
-        if node.kind in FOLLOWED_KINDS:
+        if followed and node.kind in FOLLOWED_KINDS:
             self._pending.append(node)
 
     def node_for(self, value: object) -> Node | None:
@@ -401,11 +445,69 @@ class _Builder:
             )
 
     def _expand(self, node: Node) -> None:
+        builder = graph_builder(node.target)
+        if builder is not None:
+            self._expand_graph(node, builder)
+            return
         for member in framework_members(node.target):
             member_node = self.node_for(member)
             if member_node is not None and member_node.node_id != node.node_id:
                 self.add(member_node)
                 self.edge(node.node_id, member_node.node_id, Certainty.POSSIBLE)
+
+    def _expand_graph(self, graph: Node, builder: object) -> None:
+        steps = {LANGGRAPH_START: graph.node_id}
+        for name, spec in _mapping(attribute_of(builder, "nodes")).items():
+            steps[name] = self._graph_step(graph, name, attribute_of(spec, "runnable"))
+        for source, target, certainty in graph_links(builder):
+            if source in steps and target in steps:
+                self.edge(steps[source], steps[target], certainty)
+        for source, branch in graph_unmapped_branches(builder):
+            if source in steps:
+                self.edge(
+                    steps[source], f"{UNRESOLVED_TARGET_PREFIX}{branch}", Certainty.UNRESOLVED
+                )
+                self.report(
+                    "warning",
+                    "dynamic_dispatch",
+                    f"The target of {branch} cannot be determined statically: the conditional "
+                    f"edge from {source} in {graph.name} has neither a path map nor a Literal "
+                    "return annotation.",
+                    steps[source],
+                )
+
+    def _graph_step(self, graph: Node, name: str, runnable: object) -> str:
+        node_id = f"{graph.node_id}.{name}"
+        if graph_builder(runnable) is not None:
+            subgraph = self._bound_object(runnable) or Node(
+                node_id, NodeKind.AGENT, name, None, runnable
+            )
+            self.add(subgraph)
+            return subgraph.node_id
+        tools = attribute_of(runnable, "tools_by_name")
+        if isinstance(tools, dict):
+            self.add(Node(node_id, NodeKind.STEP, name, None, runnable), followed=False)
+            for tool in tools.values():
+                member = self.node_for(tool) or self.node_for(attribute_of(tool, "func"))
+                if member is not None:
+                    self.add(member)
+                    self.edge(node_id, member.node_id, Certainty.POSSIBLE)
+            return node_id
+        function = attribute_of(runnable, "func")
+        if not inspect.isfunction(function):
+            function = attribute_of(runnable, "afunc")
+        mark = mark_of(function)
+        if mark is not None:
+            step = node_of(function, mark)
+            self.add(step)
+            return step.node_id
+        project_function = self._project_function(function)
+        if project_function is not None:
+            step = Node(node_id_of(project_function), NodeKind.STEP, name, None, project_function)
+            self.add(step)
+            return step.node_id
+        self.add(Node(node_id, NodeKind.STEP, name, None, runnable), followed=False)
+        return node_id
 
     def _function_node(self, function: Any) -> FunctionNode | None:
         code = getattr(function, "__code__", None)

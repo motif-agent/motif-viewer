@@ -242,6 +242,19 @@ async def answer(question: str) -> str:
 
 Either `my_agent:triage` or `my_agent:answer` draws `triage`, `weather_agent` and its tools. An agent object must be bound to a name in a project module so that it has an id and a location.
 
+A LangGraph graph, compiled or not, is an agent too. Its nodes become steps named as in the graph, and the graph's own edges connect them: plain edges are `confirmed`, and conditional edges and `Command` destinations are `possible`. The code inside each node is followed as usual, so the tools and models it calls appear under it. A `ToolNode` links to its tools, and a subgraph is drawn as an agent with its own nodes.
+
+```python
+builder = StateGraph(State)
+builder.add_node("plan", plan)
+builder.add_node("tools", ToolNode([search]))
+builder.add_edge(START, "plan")
+builder.add_conditional_edges("plan", route, {"tools": "tools", END: END})
+graph = builder.compile()
+```
+
+`motif-viewer dev my_graph:graph` draws `graph → plan`, `plan → tools` and `tools → search`. A conditional edge whose destinations are given neither by a path map nor by a `Literal` return annotation on its function is drawn as `unresolved` and reported.
+
 If importing your module fails, for example because an API key is read from the environment at import time, the error names the cause (`loading raised KeyError: 'OPENAI_API_KEY'`). A placeholder value is enough, because nothing is called.
 
 ### Review structure changes in pull requests
@@ -385,6 +398,7 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 - [x] A GitHub Action posts the structure change of each pull request as one comment
 - [x] Method calls on objects whose class the code states are followed: locals built from a class or annotated with one, and attributes set once in `__init__`
 - [x] Calls that cannot be traced are reported (`untracked_call`), and calling the result of a call, such as `getattr(o, name)()` or `TOOLS.get(name)()`, is `unresolved`
+- [x] LangGraph graphs can be entries: nodes are steps, graph edges are drawn, and a `ToolNode` links to its tools
 - [x] The viewer folds what a node calls with the button on the node, shows only what a node reaches from its details, and shows the path from the agent above the graph
 
 **Changed in 0.2.1**
@@ -498,7 +512,7 @@ To render manifests from another tool with this viewer, follow the contract in `
 
 <br>
 
-- Analysis starts from each entry function and follows the bodies of `agent` and `step` nodes. `tool` and `model` are leaf nodes. An unmarked entry function is treated as an agent. A framework agent object (`FRAMEWORK_AGENT_CLASSES` in `manifest.py`) is an `agent` node named after the variable it is bound to, located at that assignment, and linked by `possible` edges to the members in its `tools`, `handoffs`, `agents` and `toolsets`. A method call on it, such as `crew.kickoff()`, leads to it. An entry function marked as something other than an agent, or two agents with the same name, raise `ManifestError`.
+- Analysis starts from each entry function and follows the bodies of `agent` and `step` nodes. `tool` and `model` are leaf nodes. An unmarked entry function is treated as an agent. A framework agent object (`FRAMEWORK_AGENT_CLASSES` in `manifest.py`) is an `agent` node named after the variable it is bound to, located at that assignment, and linked by `possible` edges to the members in its `tools`, `handoffs`, `agents` and `toolsets`. A method call on it, such as `crew.kickoff()`, leads to it. For a LangGraph `StateGraph` or `CompiledStateGraph`, each graph node becomes a `step`: a project function keeps its own id and is followed, a marked function keeps its mark, a subgraph is an `agent`, and anything else, such as a `ToolNode` or a library function, is a step named `<graph id>.<node name>` that is not followed. Edges come from `edges` and `waiting_edges` (`confirmed`), and from node `ends` and conditional edge path maps (`possible`); `__start__` is the graph node and `__end__` is left out. An entry function marked as something other than an agent, or two agents with the same name, raise `ManifestError`.
 - Call targets are looked up in closures, module globals and builtins, following dotted paths. `self.method()` and `Planner().plan()` are looked up on the class.
 - A method call on an object is followed when the code states the object's class: a local or parameter that is assigned only once, from a class call (`client = Client()`) or with a class annotation (`client: Client`); an attribute that `__init__` of the class or a base class assigns only once, from a class call (`self.client = Client()`) or from such a parameter (`self.client = client`).
 - Unmarked functions are followed into when they live under `root` (the current working directory by default) and outside `site-packages` and `dist-packages`. No function is followed twice. With `all_functions=True` such a function becomes a `function` node (`NodeKind.FUNCTION`) whose body is followed like a `step`, so the graph shows it and its own edges instead of crediting its calls to the caller.

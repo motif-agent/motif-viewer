@@ -242,6 +242,19 @@ async def answer(question: str) -> str:
 
 `my_agent:triage`와 `my_agent:answer` 어느 쪽을 주어도 `triage`, `weather_agent`, 그 도구까지 그립니다. 에이전트 객체는 id와 위치를 얻을 수 있도록 프로젝트 모듈의 이름에 대입되어 있어야 합니다.
 
+LangGraph 그래프도 컴파일 여부와 관계없이 에이전트로 다룹니다. 그래프의 노드는 그래프에서 붙인 이름의 스텝이 되고, 그래프의 간선으로 이어집니다. 일반 간선은 `confirmed`, 조건부 간선과 `Command` 목적지는 `possible`입니다. 각 노드 안의 코드도 평소처럼 따라가므로, 노드가 부르는 도구와 모델이 그 아래에 나타납니다. `ToolNode`는 자기 도구로 이어지고, 하위 그래프는 자기 노드를 가진 에이전트로 그립니다.
+
+```python
+builder = StateGraph(State)
+builder.add_node("plan", plan)
+builder.add_node("tools", ToolNode([search]))
+builder.add_edge(START, "plan")
+builder.add_conditional_edges("plan", route, {"tools": "tools", END: END})
+graph = builder.compile()
+```
+
+`motif-viewer dev my_graph:graph`는 `graph → plan`, `plan → tools`, `tools → search`를 그립니다. 경로 맵도, 함수 반환 타입의 `Literal` 주석도 없어 목적지를 알 수 없는 조건부 간선은 `unresolved`로 그리고 진단으로 알립니다.
+
 모듈을 import하다 실패하면(예: import 시점에 환경 변수에서 API 키를 읽는 경우) 오류 메시지가 원인을 알려 줍니다(`loading raised KeyError: 'OPENAI_API_KEY'`). 실제로 호출하는 것은 없으므로 임시 값만 넣어도 됩니다.
 
 ### PR에서 구조 변경 리뷰
@@ -385,6 +398,7 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 - [x] GitHub Action이 PR마다 구조 변경을 코멘트 하나로 알립니다
 - [x] 코드가 클래스를 밝힌 객체의 메서드 호출을 따라갑니다: 클래스 호출로 만들거나 클래스로 주석한 지역 변수, `__init__`에서 한 번 대입한 속성
 - [x] 따라가지 못한 호출을 알리고(`untracked_call`), `getattr(o, name)()`·`TOOLS.get(name)()`처럼 호출 결과를 다시 호출하면 `unresolved`로 그립니다
+- [x] LangGraph 그래프를 진입점으로 쓸 수 있습니다: 노드는 스텝, 그래프 간선을 그대로 그리고, `ToolNode`는 도구로 이어집니다
 - [x] 뷰어에서 노드의 버튼으로 그 노드가 부르는 것을 접고, 상세 패널에서 그 노드가 닿는 곳만 보며, 그래프 위에 에이전트부터의 경로를 표시합니다
 
 **0.2.1에서 바뀜**
@@ -498,7 +512,7 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 
 <br>
 
-- 진입 함수에서 시작해 `agent`·`step` 노드의 본문을 따라갑니다. `tool`·`model`은 끝 노드입니다. 표시하지 않은 진입 함수는 에이전트로 봅니다. 프레임워크 에이전트 객체(`manifest.py`의 `FRAMEWORK_AGENT_CLASSES`)는 대입된 변수 이름을 쓰는 `agent` 노드가 되고, 위치는 그 대입문이며, `tools`·`handoffs`·`agents`·`toolsets`의 구성원과 `possible` 간선으로 이어집니다. 그 객체의 메서드 호출(`crew.kickoff()` 등)도 이 노드로 이어집니다. 또한 에이전트가 아닌 진입 함수나 같은 이름의 에이전트 둘은 `ManifestError`입니다.
+- 진입 함수에서 시작해 `agent`·`step` 노드의 본문을 따라갑니다. `tool`·`model`은 끝 노드입니다. 표시하지 않은 진입 함수는 에이전트로 봅니다. 프레임워크 에이전트 객체(`manifest.py`의 `FRAMEWORK_AGENT_CLASSES`)는 대입된 변수 이름을 쓰는 `agent` 노드가 되고, 위치는 그 대입문이며, `tools`·`handoffs`·`agents`·`toolsets`의 구성원과 `possible` 간선으로 이어집니다. 그 객체의 메서드 호출(`crew.kickoff()` 등)도 이 노드로 이어집니다. LangGraph의 `StateGraph`·`CompiledStateGraph`는 그래프 노드마다 `step`을 만듭니다. 프로젝트 함수는 자기 id를 유지하고 본문을 따라가며, 표시가 붙은 함수는 그 표시를 따르고, 하위 그래프는 `agent`가 됩니다. 그 밖의 것(`ToolNode`, 라이브러리 함수 등)은 `<그래프 id>.<노드 이름>` 스텝이 되고 따라가지 않습니다. 간선은 `edges`·`waiting_edges`에서 `confirmed`로, 노드의 `ends`와 조건부 간선의 경로 맵에서 `possible`로 만듭니다. `__start__`는 그래프 노드이고 `__end__`는 그리지 않습니다. 또한 에이전트가 아닌 진입 함수나 같은 이름의 에이전트 둘은 `ManifestError`입니다.
 - 호출 대상은 클로저·모듈 전역·내장 이름에서 찾고 점 경로를 따라갑니다. `self.method()`와 `Planner().plan()`은 클래스에서 찾습니다.
 - 객체의 메서드 호출은 코드가 그 객체의 클래스를 밝힐 때 따라갑니다. 한 번만 대입되는 지역 변수나 매개변수가 클래스 호출(`client = Client()`)이나 클래스 주석(`client: Client`)을 가진 경우, 그 클래스나 상위 클래스의 `__init__`이 속성을 한 번만 클래스 호출(`self.client = Client()`)이나 그런 매개변수(`self.client = client`)로 대입한 경우입니다.
 - 표시하지 않은 함수라도 `root`(기본은 현재 작업 디렉터리) 아래이고 `site-packages`·`dist-packages` 밖이면 안으로 따라 들어갑니다. 같은 함수를 두 번 따라가지 않습니다. `all_functions=True`이면 이런 함수가 `function` 노드(`NodeKind.FUNCTION`)가 되고 `step`처럼 본문을 따라가므로, 그 호출이 호출자의 간선으로 합쳐지지 않고 해당 노드의 간선으로 그려집니다.
