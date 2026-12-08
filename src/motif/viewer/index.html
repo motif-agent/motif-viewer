@@ -38,6 +38,9 @@
   --kind-tool: #0f7b6c;
   --kind-model: #7a3fc4;
   --kind-verifier: #b2560b;
+  --kind-code: #56637a;
+  --kind-registered: #0e7490;
+  --glyph: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -63,6 +66,9 @@
     --kind-tool: #4fd1bd;
     --kind-model: #c19bff;
     --kind-verifier: #f0a35e;
+    --kind-code: #9aa8c2;
+    --kind-registered: #5ec8e0;
+    --glyph: #14171d;
     --ok: #5cc98a;
     --ok-soft: #173326;
     --fail: #f07f73;
@@ -143,13 +149,7 @@ main {
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); align-items: center; }
 .legend svg { vertical-align: middle; }
 .legend .fit { margin-left: auto; }
-.swatch { display: inline-block; width: 18px; height: 12px; border-radius: 3px; border: 2px solid var(--node-border); vertical-align: middle; margin-right: 4px; background: var(--node-bg); }
-.swatch.slot { border-style: dashed; border-color: var(--slot-border); background: var(--slot-bg); }
-.swatch.agent { border-color: var(--agent-border); background: var(--agent-bg); }
-.swatch.k-tool { border-color: var(--kind-tool); }
-.swatch.k-model { border-color: var(--kind-model); }
-.swatch.k-verifier { border-color: var(--kind-verifier); }
-.swatch.core { border-style: double; border-width: 3px; border-color: var(--core-border); background: var(--core-bg); }
+.legend .icon, .legend .mark { margin-right: 4px; }
 svg#graph { display: block; }
 .node { cursor: pointer; }
 .node .frame { fill: var(--node-bg); stroke: var(--node-border); stroke-width: 1.5; }
@@ -162,12 +162,30 @@ svg#graph { display: block; }
 .node .kind { fill: var(--muted); font-size: 11px; }
 .node .role { fill: var(--muted); font-size: 11px; }
 .node .where { fill: var(--muted); font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; opacity: .85; }
-.node .stripe { fill: var(--node-border); }
-.node.k-agent .stripe { fill: var(--agent-border); }
-.node.k-tool .stripe, .node.k-tool .kind { fill: var(--kind-tool); }
-.node.k-model .stripe, .node.k-model .kind { fill: var(--kind-model); }
-.node.k-verifier .stripe, .node.k-verifier .kind { fill: var(--kind-verifier); }
-.node.slot .stripe, .node.core .stripe, .node.ghost .stripe { display: none; }
+.node, :where(svg.icon) { --tone: var(--kind-code); }
+.k-agent { --tone: var(--agent-border); }
+.k-tool { --tone: var(--kind-tool); }
+.k-model { --tone: var(--kind-model); }
+.k-verifier { --tone: var(--kind-verifier); }
+.k-registered { --tone: var(--kind-registered); }
+.k-model-slot, .k-tool-slot, .k-verifier-slot { --tone: var(--slot-border); }
+.k-core { --tone: var(--core-border); }
+.k-unknown { --tone: var(--edge-unresolved); }
+.icon .plate { fill: var(--tone); }
+.icon .line { fill: none; stroke: var(--glyph); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.icon .solid { fill: var(--glyph); }
+.node .kind { fill: var(--tone, var(--muted)); font-weight: 600; }
+.mark .plate { fill: var(--panel); stroke: var(--tone); stroke-width: 1.2; }
+.mark .line { fill: none; stroke: var(--tone); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mark .solid { fill: var(--tone); }
+.mark text { fill: var(--tone); font-size: 10.5px; font-weight: 700; }
+.mark.m-entry { --tone: var(--accent); }
+.mark.m-cycle { --tone: var(--kind-model); }
+.mark.m-callers { --tone: var(--muted); }
+.mark.m-warning { --tone: var(--warn); }
+.mark.m-error { --tone: var(--error); }
+.mark.m-unresolved { --tone: var(--edge-unresolved); }
+.mark.m-guarded { --tone: var(--core-border); }
 .node.faded { opacity: .38; }
 .edge.faded, .edge-label.faded, .edge-label-bg.faded { opacity: .15; }
 .edge.related { stroke: var(--accent); stroke-width: 2.4; }
@@ -333,6 +351,13 @@ const MESSAGES = {
     "node.role": "role {role}",
     "node.swappable": "{kind} · swappable",
     "node.coreFixed": "Core · fixed",
+    "mark.entry": "Entry point",
+    "mark.cycle": "Part of a cycle",
+    "mark.callers": "Called from {count} places",
+    "mark.error": "{count} error(s)",
+    "mark.warning": "{count} warning(s)",
+    "mark.unresolved": "{count} unresolved call(s)",
+    "mark.guarded": "Declares permissions or requirements",
     "none": "None",
     "details.empty": "Load a manifest to see its nodes, slots and policy here. The viewer never changes the flow or the policy.",
     "catalog.title": "Block catalog",
@@ -503,6 +528,13 @@ const MESSAGES = {
     "node.role": "역할 {role}",
     "node.swappable": "{kind} · 교체 가능",
     "node.coreFixed": "Core · 고정",
+    "mark.entry": "진입점",
+    "mark.cycle": "순환에 포함",
+    "mark.callers": "{count}곳에서 호출",
+    "mark.error": "오류 {count}건",
+    "mark.warning": "경고 {count}건",
+    "mark.unresolved": "미해결 호출 {count}건",
+    "mark.guarded": "권한·요구사항 선언",
     "none": "없음",
     "details.empty": "매니페스트를 불러오면 노드, 슬롯, 정책 정보가 여기에 표시됩니다. 뷰어는 흐름과 정책을 수정하지 않습니다.",
     "catalog.title": "블록 카탈로그",
@@ -901,7 +933,8 @@ function buildGraph(manifest) {
     if (id !== GATE_ID && !roots.includes(id) && incoming.get(id).length === 0 && !items.get(id).isSlot) roots.push(id);
   }
   const coreLinks = manifest.hasPolicy ? agentIds.map(id => ({ from: id, to: GATE_ID, certainty: "core-link" })) : [];
-  return { items, edges, coreLinks, incoming, outgoing, agentIds, entryIds, roots, hasPolicy: manifest.hasPolicy };
+  const cyclic = new Set([...items.keys()].filter(id => reachedFrom({ outgoing }, outgoing.get(id), null).has(id)));
+  return { items, edges, coreLinks, incoming, outgoing, agentIds, entryIds, roots, cyclic, hasPolicy: manifest.hasPolicy };
 }
 
 function reachedFrom(graph, starts, stopAt) {
@@ -1457,6 +1490,24 @@ function legendKinds() {
   return ["agent", "block", "step", "function", "registered", "tool", "model", "verifier"].filter(kind => present.has(kind));
 }
 
+function legendIcon(kind) {
+  return svgEl("svg", { width: 18, height: 18, viewBox: "0 0 26 26", class: `icon k-${kind}`, "aria-hidden": "true" }, kindIcon(kind, 0, 0));
+}
+
+function legendMarks() {
+  if (!state.graph) return [];
+  const present = new Set();
+  for (const item of state.graph.items.values()) for (const mark of marksOf(item)) present.add(mark.name);
+  return MARK_ORDER.filter(name => present.has(name));
+}
+
+function legendMark(name) {
+  return svgEl("svg", { width: 18, height: 18, viewBox: "0 0 18 18", class: `mark m-${name}`, "aria-hidden": "true" }, [
+    svgEl("rect", { class: "plate", x: 1, y: 1, width: 16, height: 16, rx: 8 }),
+    markGlyph(name, 1, 1)
+  ]);
+}
+
 function renderLegend() {
   const legend = document.getElementById("legend");
   clear(legend);
@@ -1467,9 +1518,10 @@ function renderLegend() {
     return el("span", null, [s, " " + label]);
   };
   appendChildren(legend, [
-    ...legendKinds().map(kind => el("span", null, [el("span", { class: `swatch k-${kind}${kind === "agent" ? " agent" : ""}` }), KIND_LABELS[kind]])),
-    el("span", null, [el("span", { class: "swatch slot" }), t("legend.slot")]),
-    state.manifest && state.manifest.hasPolicy ? el("span", null, [el("span", { class: "swatch core" }), t("legend.core")]) : null,
+    ...legendKinds().map(kind => el("span", null, [legendIcon(kind), KIND_LABELS[kind]])),
+    el("span", null, [legendIcon("tool-slot"), t("legend.slot")]),
+    state.manifest && state.manifest.hasPolicy ? el("span", null, [legendIcon("core"), t("legend.core")]) : null,
+    ...legendMarks().map(mark => el("span", null, [legendMark(mark), t(`mark.${mark}`, { count: "N" })])),
     line("confirmed", CERTAINTY_LABELS.confirmed),
     line("possible", CERTAINTY_LABELS.possible),
     line("unresolved", CERTAINTY_LABELS.unresolved),
@@ -1544,6 +1596,89 @@ function whereOf(item) {
   return item.ghost ? "" : owner;
 }
 
+const KIND_GLYPHS = {
+  agent: { line: ["M4 6.5h8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z", "M8 6.5V3.8"], solid: ["M5.4 10a1 1 0 1 0 2 0a1 1 0 1 0-2 0z", "M8.6 10a1 1 0 1 0 2 0a1 1 0 1 0-2 0z", "M7 2.8a1 1 0 1 0 2 0a1 1 0 1 0-2 0z"] },
+  block: { line: ["M8 2l5.5 3v6L8 14l-5.5-3V5z", "M2.5 5L8 8l5.5-3", "M8 8v6"] },
+  step: { line: ["M3 8h9.5", "M9 4.5L12.5 8 9 11.5"] },
+  function: { line: ["M11.5 2.5c-2 0-2.7 1-3 3l-1.2 6.5c-.3 1.7-1 2.2-2.8 2.2", "M5.5 6.8h5.5"] },
+  registered: { line: ["M6 2v3.5", "M10 2v3.5", "M4 5.5h8V8a4 4 0 0 1-8 0z", "M8 12v2.5"] },
+  tool: { line: ["M10.6 2.4a3.2 3.2 0 0 0-3.1 4.3L2.9 11.3a1.3 1.3 0 0 0 1.8 1.8l4.6-4.6a3.2 3.2 0 0 0 4.3-3.1l-2 2-2-.5-.5-2z"] },
+  model: { solid: ["M8 1.5l1.6 4.9 4.9 1.6-4.9 1.6L8 14.5l-1.6-4.9L1.5 8l4.9-1.6z"] },
+  verifier: { line: ["M8 1.8l5 2v4c0 3.2-2.2 5.3-5 6.4-2.8-1.1-5-3.2-5-6.4v-4z", "M5.6 8.1l1.7 1.7 3.2-3.3"] },
+  slot: { line: ["M3 5.5h9.5", "M10.5 3.3l2.2 2.2-2.2 2.2", "M13 10.5H3.5", "M5.5 8.3l-2.2 2.2 2.2 2.2"] },
+  core: { line: ["M4 7.3h8v6.2H4z", "M5.8 7.3V5.4a2.2 2.2 0 0 1 4.4 0v1.9"] },
+  unknown: { line: ["M5.9 6a2.1 2.1 0 1 1 3 1.9c-.6.3-.9.8-.9 1.5v.5"], solid: ["M7.2 12.4a.8.8 0 1 0 1.6 0a.8.8 0 1 0-1.6 0z"] }
+};
+const MARK_GLYPHS = {
+  entry: { solid: ["M5.5 3.5l7 4.5-7 4.5z"] },
+  cycle: { line: ["M12.5 8a4.5 4.5 0 1 1-1.3-3.2", "M11.5 2.3v2.8H8.7"] },
+  callers: { line: ["M8 2.5v8.5", "M4.5 7.5L8 11l3.5-3.5", "M4 13.5h8"] },
+  warning: { line: ["M8 2.5l6 10.5H2z", "M8 6.5v3"], solid: ["M7.3 11.3a.7.7 0 1 0 1.4 0a.7.7 0 1 0-1.4 0z"] },
+  error: { line: ["M8 2.5l6 10.5H2z", "M8 6.5v3"], solid: ["M7.3 11.3a.7.7 0 1 0 1.4 0a.7.7 0 1 0-1.4 0z"] },
+  unresolved: { line: KIND_GLYPHS.unknown.line, solid: KIND_GLYPHS.unknown.solid },
+  guarded: { line: ["M8 1.8l5 2v4c0 3.2-2.2 5.3-5 6.4-2.8-1.1-5-3.2-5-6.4v-4z", "M8 5.5v3.5"] }
+};
+const MARK_ORDER = ["entry", "cycle", "callers", "error", "warning", "unresolved", "guarded"];
+const MARK_SIZE = 18;
+
+function glyphOf(glyph, x, y, scale) {
+  const transform = `translate(${x} ${y}) scale(${scale})`;
+  return [
+    ...(glyph.line || []).map(d => svgEl("path", { class: "line", d, transform })),
+    ...(glyph.solid || []).map(d => svgEl("path", { class: "solid", d, transform }))
+  ];
+}
+
+function kindIcon(kind, x, y) {
+  const name = kind.endsWith("-slot") ? "slot" : KIND_GLYPHS[kind] ? kind : "unknown";
+  return [
+    svgEl("rect", { class: "plate", x, y, width: 26, height: 26, rx: 7 }),
+    ...glyphOf(KIND_GLYPHS[name], x + 5, y + 5, 1)
+  ];
+}
+
+function markGlyph(name, x, y) {
+  return svgEl("g", null, glyphOf(MARK_GLYPHS[name], x + 2.4, y + 2.4, 0.7));
+}
+
+function marksOf(item) {
+  const graph = state.graph;
+  const marks = [];
+  if (graph.entryIds.includes(item.id)) marks.push({ name: "entry" });
+  if (graph.cyclic.has(item.id)) marks.push({ name: "cycle" });
+  const callers = new Set(graph.incoming.get(item.id)).size;
+  if (callers >= 2) marks.push({ name: "callers", count: callers });
+  const diagnostics = state.manifest.diagnostics.filter(d => d.node_id === item.id);
+  const errors = diagnostics.filter(d => d.level === "error").length;
+  const warnings = diagnostics.filter(d => d.level === "warning").length;
+  if (errors) marks.push({ name: "error", count: errors });
+  if (warnings) marks.push({ name: "warning", count: warnings });
+  const unresolved = graph.edges.filter(e => e.from === item.id && e.certainty === "unresolved").length;
+  if (unresolved) marks.push({ name: "unresolved", count: unresolved });
+  const data = item.isSlot || !item.data ? null : item.data;
+  if (data && (data.permission || data.requires.length || data.grants.length)) marks.push({ name: "guarded" });
+  return marks;
+}
+
+function renderMarks(marks) {
+  const group = svgEl("g", { "aria-hidden": "true" });
+  let right = NODE_W - 8;
+  for (const mark of marks.slice().reverse()) {
+    const label = mark.count ? String(mark.count) : "";
+    const width = MARK_SIZE + (label ? label.length * 6.5 + 3 : 0);
+    const x = right - width;
+    const y = NODE_H - MARK_SIZE - 7;
+    group.appendChild(svgEl("g", { class: `mark m-${mark.name}` }, [
+      svgEl("title", { text: t(`mark.${mark.name}`, { count: mark.count || 0 }) }),
+      svgEl("rect", { class: "plate", x, y, width, height: MARK_SIZE, rx: MARK_SIZE / 2 }),
+      markGlyph(mark.name, x, y),
+      label ? svgEl("text", { x: x + MARK_SIZE - 2, y: y + 13, text: label }) : null
+    ]));
+    right = x - 4;
+  }
+  return { group, width: NODE_W - 8 - right };
+}
+
 function renderNode(item, faded) {
   const classes = ["node", `k-${item.kind}`];
   if (faded) classes.push("faded");
@@ -1552,7 +1687,9 @@ function renderNode(item, faded) {
   if (item.ghost) classes.push("ghost");
   if (state.selection === item.id) classes.push("selected");
   const kindLabel = KIND_LABELS[item.kind] || item.kind;
-  const accessible = [kindLabel, item.label, item.role ? t("node.role", { role: item.role }) : ""].filter(Boolean).join(", ");
+  const marks = marksOf(item);
+  const markLabels = marks.map(mark => t(`mark.${mark.name}`, { count: mark.count || 0 }));
+  const accessible = [kindLabel, item.label, item.role ? t("node.role", { role: item.role }) : "", ...markLabels].filter(Boolean).join(", ");
   const group = svgEl("g", {
     class: classes.join(" "), tabindex: 0, role: "button",
     "aria-label": accessible, "aria-pressed": state.selection === item.id ? "true" : "false",
@@ -1564,17 +1701,20 @@ function renderNode(item, faded) {
       }
     }
   });
-  group.appendChild(svgEl("title", { text: `${item.id}\n${kindLabel}` }));
+  group.appendChild(svgEl("title", { text: [item.id, kindLabel, ...markLabels].join("\n") }));
   group.appendChild(svgEl("rect", { class: "focus-ring", x: -5, y: -5, width: NODE_W + 10, height: NODE_H + 10, rx: 12 }));
   group.appendChild(svgEl("rect", { class: "frame", width: NODE_W, height: NODE_H, rx: item.isSlot ? 4 : 9 }));
-  group.appendChild(svgEl("rect", { class: "stripe", x: 0, y: 10, width: 4, height: NODE_H - 20, rx: 2 }));
   if (item.core) group.appendChild(svgEl("rect", { class: "inner", x: 4, y: 4, width: NODE_W - 8, height: NODE_H - 8, rx: 6 }));
+  group.appendChild(svgEl("g", { class: "icon", "aria-hidden": "true" }, kindIcon(item.kind, 10, 9)));
   const kindText = item.isSlot ? t("node.swappable", { kind: kindLabel }) : item.core ? t("node.coreFixed") : kindLabel;
-  group.appendChild(svgEl("text", { x: 12, y: 18, class: "kind", text: kindText }));
-  group.appendChild(svgEl("text", { x: 12, y: 38, "font-weight": 600, text: shorten(item.label || item.id, 26) }));
+  group.appendChild(svgEl("text", { x: 44, y: 19, class: "kind", text: shorten(kindText, 24) }));
+  group.appendChild(svgEl("text", { x: 44, y: 36, "font-weight": 600, text: shorten(item.label || item.id, 21) }));
+  const badges = renderMarks(marks);
+  const room = Math.max(8, Math.floor((NODE_W - 22 - badges.width) / 6.3));
   group.appendChild(item.role
-    ? svgEl("text", { x: 12, y: 57, class: "role", text: shorten(item.role, 32) })
-    : svgEl("text", { x: 12, y: 57, class: "where", text: shorten(whereOf(item), 30) }));
+    ? svgEl("text", { x: 12, y: 61, class: "role", text: shorten(item.role, room) })
+    : svgEl("text", { x: 12, y: 61, class: "where", text: shorten(whereOf(item), room) }));
+  group.appendChild(badges.group);
   if (state.graph.outgoing.get(item.id).length) group.appendChild(renderToggle(item));
   return group;
 }

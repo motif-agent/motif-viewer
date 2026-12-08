@@ -163,3 +163,11 @@ def test_the_viewer_routes_edges_in_lanes_with_straight_ends() -> None:
     assert "function straighten(order, x, width, chains)" in page
     assert "Math.sign(to.y - from.y)" in page
     assert "2 * (EDGE_STUB + EDGE_CORNER) + (lanes[index - 1] + 1) * LANE_GAP" in page
+
+
+def test_the_viewer_marks_node_kinds_with_icons_and_states_with_badges() -> None:
+    page = viewer_html()
+    assert "const KIND_GLYPHS = {" in page
+    assert "function marksOf(item)" in page
+    assert '"entry", "cycle", "callers", "error", "warning", "unresolved", "guarded"' in page
+    assert "reachedFrom({ outgoing }, outgoing.get(id), null).has(id)" in page
