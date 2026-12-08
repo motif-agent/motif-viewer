@@ -351,7 +351,7 @@ validate_manifest(manifest)
 | `diff.py` | Compares two manifests and reports the change as text or Markdown. |
 | `cli.py` | The `manifest`, `dev`, `page` and `diff` commands. |
 | `action.yml`, `action/structure_diff.sh` | The GitHub Action that reports structure changes on pull requests. |
-| `index.html` | The viewer: graph, details, diagnostics and, when served with a run endpoint, the run panel, in one file, in English and Korean. |
+| `index.html` | The viewer: graph with folding and focus, details, diagnostics and, when served with a run endpoint, the run panel, in one file, in English and Korean. |
 
 <br>
 
@@ -381,6 +381,7 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 - [x] A GitHub Action posts the structure change of each pull request as one comment
 - [x] Method calls on objects whose class the code states are followed: locals built from a class or annotated with one, and attributes set once in `__init__`
 - [x] Calls that cannot be traced are reported (`untracked_call`), and calling the result of a call, such as `getattr(o, name)()` or `TOOLS.get(name)()`, is `unresolved`
+- [x] The viewer folds what a node calls with the button on the node, shows only what a node reaches from its details, and shows the path from the agent above the graph
 
 **Changed in 0.2.1**
 
@@ -449,6 +450,8 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 ```
 
 `python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download. The page shows English or Korean: add `lang=en` or `lang=ko` to its query, otherwise it follows the browser language.
+
+On a deep graph, the `−` button on a node folds what it calls; a folded node shows how many nodes it hides (`+5`), and nodes another visible node still calls stay on screen. "Show only what this node reaches" in a node's details draws that node and everything under it, with the path from its agent above the graph. "Show all" returns to the whole graph, and choosing a hidden node, for example from the diagnostics, unfolds what hides it. The view is kept while `dev` redraws the graph.
 
 - `module:attribute` names one agent function or framework agent object, or a list or tuple of them. Modules are also looked up in the current working directory (`motif.viewer.loader.load_reference`). An exception raised while importing is reported as `loading raised <type>: <message>`. Exit codes: `0` success, `2` usage error, `1` failure.
 - `manifest` writes the manifest JSON to stdout, or to the file given with `-o`. With `--format mermaid` it writes a Mermaid flowchart instead.

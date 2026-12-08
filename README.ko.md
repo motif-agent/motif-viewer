@@ -351,7 +351,7 @@ validate_manifest(manifest)
 | `diff.py` | 두 매니페스트를 비교해 텍스트나 Markdown으로 알립니다. |
 | `cli.py` | `manifest`, `dev`, `page`, `diff` 명령. |
 | `action.yml`, `action/structure_diff.sh` | PR의 구조 변경을 알리는 GitHub Action. |
-| `index.html` | 그래프, 상세, 진단, 그리고 실행 경로가 있을 때의 실행 패널을 담은 단일 파일 뷰어. 영어와 한국어를 지원합니다. |
+| `index.html` | 접기·초점 보기를 지원하는 그래프, 상세, 진단, 그리고 실행 경로가 있을 때의 실행 패널을 담은 단일 파일 뷰어. 영어와 한국어를 지원합니다. |
 
 <br>
 
@@ -381,6 +381,7 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 - [x] GitHub Action이 PR마다 구조 변경을 코멘트 하나로 알립니다
 - [x] 코드가 클래스를 밝힌 객체의 메서드 호출을 따라갑니다: 클래스 호출로 만들거나 클래스로 주석한 지역 변수, `__init__`에서 한 번 대입한 속성
 - [x] 따라가지 못한 호출을 알리고(`untracked_call`), `getattr(o, name)()`·`TOOLS.get(name)()`처럼 호출 결과를 다시 호출하면 `unresolved`로 그립니다
+- [x] 뷰어에서 노드의 버튼으로 그 노드가 부르는 것을 접고, 상세 패널에서 그 노드가 닿는 곳만 보며, 그래프 위에 에이전트부터의 경로를 표시합니다
 
 **0.2.1에서 바뀜**
 
@@ -449,6 +450,8 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 ```
 
 `python -m motif.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다. 뷰어 페이지는 쿼리에 `lang=en`이나 `lang=ko`를 붙이면 그 언어로, 없으면 브라우저 언어에 따라 영어나 한국어로 표시합니다.
+
+그래프가 깊으면 노드의 `−` 버튼으로 그 노드가 부르는 것을 접습니다. 접힌 노드에는 숨긴 노드 수(`+5`)가 표시되고, 보이는 다른 노드가 부르는 노드는 그대로 남습니다. 노드 상세의 "이 노드가 닿는 곳만 보기"는 그 노드와 그 아래만 그리고, 그래프 위에 에이전트부터의 경로를 보여 줍니다. "전체 보기"로 돌아가며, 진단 목록 등에서 숨겨진 노드를 고르면 그 노드를 가린 접기가 풀립니다. `dev`가 그래프를 다시 그려도 보기 상태는 유지됩니다.
 
 - `module:attribute`는 에이전트 함수나 프레임워크 에이전트 객체 하나, 또는 그 리스트·튜플을 가리킵니다. 모듈은 현재 작업 디렉터리에서도 찾습니다(`motif.viewer.loader.load_reference`). import 중에 난 예외는 `loading raised <종류>: <메시지>`로 알립니다. 성공은 `0`, 사용법 오류는 `2`, 실패는 `1`입니다.
 - `manifest`는 매니페스트 JSON을 표준 출력이나 `-o` 파일에 씁니다. `--format mermaid`를 주면 Mermaid flowchart를 씁니다.

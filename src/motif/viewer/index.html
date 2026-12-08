@@ -165,6 +165,14 @@ svg#graph { display: block; }
 .arrow { fill: var(--edge); }
 .arrow.unresolved { fill: var(--edge-unresolved); }
 .arrow.core-link { fill: var(--core-border); }
+.node .toggle rect { fill: var(--panel); stroke: var(--node-border); }
+.node .toggle text { font-size: 11px; fill: var(--muted); }
+.node .toggle:hover rect, .node .toggle:focus-visible rect { stroke: var(--accent); }
+.node .toggle:focus { outline: none; }
+.view-bar { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.view-bar[hidden] { display: none; }
+.view-bar ol { display: contents; list-style: none; }
+.view-bar li + li::before { content: "›"; color: var(--muted); margin-right: 6px; }
 .panel-body { padding: 10px 12px 14px; }
 .panel-body h3 { font-size: 13px; margin: 14px 0 6px; color: var(--muted); text-transform: none; }
 .panel-body h3:first-child { margin-top: 0; }
@@ -238,6 +246,7 @@ body.dragging::after {
   <section class="card" id="graph-card" aria-labelledby="graph-title">
     <h2 id="graph-title" data-i18n="graphTitle">Declared structure</h2>
     <div class="legend" id="legend" aria-label="Legend" data-i18n-label="legend"></div>
+    <nav class="view-bar" id="view-bar" aria-label="Path" data-i18n-label="view.path" hidden></nav>
     <div id="graph-wrap">
       <svg id="graph" role="group" aria-label="Agent structure graph" data-i18n-label="graphLabel" width="0" height="0"></svg>
       <div id="empty" data-i18n="empty">Choose a manifest JSON file or drop it on this window.</div>
@@ -392,6 +401,11 @@ const MESSAGES = {
     "copied": "Copied",
     "selectedCopy": "Selected. Press Ctrl+C to copy",
     "connections": "Connections",
+    "view.path": "Path",
+    "view.all": "Show all",
+    "view.focus": "Show only what this node reaches",
+    "view.collapse": "Fold what {name} calls",
+    "view.expand": "Unfold what {name} calls ({count} hidden)",
     "diag.empty": "Load a manifest to see its diagnostics.",
     "diag.unresolvedEdge": "Unresolved edge: {from} → {to}. The call target may differ at run time.",
     "diag.unknownEndpoint": "An edge points to the id \"{id}\", which is not in the manifest.",
@@ -559,6 +573,11 @@ const MESSAGES = {
     "copied": "복사했습니다",
     "selectedCopy": "선택했습니다. Ctrl+C로 복사하세요",
     "connections": "연결",
+    "view.path": "경로",
+    "view.all": "전체 보기",
+    "view.focus": "이 노드가 닿는 곳만 보기",
+    "view.collapse": "{name}: 호출 대상 접기",
+    "view.expand": "{name}: 호출 대상 펼치기 ({count}개 숨김)",
     "diag.empty": "매니페스트를 불러오면 진단이 표시됩니다.",
     "diag.unresolvedEdge": "미해결 간선: {from} → {to}. 실행 시 호출 대상이 달라질 수 있습니다.",
     "diag.unknownEndpoint": "간선이 매니페스트에 없는 id \"{id}\"를 가리킵니다.",
@@ -643,6 +662,8 @@ const state = {
   runDrafts: {},
   running: false,
   selection: null,
+  view: { focus: null, collapsed: new Set() },
+  layout: null,
   catalogSelection: null,
   catalogFilter: "",
   candidateIndex: null,
@@ -837,27 +858,66 @@ function buildGraph(manifest) {
   const outgoing = new Map();
   for (const id of items.keys()) { incoming.set(id, []); outgoing.set(id, []); }
   for (const e of edges) { outgoing.get(e.from).push(e.to); incoming.get(e.to).push(e.from); }
-  const layer = new Map();
   const agentIds = manifest.agents.map(a => a.node_id).filter(id => id && items.has(id));
   for (const n of manifest.nodes) if (n.kind === "agent" && !agentIds.includes(n.id)) agentIds.push(n.id);
-  const roots = agentIds.length ? agentIds.slice() : [];
+  const roots = agentIds.slice();
   for (const id of items.keys()) {
     if (id !== GATE_ID && !roots.includes(id) && incoming.get(id).length === 0 && !items.get(id).isSlot) roots.push(id);
   }
-  const queue = [];
-  for (const id of roots) { layer.set(id, agentIds.includes(id) ? 0 : 1); queue.push(id); }
+  const coreLinks = manifest.hasPolicy ? agentIds.map(id => ({ from: id, to: GATE_ID, certainty: "core-link" })) : [];
+  return { items, edges, coreLinks, incoming, outgoing, agentIds, roots, hasPolicy: manifest.hasPolicy };
+}
+
+function reachedFrom(graph, starts, stopAt) {
+  const seen = new Set(starts);
+  const queue = [...starts];
   while (queue.length) {
     const current = queue.shift();
-    for (const next of outgoing.get(current)) {
+    if (stopAt && stopAt.has(current)) continue;
+    for (const next of graph.outgoing.get(current)) {
+      if (!seen.has(next)) { seen.add(next); queue.push(next); }
+    }
+  }
+  return seen;
+}
+
+function descendantsOf(graph, id) {
+  return reachedFrom(graph, graph.outgoing.get(id), null);
+}
+
+function visibleIds(graph, view) {
+  if (view.focus) return reachedFrom(graph, [view.focus], view.collapsed);
+  const visible = reachedFrom(graph, graph.roots, view.collapsed);
+  const folded = new Set();
+  for (const id of view.collapsed) for (const hidden of descendantsOf(graph, id)) folded.add(hidden);
+  for (const id of graph.items.keys()) if (!folded.has(id)) visible.add(id);
+  return visible;
+}
+
+function layoutGraph(graph, view) {
+  const visible = visibleIds(graph, view);
+  const shown = id => visible.has(id);
+  const outgoing = id => graph.outgoing.get(id).filter(shown);
+  const incoming = id => graph.incoming.get(id).filter(shown);
+  const layer = new Map();
+  const tops = view.focus ? [view.focus] : graph.agentIds.filter(shown);
+  const roots = view.focus ? tops : graph.roots.filter(shown);
+  const queue = [];
+  for (const id of roots) { layer.set(id, tops.includes(id) ? 0 : 1); queue.push(id); }
+  while (queue.length) {
+    const current = queue.shift();
+    for (const next of outgoing(current)) {
       if (!layer.has(next)) { layer.set(next, layer.get(current) + 1); queue.push(next); }
     }
   }
-  for (const id of items.keys()) if (id !== GATE_ID && !layer.has(id)) layer.set(id, 1);
+  for (const id of visible) if (id !== GATE_ID && !layer.has(id)) layer.set(id, 1);
   let maxLayer = 0;
   for (const value of layer.values()) maxLayer = Math.max(maxLayer, value);
-  if (manifest.hasPolicy) layer.set(GATE_ID, maxLayer + 1);
+  const gate = graph.hasPolicy && visible.has(GATE_ID);
+  if (gate) layer.set(GATE_ID, maxLayer + 1);
   const layers = [];
-  for (const id of items.keys()) {
+  for (const id of graph.items.keys()) {
+    if (!visible.has(id)) continue;
     const index = layer.get(id);
     (layers[index] = layers[index] || []).push(id);
   }
@@ -866,7 +926,7 @@ function buildGraph(manifest) {
     if (!ids) return;
     if (index > 0) {
       const position = id => {
-        const parents = incoming.get(id).filter(p => order.has(p));
+        const parents = incoming(id).filter(p => order.has(p));
         if (!parents.length) return Number.MAX_SAFE_INTEGER;
         return parents.reduce((sum, p) => sum + order.get(p), 0) / parents.length;
       };
@@ -883,16 +943,86 @@ function buildGraph(manifest) {
     const rowWidth = ids.length * NODE_W + (ids.length - 1) * GAP_X;
     const startX = (contentWidth - rowWidth) / 2;
     ids.forEach((id, i) => {
-      const item = items.get(id);
+      const item = graph.items.get(id);
       item.x = startX + i * (NODE_W + GAP_X);
       item.y = MARGIN + index * (NODE_H + GAP_Y);
       item.layer = index;
     });
   });
-  const rows = maxLayer + (manifest.hasPolicy ? 2 : 1);
+  const rows = maxLayer + (gate ? 2 : 1);
   const height = MARGIN * 2 + rows * NODE_H + (rows - 1) * GAP_Y;
-  const coreLinks = manifest.hasPolicy ? agentIds.map(id => ({ from: id, to: GATE_ID, certainty: "core-link" })) : [];
-  return { items, edges, coreLinks, width, height, contentWidth, agentIds };
+  const hiddenCounts = new Map();
+  for (const id of view.collapsed) {
+    if (visible.has(id)) hiddenCounts.set(id, [...descendantsOf(graph, id)].filter(other => !visible.has(other)).length);
+  }
+  return {
+    visible,
+    hiddenCounts,
+    edges: graph.edges.filter(e => visible.has(e.from) && visible.has(e.to)),
+    coreLinks: gate ? graph.coreLinks.filter(e => visible.has(e.from)) : [],
+    width, height, contentWidth
+  };
+}
+
+function pathTo(graph, id) {
+  const previous = new Map(graph.agentIds.map(root => [root, null]));
+  const queue = graph.agentIds.slice();
+  while (queue.length && !previous.has(id)) {
+    const current = queue.shift();
+    for (const next of graph.outgoing.get(current)) {
+      if (!previous.has(next)) { previous.set(next, current); queue.push(next); }
+    }
+  }
+  if (!previous.has(id)) return [id];
+  const path = [];
+  for (let step = id; step !== null; step = previous.get(step)) path.unshift(step);
+  return path;
+}
+
+function changeView(change) {
+  change(state.view);
+  state.layout = layoutGraph(state.graph, state.view);
+  renderViewBar();
+  renderGraph();
+  renderSide();
+}
+
+function focusOn(id) {
+  changeView(view => { view.focus = id; });
+}
+
+function toggleCollapsed(id) {
+  changeView(view => {
+    if (view.collapsed.has(id)) view.collapsed.delete(id);
+    else view.collapsed.add(id);
+  });
+}
+
+function reveal(id) {
+  if (!state.layout || state.layout.visible.has(id) || !state.graph.items.has(id)) return;
+  changeView(view => {
+    if (view.focus && !reachedFrom(state.graph, [view.focus], null).has(id)) view.focus = null;
+    for (const collapsed of [...view.collapsed]) {
+      if (descendantsOf(state.graph, collapsed).has(id)) view.collapsed.delete(collapsed);
+    }
+  });
+}
+
+function renderViewBar() {
+  const bar = document.getElementById("view-bar");
+  clear(bar);
+  const view = state.view;
+  bar.hidden = !state.graph || (!view.focus && !view.collapsed.size);
+  if (bar.hidden) return;
+  bar.appendChild(el("button", {
+    type: "button", text: t("view.all"),
+    on: { click: () => changeView(v => { v.focus = null; v.collapsed.clear(); }) }
+  }));
+  if (!view.focus) return;
+  const crumbs = pathTo(state.graph, view.focus).map(id => el("li", null, id === view.focus
+    ? el("strong", { text: state.graph.items.get(id).label || id, "aria-current": "page" })
+    : el("button", { class: "linkish", type: "button", text: state.graph.items.get(id).label || id, on: { click: () => focusOn(id) } })));
+  bar.appendChild(el("ol", null, crumbs));
 }
 
 function shortName(value) {
@@ -901,7 +1031,7 @@ function shortName(value) {
   return parts[parts.length - 1] || value;
 }
 
-function edgePath(graph, edge) {
+function edgePath(graph, layout, edge) {
   const a = graph.items.get(edge.from);
   const b = graph.items.get(edge.to);
   if (edge.certainty === "core-link") {
@@ -909,7 +1039,7 @@ function edgePath(graph, edge) {
     const sy = a.y + NODE_H / 2;
     const tx = b.x + NODE_W;
     const ty = b.y + NODE_H / 2;
-    const side = graph.contentWidth + 20;
+    const side = layout.contentWidth + 20;
     return { d: `M ${sx} ${sy} H ${side - 12} Q ${side} ${sy} ${side} ${sy + 12} V ${ty - 12} Q ${side} ${ty} ${side - 12} ${ty} H ${tx + 6}`, mid: { x: side, y: (sy + ty) / 2 } };
   }
   if (b.layer > a.layer) {
@@ -952,7 +1082,7 @@ function renderGraph() {
   const svg = document.getElementById("graph");
   const empty = document.getElementById("empty");
   clear(svg);
-  const graph = state.graph;
+  const graph = state.layout;
   if (!graph) {
     svg.setAttribute("width", "0");
     svg.setAttribute("height", "0");
@@ -974,7 +1104,7 @@ function renderGraph() {
   const edgeLayer = svgEl("g", { "aria-hidden": "true" });
   const labelLayer = svgEl("g", { "aria-hidden": "true" });
   for (const edge of [...graph.edges, ...graph.coreLinks]) {
-    const { d, mid } = edgePath(graph, edge);
+    const { d, mid } = edgePath(state.graph, graph, edge);
     const markerClass = edge.certainty === "possible" ? "confirmed" : edge.certainty;
     edgeLayer.appendChild(svgEl("path", {
       d, class: `edge ${edge.certainty}`, "marker-end": `url(#arrow-${markerClass})`,
@@ -990,7 +1120,9 @@ function renderGraph() {
   svg.appendChild(edgeLayer);
   svg.appendChild(labelLayer);
   const nodeLayer = svgEl("g");
-  for (const item of graph.items.values()) nodeLayer.appendChild(renderNode(item));
+  for (const item of state.graph.items.values()) {
+    if (graph.visible.has(item.id)) nodeLayer.appendChild(renderNode(item));
+  }
   svg.appendChild(nodeLayer);
 }
 
@@ -1021,10 +1153,34 @@ function renderNode(item) {
   group.appendChild(svgEl("text", { x: 12, y: 18, class: "kind", text: kindText }));
   group.appendChild(svgEl("text", { x: 12, y: 38, "font-weight": 600, text: shorten(item.label || item.id, 26) }));
   group.appendChild(svgEl("text", { x: 12, y: 56, class: "role", text: item.role ? shorten(item.role, 32) : t("node.noRole") }));
+  if (state.graph.outgoing.get(item.id).length) group.appendChild(renderToggle(item));
   return group;
 }
 
+function renderToggle(item) {
+  const collapsed = state.view.collapsed.has(item.id);
+  const count = state.layout.hiddenCounts.get(item.id) || 0;
+  const name = item.label || item.id;
+  const act = event => { event.stopPropagation(); toggleCollapsed(item.id); };
+  return svgEl("g", {
+    class: "toggle", tabindex: 0, role: "button",
+    "aria-label": collapsed ? t("view.expand", { name, count }) : t("view.collapse", { name }),
+    "aria-expanded": collapsed ? "false" : "true",
+    transform: `translate(${NODE_W - 40} 6)`,
+    on: {
+      click: act,
+      keydown: event => {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); act(event); }
+      }
+    }
+  }, [
+    svgEl("rect", { width: 34, height: 18, rx: 9 }),
+    svgEl("text", { x: 17, y: 13, "text-anchor": "middle", text: collapsed ? `+${count}` : "−" })
+  ]);
+}
+
 function select(id) {
+  reveal(id);
   state.selection = id;
   state.catalogSelection = null;
   state.candidateIndex = null;
@@ -1094,6 +1250,9 @@ function renderSide() {
   else if (item.core) renderGate(body);
   else if (item.ghost) renderGhost(body, item);
   else renderCodeNode(body, item.data);
+  if (state.graph.outgoing.get(item.id).length && state.view.focus !== item.id) {
+    body.appendChild(el("p", null, el("button", { type: "button", text: t("view.focus"), on: { click: () => focusOn(item.id) } })));
+  }
   renderConnections(body, item.id);
   renderNodeDiagnostics(body, item.id);
 }
@@ -1642,8 +1801,10 @@ function renderNotices() {
 }
 
 function refresh() {
+  state.layout = state.graph ? layoutGraph(state.graph, state.view) : null;
   renderLegend();
   renderNotices();
+  renderViewBar();
   renderGraph();
   renderSide();
   renderDiagnostics();
@@ -1662,6 +1823,7 @@ function loadManifestText(content, name) {
     state.manifest = manifest;
     state.manifestWarnings = warnings;
     state.graph = buildGraph(manifest);
+    state.view = { focus: null, collapsed: new Set() };
     state.selection = null;
     state.candidateIndex = null;
     document.getElementById("manifest-name").textContent = name;
@@ -1724,8 +1886,13 @@ function watchManifest(initial) {
       if (manifest && manifest.content !== last) {
         last = manifest.content;
         const selection = state.selection;
+        const view = state.view;
         loadManifestText(manifest.content, manifest.name);
         if (selection && state.graph && state.graph.items.has(selection)) state.selection = selection;
+        if (state.graph) {
+          const kept = id => state.graph.items.has(id);
+          state.view = { focus: kept(view.focus) ? view.focus : null, collapsed: new Set([...view.collapsed].filter(kept)) };
+        }
         refresh();
       } else if (state.loadErrors.join("\n") !== previousErrors) {
         if (!manifest) last = null;
