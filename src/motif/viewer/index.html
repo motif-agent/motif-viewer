@@ -35,6 +35,9 @@
   --block-soft: #fdf0de;
   --warn: #9a6500;
   --error: #c0362c;
+  --kind-tool: #0f7b6c;
+  --kind-model: #7a3fc4;
+  --kind-verifier: #b2560b;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -57,6 +60,9 @@
     --ghost-bg: #2a2a2a;
     --edge: #8f98ab;
     --edge-unresolved: #f08a73;
+    --kind-tool: #4fd1bd;
+    --kind-model: #c19bff;
+    --kind-verifier: #f0a35e;
     --ok: #5cc98a;
     --ok-soft: #173326;
     --fail: #f07f73;
@@ -136,9 +142,13 @@ main {
 #bottom { grid-area: bottom; display: grid; grid-template-columns: 1fr; gap: 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); align-items: center; }
 .legend svg { vertical-align: middle; }
+.legend .fit { margin-left: auto; }
 .swatch { display: inline-block; width: 18px; height: 12px; border-radius: 3px; border: 2px solid var(--node-border); vertical-align: middle; margin-right: 4px; background: var(--node-bg); }
 .swatch.slot { border-style: dashed; border-color: var(--slot-border); background: var(--slot-bg); }
 .swatch.agent { border-color: var(--agent-border); background: var(--agent-bg); }
+.swatch.k-tool { border-color: var(--kind-tool); }
+.swatch.k-model { border-color: var(--kind-model); }
+.swatch.k-verifier { border-color: var(--kind-verifier); }
 .swatch.core { border-style: double; border-width: 3px; border-color: var(--core-border); background: var(--core-bg); }
 svg#graph { display: block; }
 .node { cursor: pointer; }
@@ -151,6 +161,17 @@ svg#graph { display: block; }
 .node text { fill: var(--fg); font-size: 13px; }
 .node .kind { fill: var(--muted); font-size: 11px; }
 .node .role { fill: var(--muted); font-size: 11px; }
+.node .where { fill: var(--muted); font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; opacity: .85; }
+.node .stripe { fill: var(--node-border); }
+.node.k-agent .stripe { fill: var(--agent-border); }
+.node.k-tool .stripe, .node.k-tool .kind { fill: var(--kind-tool); }
+.node.k-model .stripe, .node.k-model .kind { fill: var(--kind-model); }
+.node.k-verifier .stripe, .node.k-verifier .kind { fill: var(--kind-verifier); }
+.node.slot .stripe, .node.core .stripe, .node.ghost .stripe { display: none; }
+.node.faded { opacity: .38; }
+.edge.faded, .edge-label.faded, .edge-label-bg.faded { opacity: .15; }
+.edge.related { stroke: var(--accent); stroke-width: 2.4; }
+.arrow.related { fill: var(--accent); }
 .node:hover .frame { filter: brightness(0.97); }
 .node.selected .frame { stroke: var(--accent); stroke-width: 4; }
 .node .focus-ring { fill: none; stroke: none; }
@@ -169,6 +190,9 @@ svg#graph { display: block; }
 .node .toggle text { font-size: 11px; fill: var(--muted); }
 .node .toggle:hover rect, .node .toggle:focus-visible rect { stroke: var(--accent); }
 .node .toggle:focus { outline: none; }
+.node .toggle { opacity: 0; transition: opacity .12s; }
+.node:hover .toggle, .node:focus-within .toggle, .node.selected .toggle, .node .toggle[aria-expanded="false"] { opacity: 1; }
+@media (hover: none) { .node .toggle { opacity: 1; } }
 .view-bar { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 12px; }
 .view-bar[hidden] { display: none; }
 .view-bar ol { display: contents; list-style: none; }
@@ -303,15 +327,12 @@ const MESSAGES = {
     "word.slot": "slot",
     "slot.noActive": "no active implementation",
     "gate.role": "Output verdict · fixed",
-    "legend.agent": "Agent (code)",
-    "legend.code": "Block · step · function · tool · model · verifier (code)",
     "legend.slot": "Slot (swappable implementation)",
     "legend.core": "Core (fixed)",
     "edge.gate": "Output verdict",
     "node.role": "role {role}",
     "node.swappable": "{kind} · swappable",
     "node.coreFixed": "Core · fixed",
-    "node.noRole": "No role",
     "none": "None",
     "details.empty": "Load a manifest to see its nodes, slots and policy here. The viewer never changes the flow or the policy.",
     "catalog.title": "Block catalog",
@@ -406,6 +427,7 @@ const MESSAGES = {
     "view.focus": "Show only what this node reaches",
     "view.collapse": "Fold what {name} calls",
     "view.expand": "Unfold what {name} calls ({count} hidden)",
+    "view.fit": "Fit to width",
     "diag.empty": "Load a manifest to see its diagnostics.",
     "diag.unresolvedEdge": "Unresolved edge: {from} → {to}. The call target may differ at run time.",
     "diag.unknownEndpoint": "An edge points to the id \"{id}\", which is not in the manifest.",
@@ -475,15 +497,12 @@ const MESSAGES = {
     "word.slot": "슬롯",
     "slot.noActive": "활성 구현 없음",
     "gate.role": "출력 판정 · 교체 불가",
-    "legend.agent": "에이전트(코드)",
-    "legend.code": "블록·스텝·함수·도구·모델·검증기(코드)",
     "legend.slot": "슬롯(교체 가능 구현)",
     "legend.core": "Core(교체 불가)",
     "edge.gate": "출력 판정",
     "node.role": "역할 {role}",
     "node.swappable": "{kind} · 교체 가능",
     "node.coreFixed": "Core · 고정",
-    "node.noRole": "역할 미지정",
     "none": "없음",
     "details.empty": "매니페스트를 불러오면 노드, 슬롯, 정책 정보가 여기에 표시됩니다. 뷰어는 흐름과 정책을 수정하지 않습니다.",
     "catalog.title": "블록 카탈로그",
@@ -578,6 +597,7 @@ const MESSAGES = {
     "view.focus": "이 노드가 닿는 곳만 보기",
     "view.collapse": "{name}: 호출 대상 접기",
     "view.expand": "{name}: 호출 대상 펼치기 ({count}개 숨김)",
+    "view.fit": "너비에 맞춤",
     "diag.empty": "매니페스트를 불러오면 진단이 표시됩니다.",
     "diag.unresolvedEdge": "미해결 간선: {from} → {to}. 실행 시 호출 대상이 달라질 수 있습니다.",
     "diag.unknownEndpoint": "간선이 매니페스트에 없는 id \"{id}\"를 가리킵니다.",
@@ -641,6 +661,12 @@ const NODE_H = 74;
 const GAP_X = 40;
 const GAP_Y = 76;
 const MARGIN = 32;
+const DUMMY_W = 14;
+const PORT_GAP = 26;
+const COMPONENT_GAP = 72;
+const WRAP_WIDTH = 1500;
+const ORDER_PASSES = 12;
+const PLACE_PASSES = 8;
 const WATCH_INTERVAL_MS = 1000;
 const RUN_TOKEN_HEADER = "X-Motif-Run-Token";
 const RECENT_RUN_LIMIT = 20;
@@ -663,6 +689,7 @@ const state = {
   running: false,
   selection: null,
   view: { focus: null, collapsed: new Set() },
+  fit: false,
   layout: null,
   catalogSelection: null,
   catalogFilter: "",
@@ -858,14 +885,15 @@ function buildGraph(manifest) {
   const outgoing = new Map();
   for (const id of items.keys()) { incoming.set(id, []); outgoing.set(id, []); }
   for (const e of edges) { outgoing.get(e.from).push(e.to); incoming.get(e.to).push(e.from); }
-  const agentIds = manifest.agents.map(a => a.node_id).filter(id => id && items.has(id));
+  const entryIds = manifest.agents.map(a => a.node_id).filter(id => id && items.has(id));
+  const agentIds = entryIds.slice();
   for (const n of manifest.nodes) if (n.kind === "agent" && !agentIds.includes(n.id)) agentIds.push(n.id);
   const roots = agentIds.slice();
   for (const id of items.keys()) {
     if (id !== GATE_ID && !roots.includes(id) && incoming.get(id).length === 0 && !items.get(id).isSlot) roots.push(id);
   }
   const coreLinks = manifest.hasPolicy ? agentIds.map(id => ({ from: id, to: GATE_ID, certainty: "core-link" })) : [];
-  return { items, edges, coreLinks, incoming, outgoing, agentIds, roots, hasPolicy: manifest.hasPolicy };
+  return { items, edges, coreLinks, incoming, outgoing, agentIds, entryIds, roots, hasPolicy: manifest.hasPolicy };
 }
 
 function reachedFrom(graph, starts, stopAt) {
@@ -896,61 +924,48 @@ function visibleIds(graph, view) {
 
 function layoutGraph(graph, view) {
   const visible = visibleIds(graph, view);
-  const shown = id => visible.has(id);
-  const outgoing = id => graph.outgoing.get(id).filter(shown);
-  const incoming = id => graph.incoming.get(id).filter(shown);
-  const layer = new Map();
-  const firstRow = view.focus ? [view.focus] : graph.agentIds.filter(shown);
-  const roots = view.focus ? firstRow : graph.roots.filter(shown);
-  const queue = [];
-  for (const id of roots) { layer.set(id, firstRow.includes(id) ? 0 : 1); queue.push(id); }
-  while (queue.length) {
-    const current = queue.shift();
-    for (const next of outgoing(current)) {
-      if (!layer.has(next)) { layer.set(next, layer.get(current) + 1); queue.push(next); }
-    }
-  }
-  for (const id of visible) if (id !== GATE_ID && !layer.has(id)) layer.set(id, 1);
-  let maxLayer = 0;
-  for (const value of layer.values()) maxLayer = Math.max(maxLayer, value);
   const gate = graph.hasPolicy && visible.has(GATE_ID);
-  if (gate) layer.set(GATE_ID, maxLayer + 1);
-  const layers = [];
-  for (const id of graph.items.keys()) {
-    if (!visible.has(id)) continue;
-    const index = layer.get(id);
-    (layers[index] = layers[index] || []).push(id);
-  }
-  const order = new Map();
-  layers.forEach((ids, index) => {
-    if (!ids) return;
-    if (index > 0) {
-      const position = id => {
-        const parents = incoming(id).filter(p => order.has(p));
-        if (!parents.length) return Number.MAX_SAFE_INTEGER;
-        return parents.reduce((sum, p) => sum + order.get(p), 0) / parents.length;
-      };
-      const original = new Map(ids.map((id, i) => [id, i]));
-      ids.sort((a, b) => (position(a) - position(b)) || (original.get(a) - original.get(b)));
+  const ids = [...graph.items.keys()].filter(id => visible.has(id) && id !== GATE_ID);
+  const edges = graph.edges.filter(e => visible.has(e.from) && visible.has(e.to));
+  const first = view.focus ? [view.focus] : graph.entryIds.filter(id => visible.has(id));
+  const rank = new Map();
+  for (const id of [...first, ...ids]) if (!rank.has(id)) rank.set(id, rank.size);
+  const components = componentsOf(ids, edges.filter(e => e.from !== e.to), rank);
+  const routes = new Map();
+  let x = MARGIN;
+  let y = MARGIN;
+  let bandHeight = 0;
+  let contentWidth = 0;
+  for (const component of components) {
+    const placed = layoutComponent(component.ids, component.edges, rank, new Set(first));
+    if (x > MARGIN && x + placed.width > WRAP_WIDTH) {
+      x = MARGIN;
+      y += bandHeight + GAP_Y;
+      bandHeight = 0;
     }
-    ids.forEach((id, i) => order.set(id, i - ids.length / 2));
-  });
-  const widest = Math.max(1, ...layers.filter(Boolean).map(ids => ids.length));
-  const width = MARGIN * 2 + widest * NODE_W + (widest - 1) * GAP_X + 90;
-  const contentWidth = width - 90;
-  layers.forEach((ids, index) => {
-    if (!ids) return;
-    const rowWidth = ids.length * NODE_W + (ids.length - 1) * GAP_X;
-    const startX = (contentWidth - rowWidth) / 2;
-    ids.forEach((id, i) => {
+    for (const [id, point] of placed.positions) {
       const item = graph.items.get(id);
-      item.x = startX + i * (NODE_W + GAP_X);
-      item.y = MARGIN + index * (NODE_H + GAP_Y);
-      item.layer = index;
-    });
-  });
-  const rows = maxLayer + (gate ? 2 : 1);
-  const height = MARGIN * 2 + rows * NODE_H + (rows - 1) * GAP_Y;
+      item.x = x + point.x;
+      item.y = y + point.y;
+    }
+    for (const [edge, points] of placed.routes) {
+      routes.set(edge, points.map(p => ({ x: x + p.x, y: y + p.y })));
+    }
+    contentWidth = Math.max(contentWidth, x + placed.width);
+    bandHeight = Math.max(bandHeight, placed.height);
+    x += placed.width + COMPONENT_GAP;
+  }
+  let height = y + bandHeight + MARGIN;
+  if (gate) {
+    const item = graph.items.get(GATE_ID);
+    item.x = Math.max(MARGIN, (contentWidth - NODE_W) / 2);
+    item.y = height - MARGIN + GAP_Y;
+    height = item.y + NODE_H + MARGIN;
+  }
+  contentWidth = Math.max(contentWidth, MARGIN + NODE_W) + MARGIN;
+  for (const edge of edges) {
+    if (edge.from === edge.to) routes.set(edge, null);
+  }
   const hiddenCounts = new Map();
   for (const id of view.collapsed) {
     if (visible.has(id)) hiddenCounts.set(id, [...descendantsOf(graph, id)].filter(other => !visible.has(other)).length);
@@ -958,10 +973,205 @@ function layoutGraph(graph, view) {
   return {
     visible,
     hiddenCounts,
-    edges: graph.edges.filter(e => visible.has(e.from) && visible.has(e.to)),
+    edges,
+    routes,
     coreLinks: gate ? graph.coreLinks.filter(e => visible.has(e.from)) : [],
-    width, height, contentWidth
+    width: contentWidth + (gate ? 60 : 0),
+    height,
+    contentWidth
   };
+}
+
+function componentsOf(ids, edges, rank) {
+  const parent = new Map(ids.map(id => [id, id]));
+  const find = id => {
+    while (parent.get(id) !== id) id = parent.get(id);
+    return id;
+  };
+  for (const e of edges) parent.set(find(e.from), find(e.to));
+  const groups = new Map();
+  for (const id of ids) {
+    const root = find(id);
+    if (!groups.has(root)) groups.set(root, { ids: [], edges: [] });
+    groups.get(root).ids.push(id);
+  }
+  for (const e of edges) groups.get(find(e.from)).edges.push(e);
+  const start = group => Math.min(...group.ids.map(id => rank.get(id)));
+  return [...groups.values()].sort((a, b) => start(a) - start(b));
+}
+
+function layoutComponent(ids, edges, rank, first) {
+  const byRank = list => list.slice().sort((a, b) => rank.get(a) - rank.get(b));
+  const out = new Map(ids.map(id => [id, []]));
+  const into = new Map(ids.map(id => [id, 0]));
+  for (const e of edges) { out.get(e.from).push(e.to); into.set(e.to, into.get(e.to) + 1); }
+  const state = new Map();
+  const finished = [];
+  const reversed = new Set();
+  const visit = start => {
+    const stack = [[start, byRank(out.get(start)), 0]];
+    state.set(start, 1);
+    while (stack.length) {
+      const frame = stack[stack.length - 1];
+      if (frame[2] === frame[1].length) {
+        state.set(frame[0], 2);
+        finished.push(frame[0]);
+        stack.pop();
+        continue;
+      }
+      const next = frame[1][frame[2]++];
+      if (state.get(next) === 1) reversed.add(`${frame[0]}\n${next}`);
+      else if (!state.has(next)) { state.set(next, 1); stack.push([next, byRank(out.get(next)), 0]); }
+    }
+  };
+  const starts = byRank(ids);
+  for (const id of [...starts.filter(id => first.has(id)), ...starts.filter(id => into.get(id) === 0), ...starts]) {
+    if (!state.has(id)) visit(id);
+  }
+  const links = edges.map(e => {
+    const flipped = reversed.has(`${e.from}\n${e.to}`);
+    return { edge: e, upper: flipped ? e.to : e.from, lower: flipped ? e.from : e.to, flipped };
+  });
+  const layer = new Map();
+  for (const id of finished.slice().reverse()) {
+    layer.set(id, Math.max(0, ...links.filter(l => l.lower === id && layer.has(l.upper)).map(l => layer.get(l.upper) + 1)));
+  }
+  const width = new Map(ids.map(id => [id, NODE_W]));
+  const above = new Map(ids.map(id => [id, []]));
+  const below = new Map(ids.map(id => [id, []]));
+  const chains = [];
+  let dummies = 0;
+  for (const link of links) {
+    const chain = [link.upper];
+    for (let index = layer.get(link.upper) + 1; index < layer.get(link.lower); index++) {
+      const dummy = `\u0000${dummies++}`;
+      layer.set(dummy, index);
+      width.set(dummy, DUMMY_W);
+      above.set(dummy, []);
+      below.set(dummy, []);
+      chain.push(dummy);
+    }
+    chain.push(link.lower);
+    for (let i = 1; i < chain.length; i++) { below.get(chain[i - 1]).push(chain[i]); above.get(chain[i]).push(chain[i - 1]); }
+    chains.push({ link, chain });
+  }
+  const layers = [];
+  const ordered = [...finished.slice().reverse(), ...chains.flatMap(c => c.chain.slice(1, -1))];
+  for (const id of ordered) (layers[layer.get(id)] = layers[layer.get(id)] || []).push(id);
+  const order = orderLayers(layers, above, below);
+  const x = placeLayers(order, width, above, below);
+  const positions = new Map();
+  const rowY = index => index * (NODE_H + GAP_Y);
+  let right = 0;
+  for (const row of order) for (const id of row) right = Math.max(right, x.get(id) + width.get(id));
+  for (const id of ids) positions.set(id, { x: x.get(id), y: rowY(layer.get(id)) });
+  const ports = portsOf(chains, x, width);
+  const routes = new Map();
+  chains.forEach(({ link, chain }, index) => {
+    const points = [{ x: ports.get(`${index}\nout`), y: rowY(layer.get(link.upper)) + NODE_H }];
+    for (const dummy of chain.slice(1, -1)) {
+      const center = x.get(dummy) + DUMMY_W / 2;
+      points.push({ x: center, y: rowY(layer.get(dummy)) }, { x: center, y: rowY(layer.get(dummy)) + NODE_H });
+    }
+    points.push({ x: ports.get(`${index}\nin`), y: rowY(layer.get(link.lower)) });
+    routes.set(link.edge, link.flipped ? points.reverse() : points);
+  });
+  return { positions, routes, width: right, height: rowY(order.length - 1) + NODE_H };
+}
+
+function crossings(upper, lower, below) {
+  const position = new Map(lower.map((id, i) => [id, i]));
+  const pairs = [];
+  upper.forEach((id, i) => { for (const next of below.get(id)) pairs.push([i, position.get(next)]); });
+  let count = 0;
+  for (let a = 0; a < pairs.length; a++) {
+    for (let b = a + 1; b < pairs.length; b++) {
+      if ((pairs[a][0] - pairs[b][0]) * (pairs[a][1] - pairs[b][1]) < 0) count++;
+    }
+  }
+  return count;
+}
+
+function orderLayers(layers, above, below) {
+  let order = layers.map(row => (row || []).slice());
+  const total = rows => rows.slice(1).reduce((sum, row, i) => sum + crossings(rows[i], row, below), 0);
+  let best = order.map(row => row.slice());
+  let bestCount = total(order);
+  const sortBy = (row, neighbours, reference) => {
+    const position = new Map(reference.map((id, i) => [id, i]));
+    const keyed = row.map((id, i) => {
+      const linked = neighbours.get(id).map(other => position.get(other));
+      return { id, key: linked.length ? linked.reduce((s, v) => s + v, 0) / linked.length : i };
+    });
+    keyed.sort((a, b) => a.key - b.key);
+    return keyed.map(k => k.id);
+  };
+  for (let pass = 0; pass < ORDER_PASSES && bestCount > 0; pass++) {
+    if (pass % 2 === 0) for (let i = 1; i < order.length; i++) order[i] = sortBy(order[i], above, order[i - 1]);
+    else for (let i = order.length - 2; i >= 0; i--) order[i] = sortBy(order[i], below, order[i + 1]);
+    const count = total(order);
+    if (count < bestCount) { bestCount = count; best = order.map(row => row.slice()); }
+  }
+  return best;
+}
+
+function placeLayers(order, width, above, below) {
+  const x = new Map();
+  for (const row of order) {
+    let left = 0;
+    for (const id of row) { x.set(id, left); left += width.get(id) + GAP_X; }
+  }
+  const center = id => x.get(id) + width.get(id) / 2;
+  const settle = (row, wanted) => {
+    const gap = (i, j) => (width.get(row[i]) + width.get(row[j])) / 2 + GAP_X;
+    const fromLeft = [];
+    row.forEach((id, i) => { fromLeft[i] = i ? Math.max(wanted[i], fromLeft[i - 1] + gap(i - 1, i)) : wanted[i]; });
+    const fromRight = [];
+    for (let i = row.length - 1; i >= 0; i--) {
+      fromRight[i] = i < row.length - 1 ? Math.min(wanted[i], fromRight[i + 1] - gap(i, i + 1)) : wanted[i];
+    }
+    row.forEach((id, i) => x.set(id, (fromLeft[i] + fromRight[i]) / 2 - width.get(id) / 2));
+  };
+  for (let pass = 0; pass < PLACE_PASSES; pass++) {
+    const rows = pass % 2 === 0 ? order.map((row, i) => i) : order.map((row, i) => order.length - 1 - i);
+    for (const index of rows) {
+      const row = order[index];
+      const wanted = row.map(id => {
+        const primary = pass % 2 === 0 ? above.get(id) : below.get(id);
+        const linked = primary.length ? primary : [...above.get(id), ...below.get(id)];
+        return linked.length ? linked.reduce((s, other) => s + center(other), 0) / linked.length : center(id);
+      });
+      settle(row, wanted);
+    }
+  }
+  const leftmost = Math.min(...[...x.keys()].map(id => x.get(id)));
+  for (const id of x.keys()) x.set(id, x.get(id) - leftmost);
+  return x;
+}
+
+function portsOf(chains, x, width) {
+  const sides = new Map();
+  const attach = (id, side, other, index) => {
+    const key = `${id}\n${side}`;
+    if (!sides.has(key)) sides.set(key, []);
+    sides.get(key).push({ other, index, side });
+  };
+  chains.forEach(({ chain }, index) => {
+    attach(chain[0], "out", chain[1], index);
+    attach(chain[chain.length - 1], "in", chain[chain.length - 2], index);
+  });
+  const center = id => x.get(id) + width.get(id) / 2;
+  const ports = new Map();
+  for (const [key, attached] of sides) {
+    const id = key.split("\n")[0];
+    attached.sort((a, b) => (center(a.other) - center(b.other)) || (a.index - b.index));
+    const spread = Math.min(width.get(id) - 48, (attached.length - 1) * PORT_GAP);
+    attached.forEach((port, i) => {
+      const offset = attached.length > 1 ? -spread / 2 + (spread * i) / (attached.length - 1) : 0;
+      ports.set(`${port.index}\n${port.side}`, center(id) + offset);
+    });
+  }
+  return ports;
 }
 
 function pathTo(graph, id) {
@@ -1036,29 +1246,40 @@ function shortName(value) {
 
 function edgePath(graph, layout, edge) {
   const a = graph.items.get(edge.from);
-  const b = graph.items.get(edge.to);
   if (edge.certainty === "core-link") {
-    const sx = a.x + NODE_W;
-    const sy = a.y + NODE_H / 2;
+    const b = graph.items.get(edge.to);
+    const sx = a.x + NODE_W - 24;
+    const lane = a.y - 14;
     const tx = b.x + NODE_W;
     const ty = b.y + NODE_H / 2;
-    const side = layout.contentWidth + 20;
-    return { d: `M ${sx} ${sy} H ${side - 12} Q ${side} ${sy} ${side} ${sy + 12} V ${ty - 12} Q ${side} ${ty} ${side - 12} ${ty} H ${tx + 6}`, mid: { x: side, y: (sy + ty) / 2 } };
+    const side = layout.contentWidth + 16;
+    return { d: `M ${sx} ${a.y} V ${lane + 8} Q ${sx} ${lane} ${sx + 8} ${lane} H ${side - 12} Q ${side} ${lane} ${side} ${lane + 12} V ${ty - 12} Q ${side} ${ty} ${side - 12} ${ty} H ${tx + 6}`, mid: { x: side, y: (lane + ty) / 2 } };
   }
-  if (b.layer > a.layer) {
-    const sx = a.x + NODE_W / 2;
-    const sy = a.y + NODE_H;
-    const tx = b.x + NODE_W / 2;
-    const ty = b.y - 4;
-    const cy = (sy + ty) / 2;
-    return { d: `M ${sx} ${sy} C ${sx} ${cy}, ${tx} ${cy}, ${tx} ${ty}`, mid: { x: (sx + tx) / 2, y: cy } };
+  const points = layout.routes.get(edge);
+  if (!points) {
+    const sx = a.x + NODE_W;
+    const top = a.y + NODE_H * 0.3;
+    const bottom = a.y + NODE_H * 0.7;
+    return { d: `M ${sx} ${top} C ${sx + 44} ${top - 10}, ${sx + 44} ${bottom + 10}, ${sx + 4} ${bottom}`, mid: { x: sx + 34, y: a.y + NODE_H / 2 } };
   }
-  const sx = a.x;
-  const sy = a.y + NODE_H / 2;
-  const tx = b.x;
-  const ty = b.y + NODE_H / 2;
-  const bend = Math.min(a.x, b.x) - 36;
-  return { d: `M ${sx} ${sy} C ${bend} ${sy}, ${bend} ${ty}, ${tx - 4} ${ty}`, mid: { x: bend + 8, y: (sy + ty) / 2 } };
+  const ends = points.slice();
+  const last = ends.length - 1;
+  ends[last] = { x: ends[last].x, y: ends[last].y + (ends[last].y > ends[last - 1].y ? -4 : 4) };
+  let d = `M ${ends[0].x} ${ends[0].y}`;
+  for (let i = 1; i < ends.length; i++) {
+    const from = ends[i - 1];
+    const to = ends[i];
+    const middle = (from.y + to.y) / 2;
+    d += from.x === to.x ? ` L ${to.x} ${to.y}` : ` C ${from.x} ${middle}, ${to.x} ${middle}, ${to.x} ${to.y}`;
+  }
+  const half = Math.floor(last / 2);
+  const mid = { x: (ends[half].x + ends[half + 1].x) / 2, y: (ends[half].y + ends[half + 1].y) / 2 };
+  return { d, mid };
+}
+
+function legendKinds() {
+  const present = new Set(state.manifest ? state.manifest.nodes.map(n => n.kind) : []);
+  return ["agent", "block", "step", "function", "registered", "tool", "model", "verifier"].filter(kind => present.has(kind));
 }
 
 function renderLegend() {
@@ -1071,13 +1292,16 @@ function renderLegend() {
     return el("span", null, [s, " " + label]);
   };
   appendChildren(legend, [
-    el("span", null, [el("span", { class: "swatch agent" }), t("legend.agent")]),
-    el("span", null, [el("span", { class: "swatch" }), t("legend.code")]),
+    ...legendKinds().map(kind => el("span", null, [el("span", { class: `swatch k-${kind}${kind === "agent" ? " agent" : ""}` }), KIND_LABELS[kind]])),
     el("span", null, [el("span", { class: "swatch slot" }), t("legend.slot")]),
     state.manifest && state.manifest.hasPolicy ? el("span", null, [el("span", { class: "swatch core" }), t("legend.core")]) : null,
     line("confirmed", CERTAINTY_LABELS.confirmed),
     line("possible", CERTAINTY_LABELS.possible),
-    line("unresolved", CERTAINTY_LABELS.unresolved)
+    line("unresolved", CERTAINTY_LABELS.unresolved),
+    el("button", {
+      class: "fit", type: "button", text: t("view.fit"), "aria-pressed": state.fit ? "true" : "false",
+      on: { click: () => { state.fit = !state.fit; renderLegend(); renderGraph(); } }
+    })
   ]);
 }
 
@@ -1096,8 +1320,9 @@ function renderGraph() {
   svg.setAttribute("width", String(graph.width));
   svg.setAttribute("height", String(graph.height));
   svg.setAttribute("viewBox", `0 0 ${graph.width} ${graph.height}`);
+  svg.style.cssText = state.fit ? `width:100%;height:auto;max-width:${graph.width}px` : "";
   const defs = svgEl("defs");
-  for (const cls of ["confirmed", "unresolved", "core-link"]) {
+  for (const cls of ["confirmed", "unresolved", "core-link", "related"]) {
     defs.appendChild(svgEl("marker", {
       id: `arrow-${cls}`, viewBox: "0 0 10 10", refX: 9, refY: 5,
       markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse"
@@ -1106,31 +1331,47 @@ function renderGraph() {
   svg.appendChild(defs);
   const edgeLayer = svgEl("g", { "aria-hidden": "true" });
   const labelLayer = svgEl("g", { "aria-hidden": "true" });
+  const selected = graph.visible.has(state.selection) ? state.selection : null;
+  const near = new Set(selected ? [selected] : []);
+  for (const edge of graph.edges) {
+    if (edge.from === selected) near.add(edge.to);
+    if (edge.to === selected) near.add(edge.from);
+  }
   for (const edge of [...graph.edges, ...graph.coreLinks]) {
     const { d, mid } = edgePath(state.graph, graph, edge);
-    const markerClass = edge.certainty === "possible" ? "confirmed" : edge.certainty;
+    const related = selected && (edge.from === selected || edge.to === selected);
+    const emphasis = !selected ? "" : related ? " related" : " faded";
+    const markerClass = related ? "related" : edge.certainty === "possible" ? "confirmed" : edge.certainty;
     edgeLayer.appendChild(svgEl("path", {
-      d, class: `edge ${edge.certainty}`, "marker-end": `url(#arrow-${markerClass})`,
+      d, class: `edge ${edge.certainty}${emphasis}`, "marker-end": `url(#arrow-${markerClass})`,
       "data-from": edge.from, "data-to": edge.to
     }));
     const label = edge.certainty === "unresolved" ? CERTAINTY_LABELS.unresolved : edge.certainty === "core-link" ? t("edge.gate") : null;
     if (label) {
       const fill = edge.certainty === "core-link" ? "var(--core-border)" : null;
-      labelLayer.appendChild(svgEl("rect", { x: mid.x - 30, y: mid.y - 9, width: 60, height: 17, rx: 4, class: "edge-label-bg" }));
-      labelLayer.appendChild(svgEl("text", { x: mid.x, y: mid.y + 4, "text-anchor": "middle", class: "edge-label", style: fill ? `fill:${fill}` : null, text: label }));
+      labelLayer.appendChild(svgEl("rect", { x: mid.x - 30, y: mid.y - 9, width: 60, height: 17, rx: 4, class: `edge-label-bg${emphasis}` }));
+      labelLayer.appendChild(svgEl("text", { x: mid.x, y: mid.y + 4, "text-anchor": "middle", class: `edge-label${emphasis}`, style: fill ? `fill:${fill}` : null, text: label }));
     }
   }
   svg.appendChild(edgeLayer);
   svg.appendChild(labelLayer);
   const nodeLayer = svgEl("g");
   for (const item of state.graph.items.values()) {
-    if (graph.visible.has(item.id)) nodeLayer.appendChild(renderNode(item));
+    if (graph.visible.has(item.id)) nodeLayer.appendChild(renderNode(item, selected && !near.has(item.id)));
   }
   svg.appendChild(nodeLayer);
 }
 
-function renderNode(item) {
+function whereOf(item) {
+  const location = item.data && item.data.location;
+  if (location && location.file) return `${location.file.split("/").pop()}${location.line ? `:${location.line}` : ""}`;
+  const owner = item.id.slice(0, Math.max(0, item.id.length - (item.label || "").length - 1));
+  return item.ghost ? "" : owner;
+}
+
+function renderNode(item, faded) {
   const classes = ["node", `k-${item.kind}`];
+  if (faded) classes.push("faded");
   if (item.isSlot) classes.push("slot");
   if (item.core) classes.push("core");
   if (item.ghost) classes.push("ghost");
@@ -1151,11 +1392,14 @@ function renderNode(item) {
   group.appendChild(svgEl("title", { text: `${item.id}\n${kindLabel}` }));
   group.appendChild(svgEl("rect", { class: "focus-ring", x: -5, y: -5, width: NODE_W + 10, height: NODE_H + 10, rx: 12 }));
   group.appendChild(svgEl("rect", { class: "frame", width: NODE_W, height: NODE_H, rx: item.isSlot ? 4 : 9 }));
+  group.appendChild(svgEl("rect", { class: "stripe", x: 0, y: 10, width: 4, height: NODE_H - 20, rx: 2 }));
   if (item.core) group.appendChild(svgEl("rect", { class: "inner", x: 4, y: 4, width: NODE_W - 8, height: NODE_H - 8, rx: 6 }));
   const kindText = item.isSlot ? t("node.swappable", { kind: kindLabel }) : item.core ? t("node.coreFixed") : kindLabel;
   group.appendChild(svgEl("text", { x: 12, y: 18, class: "kind", text: kindText }));
   group.appendChild(svgEl("text", { x: 12, y: 38, "font-weight": 600, text: shorten(item.label || item.id, 26) }));
-  group.appendChild(svgEl("text", { x: 12, y: 56, class: "role", text: item.role ? shorten(item.role, 32) : t("node.noRole") }));
+  group.appendChild(item.role
+    ? svgEl("text", { x: 12, y: 57, class: "role", text: shorten(item.role, 32) })
+    : svgEl("text", { x: 12, y: 57, class: "where", text: shorten(whereOf(item), 30) }));
   if (state.graph.outgoing.get(item.id).length) group.appendChild(renderToggle(item));
   return group;
 }

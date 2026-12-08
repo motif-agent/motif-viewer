@@ -139,3 +139,12 @@ def test_selecting_a_hidden_node_reveals_it_and_a_reload_keeps_the_view() -> Non
     page = viewer_html()
     assert "function select(id) {\n  reveal(id);" in page
     assert "collapsed: new Set([...view.collapsed].filter(kept))" in page
+
+
+def test_the_viewer_lays_out_layers_without_crossing_back_through_nodes() -> None:
+    page = viewer_html()
+    assert "function layoutComponent(ids, edges, rank, first)" in page
+    assert "if (state.get(next) === 1) reversed.add(" in page
+    assert "function orderLayers(layers, above, below)" in page
+    assert '"view.fit": "Fit to width"' in page and '"view.fit": "너비에 맞춤"' in page
+    assert 'related ? " related" : " faded"' in page

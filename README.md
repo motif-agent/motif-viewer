@@ -310,7 +310,9 @@ The output is a Mermaid `flowchart`. Put it in a ` ```mermaid ` block and GitHub
 
 ### Read a deep graph
 
-The `−` button on a node folds what it calls, and the folded node shows how many nodes it hides (`+5`). A node that another visible node also calls stays on screen. "Show only what this node reaches" in a node's details draws that node and what it calls, with the path from its agent above the graph; "Show all" goes back. Choosing a hidden node, for example in the diagnostics, unfolds it. `dev` keeps the view when it redraws.
+The graph flows from the entry agents downward. Every call points down except calls that close a loop, which point back up into the caller, and a function that calls itself shows a loop on its right side. Unconnected groups sit side by side. The left bar and kind label of a node are colored by kind (tool, model, verifier), and the third line shows the role or, without one, the file and line. Selecting a node highlights its edges and dims the rest. "Fit to width" shrinks a wide graph to the panel.
+
+The `−` button, which shows when the pointer or keyboard focus is on a node, folds what it calls, and the folded node shows how many nodes it hides (`+5`). A node that another visible node also calls stays on screen. "Show only what this node reaches" in a node's details draws that node and what it calls, with the path from its agent above the graph; "Show all" goes back. Choosing a hidden node, for example in the diagnostics, unfolds it. `dev` keeps the view when it redraws.
 
 ### Publish a static viewer
 
@@ -400,6 +402,7 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 - [x] Calls that cannot be traced are reported (`untracked_call`), and calling the result of a call, such as `getattr(o, name)()` or `TOOLS.get(name)()`, is `unresolved`
 - [x] LangGraph graphs can be entries: nodes are steps, graph edges are drawn, and a `ToolNode` links to its tools
 - [x] The viewer folds what a node calls with the button on the node, shows only what a node reaches from its details, and shows the path from the agent above the graph
+- [x] The viewer lays the graph out in layers with fewer crossings, colors nodes by kind, highlights the edges of the selected node, and can fit a wide graph to the panel
 
 **Changed in 0.2.1**
 
