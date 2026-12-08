@@ -185,3 +185,34 @@ def test_the_interface_lists_every_parameter_kind_and_default_text() -> None:
         ("c", "keyword_only", "str", "'x'"),
         ("extra", "variadic_keyword", "object", None),
     ]
+
+
+def test_every_reached_project_function_becomes_a_node_when_asked() -> None:
+    manifest = build_manifest([sample_agents.rag], root=HERE, all_functions=True)
+    kinds = {n["id"]: n["kind"] for n in manifest["nodes"]}
+    edges = edges_of(manifest)
+    assert kinds[node("build_prompt")] == "function"
+    assert kinds[node("run_with")] == "function"
+    assert edges[(node("draft"), node("build_prompt"))] == "confirmed"
+    assert edges[(node("build_prompt"), node("search_docs"))] == "confirmed"
+    assert (node("draft"), node("search_docs")) not in edges
+    assert edges[(node("rag"), node("run_with"))] == "possible"
+
+
+def test_recursive_functions_are_drawn_once_with_their_cycle() -> None:
+    manifest = build_manifest([sample_agents.plain_agent], root=HERE, all_functions=True)
+    assert edges_of(manifest) == {
+        (node("plain_agent"), node("ping")): "confirmed",
+        (node("plain_agent"), node("summarize")): "confirmed",
+        (node("ping"), node("pong")): "possible",
+        (node("pong"), node("ping")): "confirmed",
+        (node("summarize"), node("ask_llm")): "confirmed",
+    }
+    assert [n["id"] for n in manifest["nodes"]].count(node("ping")) == 1
+
+
+def test_functions_outside_the_root_stay_hidden_when_every_function_is_drawn(
+    tmp_path: Path,
+) -> None:
+    manifest = build_manifest([sample_agents.plain_agent], root=tmp_path, all_functions=True)
+    assert {n["kind"] for n in manifest["nodes"]} == {"agent", "step", "model"}

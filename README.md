@@ -44,7 +44,7 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 <div align="center">
 <img src=".github/assets/demo.gif" alt="The motif viewer page in dark mode: a small support agent's call graph with a confirmed, a possible and an unresolved edge, then the detail panels of a step, of the unresolved dispatch target and of a tool, with the diagnostics below." width="100%">
 <br>
-<sub>The bundled viewer on a small support agent. The viewer UI is in Korean.</sub>
+<sub>The bundled viewer on a small support agent. Add <code>?lang=ko</code> for the Korean UI.</sub>
 </div>
 
 <br>
@@ -164,11 +164,11 @@ motif-viewer dev my_agent:rag
 ```
 
 ```text
-에이전트 그래프: http://127.0.0.1:8000/index.html?manifest=manifest.json&watch=1
-파일을 저장하면 그래프가 다시 그려집니다. 끝내려면 Ctrl+C를 누르세요.
+Agent graph: http://127.0.0.1:8000/index.html?manifest=manifest.json&watch=1
+The graph redraws when you save a file. Press Ctrl+C to stop.
 ```
 
-Open the printed URL. Edit `my_agent.py`, save, and the graph redraws. The CLI messages are currently in Korean: the first line is the graph URL, the second says the graph redraws on save and Ctrl+C stops the server.
+Open the printed URL. Edit `my_agent.py`, save, and the graph redraws.
 
 > [!TIP]
 > Prefer not to install anything? `uvx motif-viewer dev my_agent:rag` runs the same command in a throwaway environment.
@@ -204,6 +204,46 @@ Each decorated function becomes a node, and each call becomes an edge with a cer
 
 Pass several references, or a list or tuple of agents, to put them in one manifest: `motif-viewer manifest app:agents other:helper`.
 
+### See existing code before adding marks
+
+Code without marks still has a shape. Add `--all-functions` and every project function the agent reaches becomes a `function` node, so an agent written with any framework draws a graph before you add a single decorator.
+
+```bash
+motif-viewer dev my_agent:rag --all-functions
+```
+
+Marked functions keep their own kind. Functions outside the working directory or inside `site-packages` stay hidden, as without the flag.
+
+Tools you already declared with an agent framework are recognized as `tool` nodes, with or without the flag:
+
+| Framework | Decorator |
+|---|---|
+| LangChain | `@tool` from `langchain_core` |
+| OpenAI Agents SDK | `@function_tool` |
+| MCP Python SDK | `@server.tool()` |
+| PydanticAI | `@agent.tool`, `@agent.tool_plain` |
+| CrewAI | `@tool("name")` |
+
+The decorator is matched by the package and name it resolves to, so an import alias still counts and a home-grown `@tool` does not. A call such as `search.invoke(...)` on the tool object leads to the tool, and the first docstring line becomes its description.
+
+Framework agent objects work too: an OpenAI Agents SDK `Agent`, a CrewAI `Agent` or `Crew`, or a PydanticAI `Agent`. Name one as the entry, or call it from a function, and its tools, handoffs and crew members appear as `possible` edges, because the model decides at run time which of them to use.
+
+```bash
+motif-viewer dev my_agent:triage
+```
+
+```python
+triage = Agent(name="triage", handoffs=[weather_agent])
+
+
+async def answer(question: str) -> str:
+    return await Runner.run(triage, question)
+```
+
+Either `my_agent:triage` or `my_agent:answer` draws `triage`, `weather_agent` and its tools. An agent object must be bound to a name in a project module so that it has an id and a location.
+
+If importing your module fails, for example because an API key is read from the environment at import time, the error names the cause (`loading raised KeyError: 'OPENAI_API_KEY'`). A placeholder value is enough, because nothing is called.
+
 ### Publish a static viewer
 
 Bundle the viewer with a manifest.
@@ -213,10 +253,10 @@ motif-viewer page -o viewer --manifest manifest.json
 ```
 
 ```text
-뷰어를 viewer에 썼습니다.
-열 주소: index.html?manifest=manifest.json
-로컬 서버: python -m http.server --bind 127.0.0.1 --directory viewer 8000
-브라우저: http://localhost:8000/index.html?manifest=manifest.json
+Wrote the viewer to viewer.
+Page: index.html?manifest=manifest.json
+Local server: python -m http.server --bind 127.0.0.1 --directory viewer 8000
+Browser: http://localhost:8000/index.html?manifest=manifest.json
 ```
 
 The output lists the folder, the page address, a ready-to-run local server command, and the browser URL. You can also open the page and drag a manifest onto it.
@@ -257,7 +297,7 @@ validate_manifest(manifest)
 | `loader.py` | Imports `module:attribute` references, also from the current directory. |
 | `server.py` | The local server: the page, the manifest rebuilt in a subprocess on file changes, an optional `/run` endpoint that hands requests to a command, `Host`, `Origin` and token checks. |
 | `cli.py` | The `manifest`, `dev` and `page` commands. |
-| `index.html` | The viewer: graph, details, diagnostics and, when served with a run endpoint, the run panel, in one file. |
+| `index.html` | The viewer: graph, details, diagnostics and, when served with a run endpoint, the run panel, in one file, in English and Korean. |
 
 <br>
 
@@ -280,6 +320,14 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 
 ## Roadmap
 
+**Changed in 0.2.1**
+
+- [x] `--all-functions` draws unmarked project functions as `function` nodes, so existing code shows a graph before any decorator is added
+- [x] Tools declared with LangChain, OpenAI Agents SDK, MCP, PydanticAI and CrewAI decorators are drawn as `tool` nodes
+- [x] OpenAI Agents SDK, CrewAI and PydanticAI agent objects can be entries, with their tools and handoffs
+- [x] A module that fails while importing is reported with the exception type and message
+- [x] The viewer speaks English and Korean: `?lang=en` or `?lang=ko`, otherwise the browser language. CLI output and manifest diagnostics are in English
+
 **Changed in 0.2.0**
 
 - [x] The audit-log run overlay and `page --audit` are removed; runs are inspected in a tracing backend
@@ -295,7 +343,7 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 - [x] Single-file viewer with node details and diagnostics
 - [x] Releases to PyPI through Trusted Publishing
 
-There is no published plan beyond 0.2.0 yet. Ideas and requests are tracked in [Issues](https://github.com/motif-agent/motif-viewer/issues). Changes to the public names are coordinated with motif-agent, which depends on them.
+There is no published plan beyond 0.2.1 yet. Ideas and requests are tracked in [Issues](https://github.com/motif-agent/motif-viewer/issues). Changes to the public names are coordinated with motif-agent, which depends on them.
 
 <br>
 
@@ -332,15 +380,16 @@ Found a bug or an analysis case that resolves wrongly? [Open an issue](https://g
 <br>
 
 ```text
-motif-viewer manifest my_agent:rag [module:attribute ...] [-o manifest.json] [--version V]
-motif-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOST ...] [--version V]
+motif-viewer manifest my_agent:rag [module:attribute ...] [-o manifest.json] [--version V] [--all-functions]
+motif-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOST ...] [--version V] [--all-functions]
 motif-viewer page -o viewer_dir [--manifest manifest.json]
 ```
 
-`python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download.
+`python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download. The page shows English or Korean: add `lang=en` or `lang=ko` to its query, otherwise it follows the browser language.
 
-- `module:attribute` names one agent function, or a list or tuple of them. Modules are also looked up in the current working directory (`motif.viewer.loader.load_reference`). Exit codes: `0` success, `2` usage error, `1` failure.
+- `module:attribute` names one agent function or framework agent object, or a list or tuple of them. Modules are also looked up in the current working directory (`motif.viewer.loader.load_reference`). An exception raised while importing is reported as `loading raised <type>: <message>`. Exit codes: `0` success, `2` usage error, `1` failure.
 - `manifest` writes the manifest JSON to stdout, or to the file given with `-o`.
+- `--all-functions` (on `manifest` and `dev`) draws every unmarked project function the analysis reaches as a `function` node instead of walking through it.
 - `dev` starts a local server and prints `http://<host>:<port>/index.html?manifest=manifest.json&watch=1`. Only `/index.html` (the viewer) and `/manifest.json` are served; everything else is 404. `dev` has no run endpoint. On each request for `/manifest.json` it checks the modification time and size of the `.py` files in the working directory and, if any changed, rebuilds the manifest in a separate process. To prevent DNS rebinding, requests with a `Host` header that is not allowed are rejected with 403, and a warning goes to stderr when `--host` is not a loopback address.
 - `page` builds a static page for an existing manifest JSON (for example, the output of motif-agent's manifest command). It writes `index.html` into the directory, copies the manifest next to it, and prints the address to open and a `python -m http.server --bind 127.0.0.1` command. A missing input file, a file name collision, or an output path that is a symbolic link is a usage error (`2`) and nothing is written.
 
@@ -362,7 +411,7 @@ motif-viewer page -o viewer_dir [--manifest manifest.json]
 
 <br>
 
-`build_manifest(agents, *, version=None, root=None, generated_at=None)` returns a schema v1 manifest as a `dict`. The constants and validation live in `motif.viewer.schema`, which is the single definition of the shape this viewer reads.
+`build_manifest(agents, *, version=None, root=None, generated_at=None, all_functions=False)` returns a schema v1 manifest as a `dict`. The constants and validation live in `motif.viewer.schema`, which is the single definition of the shape this viewer reads.
 
 - **Top-level keys:** `schema_version` (`"1"`), `generated_at`, `version`, `agents`, `nodes`, `slots`, `edges`, `diagnostics`.
 - **Agents:** `{"id", "node_id", "entrypoint", "requires"}` and an optional `inputs`, a list of `{"name", "annotation", "default"}` (`AGENT_INPUT_FIELDS`) naming the arguments a run takes. `annotation` and `default` are source text or `null`, and `null` `default` means the input is required. This package does not fill `inputs`; a runtime that knows which parameters are its own (such as a context argument) does. Manifests built by this package have an empty `slots` list. The viewer reads `policy` and `catalog` when present and works without them.
@@ -380,12 +429,13 @@ To render manifests from another tool with this viewer, follow the contract in `
 
 <br>
 
-- Analysis starts from each entry function and follows the bodies of `agent` and `step` nodes. `tool` and `model` are leaf nodes. An unmarked entry function is treated as an agent. An entry function marked as something other than an agent, or two agents with the same name, raise `ManifestError`.
+- Analysis starts from each entry function and follows the bodies of `agent` and `step` nodes. `tool` and `model` are leaf nodes. An unmarked entry function is treated as an agent. A framework agent object (`FRAMEWORK_AGENT_CLASSES` in `manifest.py`) is an `agent` node named after the variable it is bound to, located at that assignment, and linked by `possible` edges to the members in its `tools`, `handoffs`, `agents` and `toolsets`. A method call on it, such as `crew.kickoff()`, leads to it. An entry function marked as something other than an agent, or two agents with the same name, raise `ManifestError`.
 - Call targets are looked up in closures, module globals and builtins, following dotted paths. `self.method()` and `Planner().plan()` are looked up on the class.
-- Unmarked functions are followed into when they live under `root` (the current working directory by default) and outside `site-packages` and `dist-packages`. No function is followed twice.
+- Unmarked functions are followed into when they live under `root` (the current working directory by default) and outside `site-packages` and `dist-packages`. No function is followed twice. With `all_functions=True` such a function becomes a `function` node (`NodeKind.FUNCTION`) whose body is followed like a `step`, so the graph shows it and its own edges instead of crediting its calls to the caller.
+- A project function decorated with a recognized framework tool decorator (`FRAMEWORK_TOOL_DECORATORS` in `manifest.py`: `langchain_core.tool`, `agents.function_tool`, `mcp` `tool`, `pydantic_ai` `tool` and `tool_plain`, `crewai.tool`) is a `tool` leaf. When the decorator returns an object instead of the function, the object is traced back to its `def` in a project module, and a method call on it leads to the tool.
 - Passing a marked function as an argument, or as an element of a list, tuple or set passed as an argument, creates a `possible` edge.
 - Calls at the top level of a body are `confirmed`. Calls inside a branch, loop, `try`, conditional expression, the right side of `and` / `or`, a comprehension or a nested function, or after a statement containing `return` or `raise`, are `possible`. Subscript calls, calls to local names and calls to names that cannot be found are `unresolved`.
-- Diagnostic codes: `dynamic_dispatch` and `source_unavailable` (warning), `conditional_call` (info).
+- Diagnostic codes: `dynamic_dispatch` and `source_unavailable` (warning), `conditional_call` (info). Their messages are in English, whatever language the viewer shows.
 
 </details>
 
@@ -418,7 +468,7 @@ The viewer never runs an agent. A runtime can serve the page with `make_server(s
 - **Request:** `POST /run` with `{"agent": <agents[].id>, "input": {<argument>: <value>}}` (`validate_run_request`). The server writes this JSON to the command's standard input.
 - **Response:** the command writes one JSON object to standard output with the fields `run_id`, `status` (`ok` or `error`), `outcome`, `reason`, `output`, `diagnostics` (a list of text), `trace_id` and `message` (`RUN_RESPONSE_FIELDS`, `validate_run_response`). Text fields may be `null`. The response is relayed when it is valid, whatever the exit code; otherwise the browser gets 502 with the exit code and the end of standard error.
 - **Checks:** the `Host` check of `dev`, then `Origin` must be this server, the `X-Motif-Run-Token` header (`RUN_TOKEN_HEADER`) must match the token made at start, `Content-Type` must be `application/json`, and the body must declare a length of at most 1 MiB. One run happens at a time (a second gets 409), a run that exceeds the timeout gets 504, and a response larger than 4 MiB gets 502.
-- `ManifestSource(command, root)` regenerates `/manifest.json` by running `command` in `root` when a `.py` file changes. `manifest_command(references, version)` is the command `dev` uses.
+- `ManifestSource(command, root)` regenerates `/manifest.json` by running `command` in `root` when a `.py` file changes. `manifest_command(references, version, *, all_functions=False)` is the command `dev` uses.
 
 </details>
 

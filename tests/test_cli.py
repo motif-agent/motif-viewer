@@ -164,7 +164,7 @@ def test_page_without_inputs_and_rerun_in_place(
 ) -> None:
     code, out, _ = run_page(capsys, "-o", str(tmp_path))
     assert code == 0
-    assert "열 주소: index.html\n" in out
+    assert "Page: index.html\n" in out
     manifest = tmp_path / "manifest.json"
     manifest.write_text("{}", encoding="utf-8")
     code, _, _ = run_page(capsys, "-o", str(tmp_path), "--manifest", str(manifest))
@@ -209,3 +209,51 @@ def test_page_refuses_to_write_through_a_symlink_in_the_output_directory(
     assert code == 2
     assert f"motif/viewer/cli.py: page: {site / linked}: " in err
     assert victim.read_text("utf-8") == "precious"
+
+
+PLAIN_APP = """
+def lookup(question):
+    return question
+
+
+def answer(question):
+    return lookup(question)
+"""
+
+
+def test_manifest_draws_unmarked_functions_with_the_all_functions_flag(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "cli_plain_app.py").write_text(PLAIN_APP, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert main(["manifest", "cli_plain_app:answer"]) == 0
+    assert json.loads(capsys.readouterr().out)["edges"] == []
+    assert main(["manifest", "cli_plain_app:answer", "--all-functions"]) == 0
+    manifest = json.loads(capsys.readouterr().out)
+    assert manifest["edges"] == [
+        {"from": "cli_plain_app.answer", "to": "cli_plain_app.lookup", "certainty": "confirmed"}
+    ]
+    assert [n["kind"] for n in manifest["nodes"]] == ["agent", "function"]
+
+
+FRAMEWORK_AGENT_APP = """
+class Agent:
+    def __init__(self, tools):
+        self.tools = tools
+
+
+Agent.__module__ = "agents.agent"
+triage = Agent([])
+"""
+
+
+def test_manifest_accepts_a_framework_agent_object(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "cli_framework_app.py").write_text(FRAMEWORK_AGENT_APP, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert main(["manifest", "cli_framework_app:triage"]) == 0
+    manifest = json.loads(capsys.readouterr().out)
+    assert manifest["agents"][0]["entrypoint"] == "cli_framework_app:triage"
+    assert main(["manifest", "cli_framework_app:Agent.__init__.__code__"]) == 2
+    assert "is not a callable, a framework agent" in capsys.readouterr().err

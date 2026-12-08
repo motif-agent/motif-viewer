@@ -46,3 +46,15 @@ def test_the_load_error_names_its_module_and_keeps_the_reason_apart() -> None:
         load_reference("no-colon", expected="'module:thing'")
     assert str(raised.value) == "motif/viewer/loader.py: no-colon: expected 'module:thing'"
     assert (raised.value.reference, raised.value.reason) == ("no-colon", "expected 'module:thing'")
+
+
+def test_a_module_that_fails_while_loading_is_reported_with_the_cause(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "needs_secret_module.py").write_text(
+        "import os\nKEY = os.environ['MOTIF_VIEWER_ABSENT_KEY']\n", encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ReferenceLoadError) as raised:
+        load_reference("needs_secret_module:KEY", expected="x")
+    assert raised.value.reason == "loading raised KeyError: 'MOTIF_VIEWER_ABSENT_KEY'"

@@ -63,10 +63,14 @@ def source_signature(root: Path) -> Signature:
     return tuple(entries)
 
 
-def manifest_command(references: Sequence[str], version: str | None = None) -> list[str]:
+def manifest_command(
+    references: Sequence[str], version: str | None = None, *, all_functions: bool = False
+) -> list[str]:
     command = [sys.executable, "-m", "motif.viewer", "manifest", *references]
     if version is not None:
         command += ["--version", version]
+    if all_functions:
+        command.append("--all-functions")
     return command
 
 

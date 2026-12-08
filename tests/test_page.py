@@ -33,9 +33,8 @@ def test_the_release_gate_is_drawn_only_for_a_manifest_with_a_policy() -> None:
 
 def test_the_viewer_page_labels_steps_and_models() -> None:
     page = viewer_html()
-    assert (
-        'step: "스텝"' in page and 'model: "모델"' in page and '"model-slot": "모델 슬롯"' in page
-    )
+    assert '"kind.step": "Step"' in page and '"kind.step": "스텝"' in page
+    assert '"kind.model-slot": "Model slot"' in page and '"kind.model-slot": "모델 슬롯"' in page
 
 
 def test_the_viewer_page_polls_the_manifest_in_watch_mode() -> None:
@@ -60,7 +59,7 @@ def test_the_viewer_page_lists_and_searches_the_block_catalog() -> None:
 def test_the_viewer_page_shows_the_node_call_scope() -> None:
     page = viewer_html()
     assert "calls: Array.isArray(n.calls) ? texts(n.calls) : null" in page
-    assert '["호출 범위(calls)", callScope(node.calls)]' in page
+    assert '[t("field.calls"), callScope(node.calls)]' in page
 
 
 def test_the_watch_poll_releases_its_busy_flag_even_when_a_refresh_throws() -> None:
@@ -95,3 +94,30 @@ def test_the_run_panel_reads_agent_inputs_from_the_manifest() -> None:
     page = viewer_html()
     assert "inputs: Array.isArray(a.inputs)" in page
     assert "function renderRunResult(record)" in page
+
+
+def message_keys(page: str, language: str) -> set[str]:
+    table = page[page.index("const MESSAGES = {") : page.index("const LANGUAGE")]
+    following = {"en": "  ko: {", "ko": "\n};"}[language]
+    section = table[table.index(f"  {language}: {{") : table.index(following)]
+    return set(re.findall(r'^    "([^"]+)":', section, re.MULTILINE))
+
+
+def test_every_viewer_message_exists_in_english_and_korean() -> None:
+    page = viewer_html()
+    english = message_keys(page, "en")
+    assert english and english == message_keys(page, "ko")
+    used = set(re.findall(r'\bt\("([^"]+)"', page)) | set(re.findall(r'data-i18n="([^"]+)"', page))
+    assert used <= english
+
+
+def test_the_viewer_text_outside_the_message_table_is_not_korean() -> None:
+    page = viewer_html()
+    outside = page[: page.index("const MESSAGES = {")] + page[page.index("const LANGUAGE") :]
+    assert not re.search("[가-힣]", outside)
+
+
+def test_the_viewer_language_follows_the_query_and_then_the_browser() -> None:
+    page = viewer_html()
+    assert 'new URLSearchParams(location.search).get("lang")' in page
+    assert '.startsWith("ko") ? "ko" : "en"' in page

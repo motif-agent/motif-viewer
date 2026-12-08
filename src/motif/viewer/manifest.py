@@ -1,6 +1,7 @@
 import ast
 import inspect
-from collections.abc import Callable, Iterator, Sequence
+import sys
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -13,7 +14,9 @@ from motif.viewer.analysis import (
     display_path,
     dotted_path,
     find_function,
+    first_line_of,
     interface_of,
+    interface_of_definition,
     is_local,
     namespace_of,
     resolve,
@@ -30,6 +33,28 @@ from motif.viewer.schema import (
 )
 
 THIRD_PARTY_DIRECTORIES = frozenset({"site-packages", "dist-packages"})
+FRAMEWORK_TOOL_DECORATORS = frozenset(
+    {
+        ("agents", "function_tool"),
+        ("crewai", "tool"),
+        ("langchain_core", "tool"),
+        ("mcp", "tool"),
+        ("pydantic_ai", "tool"),
+        ("pydantic_ai", "tool_plain"),
+    }
+)
+FRAMEWORK_AGENT_CLASSES = frozenset(
+    {
+        ("agents", "Agent"),
+        ("crewai", "Agent"),
+        ("crewai", "Crew"),
+        ("pydantic_ai", "Agent"),
+    }
+)
+FRAMEWORK_PACKAGES = frozenset(
+    package for package, _ in FRAMEWORK_TOOL_DECORATORS | FRAMEWORK_AGENT_CLASSES
+)
+FRAMEWORK_MEMBER_LISTS = ("tools", "handoffs", "agents")
 
 
 @dataclass(frozen=True)
@@ -39,15 +64,30 @@ class Node:
     name: str
     description: str | None
     target: Any = field(compare=False)
+    site: tuple[str, int] | None = field(default=None, compare=False)
+    definition: FunctionNode | None = field(default=None, compare=False)
+    binding: str | None = field(default=None, compare=False)
+
+    def entrypoint(self) -> str:
+        return self.binding or f"{self.target.__module__}:{self.target.__qualname__}"
 
     def record(self, root: Path) -> dict[str, Any]:
+        if self.site is None:
+            location = location_of(self.target, root)
+            interface = interface_of(self.target)
+        else:
+            file, line = self.site
+            location = {"file": display_path(file, root), "line": line}
+            interface = (
+                None if self.definition is None else interface_of_definition(self.definition)
+            )
         return node_record(
             id=self.node_id,
             kind=str(self.kind),
             name=self.name,
             description=self.description,
-            location=location_of(self.target, root),
-            interface=interface_of(self.target),
+            location=location,
+            interface=interface,
         )
 
 
@@ -77,6 +117,86 @@ def node_of(value: Any, mark: NodeMark) -> Node:
     )
 
 
+def package_of(value: object) -> str | None:
+    module = getattr(value, "__module__", None)
+    return module.partition(".")[0] if isinstance(module, str) else None
+
+
+def is_framework_tool(definition: FunctionNode, namespace: dict[str, Any]) -> bool:
+    for decorator in definition.decorator_list:
+        callee = decorator.func if isinstance(decorator, ast.Call) else decorator
+        path = dotted_path(callee)
+        if not path or path[0] not in namespace:
+            continue
+        found, value = resolve_attributes(namespace[path[0]], path[1:])
+        if inspect.ismethod(value):
+            value = value.__func__
+        name = getattr(value, "__name__", None)
+        if (
+            found
+            and isinstance(name, str)
+            and (package_of(value), name) in FRAMEWORK_TOOL_DECORATORS
+        ):
+            return True
+    return False
+
+
+def summary_of(definition: FunctionNode) -> str | None:
+    docstring = ast.get_docstring(definition)
+    return docstring.strip().splitlines()[0] if docstring and docstring.strip() else None
+
+
+def framework_tool_node(
+    node_id: str, target: Any, definition: FunctionNode, file: str | None = None
+) -> Node:
+    site = None if file is None else (file, first_line_of(definition))
+    return Node(
+        node_id, NodeKind.TOOL, definition.name, summary_of(definition), target, site, definition
+    )
+
+
+def is_framework_agent(value: object) -> bool:
+    return any(
+        (package_of(cls), cls.__name__) in FRAMEWORK_AGENT_CLASSES for cls in type(value).__mro__
+    )
+
+
+def attribute_of(value: object, name: str) -> object:
+    try:
+        return getattr(value, name, None)
+    except Exception:
+        return None
+
+
+def framework_members(agent: object) -> list[object]:
+    members: list[object] = []
+    for name in FRAMEWORK_MEMBER_LISTS:
+        value = attribute_of(agent, name)
+        if isinstance(value, list | tuple):
+            members.extend(value)
+    toolsets = attribute_of(agent, "toolsets")
+    for toolset in toolsets if isinstance(toolsets, list | tuple) else ():
+        tools = attribute_of(toolset, "tools")
+        if isinstance(tools, dict):
+            members.extend(attribute_of(tool, "function") or tool for tool in tools.values())
+    return members
+
+
+def assignment_line(statements: list[ast.stmt], name: str) -> int | None:
+    line = None
+    for statement in statements:
+        targets = (
+            statement.targets
+            if isinstance(statement, ast.Assign)
+            else [statement.target]
+            if isinstance(statement, ast.AnnAssign)
+            else []
+        )
+        if any(isinstance(target, ast.Name) and target.id == name for target in targets):
+            line = statement.lineno
+    return line
+
+
 def _call_location(function: Any, call: ast.Call, root: Path) -> str:
     try:
         file = inspect.getsourcefile(function)
@@ -100,13 +220,15 @@ def _referenced_values(call: ast.Call) -> Iterator[ast.expr]:
 
 
 class _Builder:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, all_functions: bool = False) -> None:
         self.root = root
+        self.all_functions = all_functions
         self.nodes: dict[str, Node] = {}
         self.edges: dict[tuple[str, str], Certainty] = {}
         self.diagnostics: set[Diagnostic] = set()
         self._pending: list[Node] = []
         self._trees: dict[str, ast.Module | None] = {}
+        self._bound: dict[int, tuple[object, Node | None]] = {}
 
     def add(self, node: Node) -> None:
         if node.node_id in self.nodes:
@@ -114,6 +236,93 @@ class _Builder:
         self.nodes[node.node_id] = node
         if node.kind in FOLLOWED_KINDS:
             self._pending.append(node)
+
+    def node_for(self, value: object) -> Node | None:
+        mark = mark_of(value)
+        if mark is not None:
+            return node_of(value, mark)
+        function = self._project_function(value)
+        if function is None:
+            return self._bound_object(value)
+        definition = self._function_node(function)
+        if definition is not None and is_framework_tool(definition, function.__globals__):
+            return framework_tool_node(node_id_of(function), function, definition)
+        if self.all_functions:
+            return node_of(function, NodeMark(NodeKind.FUNCTION))
+        return None
+
+    def entry_node(self, value: object) -> Node:
+        if is_framework_agent(value):
+            node = self._bound_object(value)
+            if node is None:
+                raise ManifestError(
+                    f"motif/viewer/manifest.py: agents: {type(value).__qualname__} object "
+                    "is not bound to a name in a project module"
+                )
+            return node
+        mark = mark_of(value) or NodeMark(NodeKind.AGENT)
+        node = node_of(value, mark)
+        if node.kind is not NodeKind.AGENT:
+            raise ManifestError(
+                f"motif/viewer/manifest.py: agents: {node.node_id} is a {node.kind} node, "
+                "not an agent"
+            )
+        return node
+
+    def _framework_owner(self, function: Any, path: tuple[str, ...]) -> object:
+        if len(path) < 2:
+            return None
+        found, owner = self._resolve(function, path[:-1])
+        return owner if found and self._bound_object(owner) is not None else None
+
+    def _bound_object(self, value: object) -> Node | None:
+        if package_of(type(value)) not in FRAMEWORK_PACKAGES and not is_framework_agent(value):
+            return None
+        cached = self._bound.get(id(value))
+        if cached is None or cached[0] is not value:
+            cached = (value, self._find_bound_object(value))
+            self._bound[id(value)] = cached
+        return cached[1]
+
+    def _bindings(self, value: object) -> Iterator[tuple[str, str, str, dict[str, Any]]]:
+        for module_name, module in sorted(sys.modules.copy().items()):
+            file = getattr(module, "__file__", None)
+            if not isinstance(file, str) or not self._is_project_file(file):
+                continue
+            namespace = vars(module)
+            for name in sorted(name for name, bound in list(namespace.items()) if bound is value):
+                yield module_name, name, file, namespace
+
+    def _find_bound_object(self, value: object) -> Node | None:
+        agent = is_framework_agent(value)
+        fallback = None
+        for module_name, name, file, namespace in self._bindings(value):
+            tree = self._tree(file)
+            statements = [] if tree is None else tree.body
+            node_id = f"{module_name}.{name}"
+            if agent:
+                line = assignment_line(statements, name)
+                node = Node(
+                    node_id,
+                    NodeKind.AGENT,
+                    name,
+                    None,
+                    value,
+                    None if line is None else (file, line),
+                    binding=f"{module_name}:{name}",
+                )
+                if line is not None:
+                    return node
+                fallback = fallback or node
+                continue
+            for statement in statements:
+                if (
+                    isinstance(statement, FunctionNode)
+                    and statement.name == name
+                    and is_framework_tool(statement, namespace)
+                ):
+                    return framework_tool_node(node_id, value, statement, file)
+        return fallback
 
     def edge(self, source: str, target: str, certainty: Certainty) -> None:
         strengthen_edge(self.edges, source, target, certainty)
@@ -124,13 +333,22 @@ class _Builder:
     def follow(self) -> None:
         while self._pending:
             node = self._pending.pop(0)
-            if not self._walk(node, node.target, False, frozenset()):
+            if is_framework_agent(node.target):
+                self._expand(node)
+            elif not self._walk(node, node.target, False, frozenset()):
                 self.report(
                     "warning",
                     "source_unavailable",
-                    f"{node.name}의 소스를 읽을 수 없어 호출 관계를 분석하지 못했습니다.",
+                    f"The source of {node.name} could not be read, so its calls were not analyzed.",
                     node.node_id,
                 )
+
+    def _expand(self, node: Node) -> None:
+        for member in framework_members(node.target):
+            member_node = self.node_for(member)
+            if member_node is not None and member_node.node_id != node.node_id:
+                self.add(member_node)
+                self.edge(node.node_id, member_node.node_id, Certainty.POSSIBLE)
 
     def _function_node(self, function: Any) -> FunctionNode | None:
         code = getattr(function, "__code__", None)
@@ -140,13 +358,16 @@ class _Builder:
             return None
         if file is None or code is None:
             return None
+        tree = self._tree(file)
+        return None if tree is None else find_function(tree, function.__name__, code.co_firstlineno)
+
+    def _tree(self, file: str) -> ast.Module | None:
         if file not in self._trees:
             try:
                 self._trees[file] = ast.parse(Path(file).read_text(encoding="utf-8"), file)
             except (OSError, SyntaxError, UnicodeDecodeError):
                 self._trees[file] = None
-        tree = self._trees[file]
-        return None if tree is None else find_function(tree, function.__name__, code.co_firstlineno)
+        return self._trees[file]
 
     def _walk(
         self, caller: Node, function: Any, conditional: bool, visited: frozenset[int]
@@ -171,7 +392,8 @@ class _Builder:
         path = dotted_path(call.func)
         resolved, value = self._resolve_callee(function, call.func, path)
         if resolved:
-            self._reach(caller, value, certainty, conditional, visited)
+            owner = self._framework_owner(function, path)
+            self._reach(caller, value if owner is None else owner, certainty, conditional, visited)
         elif self._is_dynamic(function, call.func, path):
             expression = ast.unparse(call.func)
             self.edge(
@@ -180,15 +402,14 @@ class _Builder:
             self.report(
                 "warning",
                 "dynamic_dispatch",
-                f"{expression} 호출 대상을 정적으로 확정할 수 없습니다"
+                f"The target of {expression} cannot be determined statically "
                 f"({_call_location(function, call, self.root)}).",
                 caller.node_id,
             )
         for reference in _referenced_values(call):
             found, referenced = self._resolve(function, dotted_path(reference))
-            mark = mark_of(referenced) if found else None
-            if mark is not None:
-                node = node_of(referenced, mark)
+            node = self.node_for(referenced) if found else None
+            if node is not None:
                 self.add(node)
                 self.edge(caller.node_id, node.node_id, Certainty.POSSIBLE)
 
@@ -200,16 +421,16 @@ class _Builder:
         conditional: bool,
         visited: frozenset[int],
     ) -> None:
-        mark = mark_of(value)
-        if mark is not None:
-            node = node_of(value, mark)
+        node = self.node_for(value)
+        if node is not None:
             self.add(node)
             self.edge(caller.node_id, node.node_id, certainty)
             if certainty is Certainty.POSSIBLE:
                 self.report(
                     "info",
                     "conditional_call",
-                    f"{node.name}는 {caller.name}에서 조건문·반복문·예외 처리 안에서만 호출됩니다.",
+                    f"{caller.name} calls {node.name} only inside a branch, loop or "
+                    "exception handler.",
                     node.node_id,
                 )
             return
@@ -229,10 +450,12 @@ class _Builder:
             return None
         if file is None:
             return None
+        return target if self._is_project_file(file) else None
+
+    def _is_project_file(self, file: str) -> bool:
         path = Path(file).resolve()
         inside = path.is_relative_to(self.root)
-        third_party = THIRD_PARTY_DIRECTORIES.intersection(path.parts)
-        return target if inside and not third_party else None
+        return inside and not THIRD_PARTY_DIRECTORIES.intersection(path.parts)
 
     def _resolve_callee(
         self, function: Any, callee: ast.expr, path: tuple[str, ...]
@@ -273,27 +496,18 @@ class _Builder:
         return is_local(function, path[0]) or path[0] not in namespace_of(function)
 
 
-def entry_node(value: Callable[..., Any]) -> Node:
-    mark = mark_of(value) or NodeMark(NodeKind.AGENT)
-    node = node_of(value, mark)
-    if node.kind is not NodeKind.AGENT:
-        raise ManifestError(
-            f"motif/viewer/manifest.py: agents: {node.node_id} is a {node.kind} node, not an agent"
-        )
-    return node
-
-
 def build_manifest(
-    agents: Sequence[Callable[..., Any]],
+    agents: Sequence[Any],
     *,
     version: str | None = None,
     root: str | Path | None = None,
     generated_at: datetime | None = None,
+    all_functions: bool = False,
 ) -> dict[str, Any]:
-    builder = _Builder(Path(root or Path.cwd()).resolve())
+    builder = _Builder(Path(root or Path.cwd()).resolve(), all_functions)
     entries: dict[str, Node] = {}
     for value in agents:
-        node = entry_node(value)
+        node = builder.entry_node(value)
         if node.name in entries:
             raise ManifestError(
                 f"motif/viewer/manifest.py: agents: duplicate agent name {node.name}"
@@ -310,8 +524,7 @@ def build_manifest(
             {
                 "id": name,
                 "node_id": entries[name].node_id,
-                "entrypoint": f"{entries[name].target.__module__}:"
-                f"{entries[name].target.__qualname__}",
+                "entrypoint": entries[name].entrypoint(),
                 "requires": [],
             }
             for name in sorted(entries)

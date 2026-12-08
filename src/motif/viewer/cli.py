@@ -9,7 +9,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from motif.viewer.loader import ReferenceLoadError, load_reference
-from motif.viewer.manifest import build_manifest
+from motif.viewer.manifest import build_manifest, is_framework_agent
 from motif.viewer.page import viewer_html
 from motif.viewer.schema import ManifestError
 from motif.viewer.server import (
@@ -32,21 +32,25 @@ class ServeError(Exception): ...
 def load_agents(reference: str) -> list[Callable[..., Any]]:
     try:
         value = load_reference(
-            reference, expected="'module:attribute' naming an agent function or a list of them"
+            reference,
+            expected="'module:attribute' naming an agent function, a framework agent or a list",
         )
     except ReferenceLoadError as error:
         raise UsageError(f"motif/viewer/cli.py: {reference}: {error.reason}") from error
     agents = list(value) if isinstance(value, list | tuple) else [value]
-    if not agents or not all(callable(agent) for agent in agents):
+    if not agents or not all(callable(agent) or is_framework_agent(agent) for agent in agents):
         raise UsageError(
-            f"motif/viewer/cli.py: {reference}: is not a callable or a list of callables"
+            f"motif/viewer/cli.py: {reference}: is not a callable, a framework agent or a list "
+            "of them"
         )
     return agents
 
 
 def _manifest(arguments: argparse.Namespace) -> int:
     agents = [agent for reference in arguments.agents for agent in load_agents(reference)]
-    manifest = build_manifest(agents, version=arguments.version)
+    manifest = build_manifest(
+        agents, version=arguments.version, all_functions=arguments.all_functions
+    )
     text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
     if arguments.output is None:
         sys.stdout.write(text)
@@ -58,7 +62,10 @@ def _manifest(arguments: argparse.Namespace) -> int:
 def _dev(arguments: argparse.Namespace) -> int:
     for reference in arguments.agents:
         load_agents(reference)
-    source = ManifestSource(manifest_command(arguments.agents, arguments.version), Path.cwd())
+    command = manifest_command(
+        arguments.agents, arguments.version, all_functions=arguments.all_functions
+    )
+    source = ManifestSource(command, Path.cwd())
     try:
         server = make_server(source, arguments.host, arguments.port, arguments.allow_host)
     except OSError as error:
@@ -71,8 +78,8 @@ def _dev(arguments: argparse.Namespace) -> int:
             "anyone who can reach this port can read the agent source graph",
             file=sys.stderr,
         )
-    print(f"에이전트 그래프: http://{arguments.host}:{server.server_port}{viewer_url()}")
-    print("파일을 저장하면 그래프가 다시 그려집니다. 끝내려면 Ctrl+C를 누르세요.")
+    print(f"Agent graph: http://{arguments.host}:{server.server_port}{viewer_url()}")
+    print("The graph redraws when you save a file. Press Ctrl+C to stop.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -119,32 +126,42 @@ def _page(arguments: argparse.Namespace) -> int:
     url = VIEWER_PAGE
     if manifest is not None:
         url = f"{VIEWER_PAGE}?{urlencode({'manifest': _copy_beside(manifest, directory)})}"
-    print(f"뷰어를 {directory}에 썼습니다.")
-    print(f"열 주소: {url}")
+    print(f"Wrote the viewer to {directory}.")
+    print(f"Page: {url}")
     served = shlex.quote(str(directory))
-    print(f"로컬 서버: python -m http.server --bind 127.0.0.1 --directory {served} 8000")
-    print(f"브라우저: http://localhost:8000/{url}")
+    print(f"Local server: python -m http.server --bind 127.0.0.1 --directory {served} 8000")
+    print(f"Browser: http://localhost:8000/{url}")
     return 0
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="motif-viewer")
     commands = parser.add_subparsers(dest="command", required=True)
-    manifest = commands.add_parser("manifest", help="매니페스트 JSON을 만든다")
+    manifest = commands.add_parser("manifest", help="write the manifest JSON")
     manifest.add_argument("agents", nargs="+", metavar="module:attribute")
     manifest.add_argument("-o", "--output")
     manifest.add_argument("--version")
+    manifest.add_argument(
+        "--all-functions",
+        action="store_true",
+        help="draw unmarked project functions as nodes too",
+    )
     manifest.set_defaults(handler=_manifest)
-    dev = commands.add_parser("dev", help="그래프를 보여 주고 저장할 때마다 갱신한다")
+    dev = commands.add_parser("dev", help="serve the graph and redraw it on every save")
     dev.add_argument("agents", nargs="+", metavar="module:attribute")
     dev.add_argument("--host", default="127.0.0.1")
     dev.add_argument("--port", type=int, default=8000)
     dev.add_argument("--allow-host", action="append", default=[], metavar="HOST")
     dev.add_argument("--version")
+    dev.add_argument(
+        "--all-functions",
+        action="store_true",
+        help="draw unmarked project functions as nodes too",
+    )
     dev.set_defaults(handler=_dev)
-    page = commands.add_parser("page", help="매니페스트를 볼 뷰어 페이지를 디렉터리에 쓴다")
-    page.add_argument("-o", "--output", required=True, help="출력 디렉터리")
-    page.add_argument("--manifest", help="매니페스트 JSON 파일")
+    page = commands.add_parser("page", help="write a viewer page for a manifest into a directory")
+    page.add_argument("-o", "--output", required=True, help="output directory")
+    page.add_argument("--manifest", help="manifest JSON file")
     page.set_defaults(handler=_page)
     return parser
 

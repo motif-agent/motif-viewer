@@ -198,6 +198,10 @@ def test_the_manifest_command_carries_the_version() -> None:
     assert manifest_command(["app:rag"])[-1] == "app:rag"
 
 
+def test_the_manifest_command_carries_the_all_functions_flag() -> None:
+    assert manifest_command(["app:rag"], all_functions=True)[-2:] == ["app:rag", "--all-functions"]
+
+
 RUNNER = """
 import json
 import sys

@@ -44,7 +44,7 @@
 <div align="center">
 <img src=".github/assets/demo.gif" alt="다크 모드의 motif viewer 화면: 확정·가능·미해결 간선이 있는 작은 고객 지원 에이전트의 호출 그래프, 이어서 스텝, 미해결 디스패치 대상, 도구의 상세 패널과 아래쪽 진단 목록." width="100%">
 <br>
-<sub>작은 고객 지원 에이전트를 내장 뷰어로 연 화면입니다.</sub>
+<sub>작은 고객 지원 에이전트를 내장 뷰어로 연 영어 화면입니다. 브라우저 언어가 한국어거나 <code>?lang=ko</code>를 붙이면 한국어로 열립니다.</sub>
 </div>
 
 <br>
@@ -164,8 +164,8 @@ motif-viewer dev my_agent:rag
 ```
 
 ```text
-에이전트 그래프: http://127.0.0.1:8000/index.html?manifest=manifest.json&watch=1
-파일을 저장하면 그래프가 다시 그려집니다. 끝내려면 Ctrl+C를 누르세요.
+Agent graph: http://127.0.0.1:8000/index.html?manifest=manifest.json&watch=1
+The graph redraws when you save a file. Press Ctrl+C to stop.
 ```
 
 출력된 주소를 엽니다. `my_agent.py`를 고쳐 저장하면 그래프가 다시 그려집니다.
@@ -204,6 +204,46 @@ motif-viewer manifest my_agent:rag -o manifest.json
 
 참조를 여러 개 넘기거나 에이전트 리스트·튜플을 넘기면 매니페스트 하나에 함께 담깁니다. 예: `motif-viewer manifest app:agents other:helper`.
 
+### 표시를 붙이기 전에 기존 코드 보기
+
+표시가 없는 코드에도 구조는 있습니다. `--all-functions`를 붙이면 에이전트가 닿는 프로젝트 함수가 모두 `function` 노드가 되므로, 어떤 프레임워크로 작성한 에이전트든 데코레이터를 하나도 붙이지 않고 그래프를 볼 수 있습니다.
+
+```bash
+motif-viewer dev my_agent:rag --all-functions
+```
+
+표시된 함수는 원래 종류를 유지합니다. 작업 디렉터리 밖이나 `site-packages` 안의 함수는 플래그가 없을 때와 같이 숨깁니다.
+
+에이전트 프레임워크로 이미 선언한 도구는 플래그와 관계없이 `tool` 노드로 인식합니다.
+
+| 프레임워크 | 데코레이터 |
+|---|---|
+| LangChain | `langchain_core`의 `@tool` |
+| OpenAI Agents SDK | `@function_tool` |
+| MCP Python SDK | `@server.tool()` |
+| PydanticAI | `@agent.tool`, `@agent.tool_plain` |
+| CrewAI | `@tool("이름")` |
+
+데코레이터는 실제로 가리키는 패키지와 이름으로 판별하므로, import 별칭을 써도 인식하고 직접 만든 `@tool`은 인식하지 않습니다. 도구 객체의 메서드 호출(`search.invoke(...)` 등)도 그 도구로 이어지며, docstring 첫 줄이 설명이 됩니다.
+
+프레임워크의 에이전트 객체도 다룹니다. OpenAI Agents SDK의 `Agent`, CrewAI의 `Agent`·`Crew`, PydanticAI의 `Agent`가 대상입니다. 진입점으로 지정하거나 함수 안에서 호출하면, 그 객체의 도구·handoff·크루 구성원이 `possible` 간선으로 나타납니다. 이 가운데 무엇을 쓸지는 실행할 때 모델이 정하기 때문입니다.
+
+```bash
+motif-viewer dev my_agent:triage
+```
+
+```python
+triage = Agent(name="triage", handoffs=[weather_agent])
+
+
+async def answer(question: str) -> str:
+    return await Runner.run(triage, question)
+```
+
+`my_agent:triage`와 `my_agent:answer` 어느 쪽을 주어도 `triage`, `weather_agent`, 그 도구까지 그립니다. 에이전트 객체는 id와 위치를 얻을 수 있도록 프로젝트 모듈의 이름에 대입되어 있어야 합니다.
+
+모듈을 import하다 실패하면(예: import 시점에 환경 변수에서 API 키를 읽는 경우) 오류 메시지가 원인을 알려 줍니다(`loading raised KeyError: 'OPENAI_API_KEY'`). 실제로 호출하는 것은 없으므로 임시 값만 넣어도 됩니다.
+
 ### 정적 뷰어 배포
 
 뷰어를 매니페스트와 함께 묶습니다.
@@ -213,10 +253,10 @@ motif-viewer page -o viewer --manifest manifest.json
 ```
 
 ```text
-뷰어를 viewer에 썼습니다.
-열 주소: index.html?manifest=manifest.json
-로컬 서버: python -m http.server --bind 127.0.0.1 --directory viewer 8000
-브라우저: http://localhost:8000/index.html?manifest=manifest.json
+Wrote the viewer to viewer.
+Page: index.html?manifest=manifest.json
+Local server: python -m http.server --bind 127.0.0.1 --directory viewer 8000
+Browser: http://localhost:8000/index.html?manifest=manifest.json
 ```
 
 페이지를 연 뒤 매니페스트 파일을 끌어다 놓아도 됩니다.
@@ -257,7 +297,7 @@ validate_manifest(manifest)
 | `loader.py` | `module:attribute` 참조를 현재 디렉터리에서도 찾아 import합니다. |
 | `server.py` | 로컬 서버: 페이지, 파일이 바뀌면 하위 프로세스로 다시 만드는 매니페스트, 요청을 명령에 넘기는 선택적 `/run` 경로, `Host`·`Origin`·토큰 검사. |
 | `cli.py` | `manifest`, `dev`, `page` 명령. |
-| `index.html` | 그래프, 상세, 진단, 그리고 실행 경로가 있을 때의 실행 패널을 담은 단일 파일 뷰어. |
+| `index.html` | 그래프, 상세, 진단, 그리고 실행 경로가 있을 때의 실행 패널을 담은 단일 파일 뷰어. 영어와 한국어를 지원합니다. |
 
 <br>
 
@@ -280,6 +320,14 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 
 ## 로드맵
 
+**0.2.1에서 바뀜**
+
+- [x] `--all-functions`: 표시 없는 프로젝트 함수를 `function` 노드로 그려, 데코레이터를 붙이기 전에도 기존 코드의 그래프를 볼 수 있습니다
+- [x] LangChain, OpenAI Agents SDK, MCP, PydanticAI, CrewAI 데코레이터로 선언한 도구를 `tool` 노드로 그립니다
+- [x] OpenAI Agents SDK, CrewAI, PydanticAI의 에이전트 객체를 도구·handoff와 함께 진입점으로 쓸 수 있습니다
+- [x] import 중에 실패한 모듈은 예외 종류와 메시지로 알립니다
+- [x] 뷰어가 영어와 한국어를 지원합니다. `?lang=en`·`?lang=ko`로 고르고, 없으면 브라우저 언어를 따릅니다. CLI 출력과 매니페스트 진단 메시지는 영어입니다
+
 **0.2.0에서 바뀜**
 
 - [x] 감사 로그 실행 오버레이와 `page --audit`를 없앴습니다. 실행은 추적 백엔드에서 봅니다
@@ -295,7 +343,7 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 - [x] 노드 상세와 진단을 갖춘 단일 파일 뷰어
 - [x] Trusted Publishing을 통한 PyPI 배포
 
-0.2.0 이후의 공개 계획은 아직 없습니다. 아이디어와 요청은 [Issues](https://github.com/motif-agent/motif-viewer/issues)에서 다룹니다. 공개 이름을 바꿀 때는 이에 의존하는 motif-agent와 버전을 함께 맞춥니다.
+0.2.1 이후의 공개 계획은 아직 없습니다. 아이디어와 요청은 [Issues](https://github.com/motif-agent/motif-viewer/issues)에서 다룹니다. 공개 이름을 바꿀 때는 이에 의존하는 motif-agent와 버전을 함께 맞춥니다.
 
 <br>
 
@@ -332,15 +380,16 @@ PR을 열기 전에 다음 규칙을 확인해 주세요.
 <br>
 
 ```text
-motif-viewer manifest my_agent:rag [module:attribute ...] [-o manifest.json] [--version V]
-motif-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOST ...] [--version V]
+motif-viewer manifest my_agent:rag [module:attribute ...] [-o manifest.json] [--version V] [--all-functions]
+motif-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOST ...] [--version V] [--all-functions]
 motif-viewer page -o viewer_dir [--manifest manifest.json]
 ```
 
-`python -m motif.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다.
+`python -m motif.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다. 뷰어 페이지는 쿼리에 `lang=en`이나 `lang=ko`를 붙이면 그 언어로, 없으면 브라우저 언어에 따라 영어나 한국어로 표시합니다.
 
-- `module:attribute`는 에이전트 함수 하나나 그 리스트·튜플을 가리킵니다. 모듈은 현재 작업 디렉터리에서도 찾습니다(`motif.viewer.loader.load_reference`). 성공은 `0`, 사용법 오류는 `2`, 실패는 `1`입니다.
+- `module:attribute`는 에이전트 함수나 프레임워크 에이전트 객체 하나, 또는 그 리스트·튜플을 가리킵니다. 모듈은 현재 작업 디렉터리에서도 찾습니다(`motif.viewer.loader.load_reference`). import 중에 난 예외는 `loading raised <종류>: <메시지>`로 알립니다. 성공은 `0`, 사용법 오류는 `2`, 실패는 `1`입니다.
 - `manifest`는 매니페스트 JSON을 표준 출력이나 `-o` 파일에 씁니다.
+- `--all-functions`(`manifest`·`dev`)를 주면 분석이 닿는 표시 없는 프로젝트 함수를 지나쳐 가지 않고 `function` 노드로 그립니다.
 - `dev`는 로컬 서버를 띄우고 `http://<host>:<port>/index.html?manifest=manifest.json&watch=1` 주소를 출력합니다. `/index.html`(뷰어)과 `/manifest.json` 말고는 404이며, `dev`에는 실행 경로가 없습니다. `/manifest.json`을 요청할 때마다 현재 작업 디렉터리의 `.py` 파일 수정 시각과 크기를 보고, 바뀌었으면 별도 프로세스로 매니페스트를 다시 만듭니다. DNS 리바인딩을 막으려고 허용하지 않은 `Host` 헤더는 403으로 거절하며, `--host`가 loopback이 아니면 stderr에 경고를 냅니다.
 - `page`는 이미 만든 매니페스트 JSON(예: 본체 패키지의 매니페스트 명령 출력)을 보는 정적 페이지를 만듭니다. 디렉터리에 `index.html`을 쓰고 매니페스트를 그 옆에 복사한 뒤, 열 주소와 `python -m http.server --bind 127.0.0.1` 명령을 출력합니다. 입력 파일이 없거나 이름이 겹치거나 출력 위치가 심볼릭 링크면 아무것도 쓰지 않고 사용법 오류(`2`)입니다.
 
@@ -362,7 +411,7 @@ motif-viewer page -o viewer_dir [--manifest manifest.json]
 
 <br>
 
-`build_manifest(agents, *, version=None, root=None, generated_at=None)`가 schema v1 매니페스트를 `dict`로 만듭니다. 상수와 검증은 `motif.viewer.schema`가 소유하며, 이 뷰어가 읽는 형태의 단일 정의입니다.
+`build_manifest(agents, *, version=None, root=None, generated_at=None, all_functions=False)`가 schema v1 매니페스트를 `dict`로 만듭니다. 상수와 검증은 `motif.viewer.schema`가 소유하며, 이 뷰어가 읽는 형태의 단일 정의입니다.
 
 - **최상위 키:** `schema_version`(`"1"`), `generated_at`, `version`, `agents`, `nodes`, `slots`, `edges`, `diagnostics`. 이 패키지가 만드는 매니페스트의 `slots`는 빈 목록입니다. 뷰어는 `policy`·`catalog`가 있으면 읽고, 없어도 동작합니다.
 - **에이전트:** `{"id", "node_id", "entrypoint", "requires"}`와 선택 필드 `inputs`. `inputs`는 실행이 받는 인자를 적은 `{"name", "annotation", "default"}`(`AGENT_INPUT_FIELDS`) 목록입니다. `annotation`과 `default`는 소스 텍스트이거나 `null`이고, `default`가 `null`이면 필수 입력입니다. 이 패키지는 `inputs`를 채우지 않습니다. 어떤 파라미터가 런타임 자신의 것(예: 컨텍스트 인자)인지 아는 런타임이 채웁니다.
@@ -380,12 +429,13 @@ motif-viewer page -o viewer_dir [--manifest manifest.json]
 
 <br>
 
-- 진입 함수에서 시작해 `agent`·`step` 노드의 본문을 따라갑니다. `tool`·`model`은 끝 노드입니다. 표시하지 않은 진입 함수는 에이전트로 보며, 에이전트가 아닌 진입 함수나 같은 이름의 에이전트 둘은 `ManifestError`입니다.
+- 진입 함수에서 시작해 `agent`·`step` 노드의 본문을 따라갑니다. `tool`·`model`은 끝 노드입니다. 표시하지 않은 진입 함수는 에이전트로 봅니다. 프레임워크 에이전트 객체(`manifest.py`의 `FRAMEWORK_AGENT_CLASSES`)는 대입된 변수 이름을 쓰는 `agent` 노드가 되고, 위치는 그 대입문이며, `tools`·`handoffs`·`agents`·`toolsets`의 구성원과 `possible` 간선으로 이어집니다. 그 객체의 메서드 호출(`crew.kickoff()` 등)도 이 노드로 이어집니다. 또한 에이전트가 아닌 진입 함수나 같은 이름의 에이전트 둘은 `ManifestError`입니다.
 - 호출 대상은 클로저·모듈 전역·내장 이름에서 찾고 점 경로를 따라갑니다. `self.method()`와 `Planner().plan()`은 클래스에서 찾습니다.
-- 표시하지 않은 함수라도 `root`(기본은 현재 작업 디렉터리) 아래이고 `site-packages`·`dist-packages` 밖이면 안으로 따라 들어갑니다. 같은 함수를 두 번 따라가지 않습니다.
+- 표시하지 않은 함수라도 `root`(기본은 현재 작업 디렉터리) 아래이고 `site-packages`·`dist-packages` 밖이면 안으로 따라 들어갑니다. 같은 함수를 두 번 따라가지 않습니다. `all_functions=True`이면 이런 함수가 `function` 노드(`NodeKind.FUNCTION`)가 되고 `step`처럼 본문을 따라가므로, 그 호출이 호출자의 간선으로 합쳐지지 않고 해당 노드의 간선으로 그려집니다.
+- 인식하는 프레임워크 도구 데코레이터(`manifest.py`의 `FRAMEWORK_TOOL_DECORATORS`: `langchain_core.tool`, `agents.function_tool`, `mcp`의 `tool`, `pydantic_ai`의 `tool`·`tool_plain`, `crewai.tool`)가 붙은 프로젝트 함수는 `tool` 끝 노드입니다. 데코레이터가 함수 대신 객체를 돌려주면 그 객체를 프로젝트 모듈의 `def`까지 거슬러 찾고, 그 객체의 메서드 호출도 도구로 이어집니다.
 - 인자(또는 인자로 넘긴 리스트·튜플·집합의 원소)로 표시된 함수를 넘기면 `possible` 간선을 만듭니다.
 - 본문 최상위 호출은 `confirmed`, 분기·반복·`try`·조건 표현식·`and`/`or` 뒤쪽·컴프리헨션·내부 함수 안이거나 앞 문장에 `return`·`raise`가 있으면 `possible`입니다. 첨자 호출, 지역 이름 호출, 찾을 수 없는 이름 호출은 `unresolved`입니다.
-- 진단 코드: `dynamic_dispatch`·`source_unavailable`(경고), `conditional_call`(정보).
+- 진단 코드: `dynamic_dispatch`·`source_unavailable`(경고), `conditional_call`(정보). 메시지는 뷰어 언어와 관계없이 영어입니다.
 
 </details>
 
@@ -418,7 +468,7 @@ motif-viewer page -o viewer_dir [--manifest manifest.json]
 - **요청:** `POST /run`, 본문은 `{"agent": <agents[].id>, "input": {<인자>: <값>}}`(`validate_run_request`)입니다. 서버는 이 JSON을 명령의 표준 입력으로 넘깁니다.
 - **응답:** 명령은 표준 출력에 JSON 객체 하나를 씁니다. 필드는 `run_id`, `status`(`ok` 또는 `error`), `outcome`, `reason`, `output`, `diagnostics`(텍스트 목록), `trace_id`, `message`입니다(`RUN_RESPONSE_FIELDS`, `validate_run_response`). 텍스트 필드는 `null`일 수 있습니다. 응답이 올바르면 종료 코드와 관계없이 그대로 전달하고, 아니면 종료 코드와 표준 오류 끝부분을 담아 502로 답합니다.
 - **검사:** `dev`와 같은 `Host` 검사에 더해, `Origin`이 이 서버여야 하고, `X-Motif-Run-Token` 헤더(`RUN_TOKEN_HEADER`)가 시작할 때 만든 토큰과 같아야 하며, `Content-Type`은 `application/json`, 본문 길이는 1 MiB 이하로 밝혀야 합니다. 실행은 한 번에 하나만 하고(두 번째는 409), 시간 제한을 넘으면 504, 응답이 4 MiB를 넘으면 502입니다.
-- `ManifestSource(command, root)`는 `.py` 파일이 바뀌면 `root`에서 `command`를 실행해 `/manifest.json`을 다시 만듭니다. `dev`가 쓰는 명령은 `manifest_command(references, version)`입니다.
+- `ManifestSource(command, root)`는 `.py` 파일이 바뀌면 `root`에서 `command`를 실행해 `/manifest.json`을 다시 만듭니다. `dev`가 쓰는 명령은 `manifest_command(references, version, *, all_functions=False)`입니다.
 
 </details>
 

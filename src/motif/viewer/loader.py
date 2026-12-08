@@ -26,4 +26,8 @@ def load_reference(reference: str, *, expected: str) -> Any:
             value = getattr(value, attribute)
     except (ImportError, AttributeError) as error:
         raise ReferenceLoadError(reference, str(error)) from error
+    except Exception as error:
+        raise ReferenceLoadError(
+            reference, f"loading raised {type(error).__name__}: {error}"
+        ) from error
     return value

@@ -12,9 +12,10 @@ class NodeKind(StrEnum):
     STEP = "step"
     TOOL = "tool"
     MODEL = "model"
+    FUNCTION = "function"
 
 
-FOLLOWED_KINDS = frozenset({NodeKind.AGENT, NodeKind.STEP})
+FOLLOWED_KINDS = frozenset({NodeKind.AGENT, NodeKind.STEP, NodeKind.FUNCTION})
 
 
 @dataclass(frozen=True)
