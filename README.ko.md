@@ -442,7 +442,7 @@ uv sync
 make quality
 ```
 
-`make quality`는 ruff 검사·서식, mypy strict, 분기 커버리지 90% 이상의 pytest를 차례로 실행합니다. CI는 모든 PR에서 Python 3.12·3.13으로 같은 타깃을 실행합니다.
+`make quality`는 ruff 검사·서식, mypy strict, 분기 커버리지 90% 이상의 pytest를 차례로 실행합니다. CI는 모든 PR에서 Python 3.12·3.13·3.14로 같은 타깃을 실행합니다.
 
 PR을 열기 전에 다음 규칙을 확인해 주세요.
 
@@ -453,6 +453,8 @@ PR을 열기 전에 다음 규칙을 확인해 주세요.
 - **주석 대신 이름.** 코드에는 주석과 docstring을 쓰지 않습니다. 오류 메시지는 `motif/viewer/<module>.py: <대상>: <이유>` 형식입니다.
 
 버그나 잘못 풀리는 분석 사례를 찾았다면 최소 코드 조각과 그 코드가 만든 매니페스트를 담아 [이슈를 열어](https://github.com/motif-agent/motif-viewer/issues/new) 주세요. 대개 그것만으로 시험 하나를 만들 수 있습니다.
+
+참여하면 [행동 강령](CODE_OF_CONDUCT.md)을 따르는 것으로 봅니다. 보안 문제는 이슈가 아니라 [SECURITY.md](SECURITY.md)에 따라 비공개로 알려 주세요.
 
 <br>
 
@@ -575,7 +577,7 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 <br>
 
 - 시험은 `motif.agent`를 가져오지 않으며, `site-packages` 없이 소스만으로 `manifest` 명령이 동작하는지 하위 프로세스로 확인합니다(`tests/test_isolation.py`). 패키지가 표준 라이브러리와 자기 자신만 가져오는지, 의존성이 비어 있는지, 공용 네임스페이스 `src/motif`에 `__init__.py`가 없는지는 `tests/test_dependencies.py`가 고정합니다.
-- `.github/workflows/ci.yml`은 PR과 `main` 푸시마다 Python 3.12·3.13에서 `make quality`를 실행하고, `structure` job은 이 저장소의 GitHub Action을 `tests/sample_agents.py`에 돌려 봅니다.
+- `.github/workflows/ci.yml`은 PR과 `main` 푸시마다 Python 3.12·3.13·3.14에서 `make quality`를 실행하고, `structure` job은 이 저장소의 GitHub Action을 `tests/sample_agents.py`에 돌려 봅니다.
 - `.github/workflows/publish.yml`은 `v*` 태그를 푸시하면 `make quality`와 `uv build`를 거쳐 TestPyPI, PyPI 순서로 올립니다. 토큰 없이 Trusted Publishing을 쓰므로 PyPI·TestPyPI에 이 저장소와 `publish.yml`, 환경 이름(`testpypi`, `pypi`)을 신뢰 게시자로 먼저 등록해야 합니다.
 - sdist에는 `src/motif`, `tests`, `README.md`, `LICENSE`, `pyproject.toml`만 들어가고, wheel에는 `motif/viewer`만 들어갑니다.
 

@@ -442,7 +442,7 @@ uv sync
 make quality
 ```
 
-`make quality` runs ruff (lint and format check), mypy in strict mode, and pytest with at least 90% branch coverage. CI runs the same target on Python 3.12 and 3.13 for every pull request.
+`make quality` runs ruff (lint and format check), mypy in strict mode, and pytest with at least 90% branch coverage. CI runs the same target on Python 3.12, 3.13 and 3.14 for every pull request.
 
 Before you open a pull request, please keep these project rules in mind:
 
@@ -453,6 +453,8 @@ Before you open a pull request, please keep these project rules in mind:
 - **Names over comments.** Code carries no comments or docstrings. Error messages use the form `motif/viewer/<module>.py: <subject>: <reason>`.
 
 Found a bug or an analysis case that resolves wrongly? [Open an issue](https://github.com/motif-agent/motif-viewer/issues/new) with a minimal snippet and the manifest it produced. That is often all that is needed to turn it into a test.
+
+By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in an issue.
 
 <br>
 
@@ -575,7 +577,7 @@ The viewer never runs an agent. A runtime can serve the page with `make_server(s
 <br>
 
 - Tests never import `motif.agent`. A subprocess test checks that the `manifest` command works from the source tree alone, without `site-packages` (`tests/test_isolation.py`). `tests/test_dependencies.py` pins that the package imports only the standard library and itself, that its dependencies are empty, and that the shared namespace `src/motif` has no `__init__.py`.
-- `.github/workflows/ci.yml` runs `make quality` on Python 3.12 and 3.13 for every pull request and every push to `main`, and its `structure` job runs this repository's GitHub Action on `tests/sample_agents.py`.
+- `.github/workflows/ci.yml` runs `make quality` on Python 3.12, 3.13 and 3.14 for every pull request and every push to `main`, and its `structure` job runs this repository's GitHub Action on `tests/sample_agents.py`.
 - `.github/workflows/publish.yml` runs on `v*` tags: `make quality`, `uv build`, then uploads to TestPyPI and PyPI. It uses Trusted Publishing without tokens, so this repository, `publish.yml` and the environment names (`testpypi`, `pypi`) must first be registered as trusted publishers on PyPI and TestPyPI.
 - The sdist contains only `src/motif`, `tests`, `README.md`, `LICENSE` and `pyproject.toml`. The wheel contains only `motif/viewer`.
 

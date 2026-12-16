@@ -1,0 +1,34 @@
+name: Bug report
+description: The manifest, the graph or a command does something the README says it does not.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report security vulnerabilities privately as described in SECURITY.md, not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Smallest code that shows it
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: manifest
+    attributes:
+      label: Manifest or command output
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: motif-viewer version, Python version and OS
+      placeholder: 0.2.1, Python 3.13, macOS 15
+    validations:
+      required: true
