@@ -23,6 +23,7 @@ PUBLIC_SURFACE = {
         "display_path",
         "dotted_path",
         "find_function",
+        "first_line_of",
         "interface_of",
         "is_local",
         "resolve",
