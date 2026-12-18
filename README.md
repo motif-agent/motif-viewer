@@ -541,7 +541,7 @@ Public names are each module's `__all__`, pinned by `tests/test_public_surface.p
 | `motif.viewer` | `agent`, `step`, `tool`, `model`, `mark_of`, `NodeKind`, `NodeMark`, `build_manifest`, `ManifestError`, `viewer_html` |
 | `motif.viewer.schema` | `MANIFEST_SCHEMA_VERSION`, `UNRESOLVED_TARGET_PREFIX`, `LEVEL_RANK`, `NODE_FIELDS`, `AGENT_INPUT_FIELDS`, `RUN_RESPONSE_FIELDS`, `RUN_STATUSES`, `Diagnostic`, `ManifestError`, `RunContractError`, `node_record`, `strengthen_edge`, `validate_manifest`, `validate_run_request`, `validate_run_response` |
 | `motif.viewer.server` | `LOOPBACK_NAMES`, `RUN_TOKEN_HEADER`, `ManifestSource`, `RunCommand`, `make_server`, `manifest_command`, `viewer_url` |
-| `motif.viewer.analysis` | `Certainty`, `FunctionNode`, `conditional_calls`, `definition_of`, `display_path`, `dotted_path`, `find_function`, `interface_of`, `is_local`, `resolve` |
+| `motif.viewer.analysis` | `Certainty`, `FunctionNode`, `conditional_calls`, `definition_of`, `display_path`, `dotted_path`, `find_function`, `first_line_of`, `interface_of`, `is_local`, `resolve` |
 | `motif.viewer.loader` | `load_reference`, `ReferenceLoadError` |
 
 `viewer_html()` returns the viewer page HTML as a string.
