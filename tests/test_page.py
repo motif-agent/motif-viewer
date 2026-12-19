@@ -59,7 +59,19 @@ def test_the_viewer_page_lists_and_searches_the_block_catalog() -> None:
 def test_the_viewer_page_shows_the_node_call_scope() -> None:
     page = viewer_html()
     assert "calls: Array.isArray(n.calls) ? texts(n.calls) : null" in page
-    assert '[t("field.calls"), callScope(node.calls)]' in page
+    assert (
+        '[t("field.calls"), node.kind === "agent" || node.calls !== null ? callScope(node.calls) '
+        ': undefined, "help.calls"]'
+    ) in page
+
+
+def test_the_viewer_panel_hides_explanations_until_asked_and_leaves_out_empty_sections() -> None:
+    page = viewer_html()
+    assert 'el("dd", { class: "hint", hidden: true, text: t(help) })' in page
+    assert '"aria-expanded": "false"' in page
+    assert "if (!groups.length) return;" in page
+    assert "if (!entries.length) return;" in page
+    assert 'el("details", { class: "file-info" }' in page
 
 
 def test_the_watch_poll_releases_its_busy_flag_even_when_a_refresh_throws() -> None:
