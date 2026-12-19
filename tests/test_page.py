@@ -74,6 +74,15 @@ def test_the_viewer_panel_hides_explanations_until_asked_and_leaves_out_empty_se
     assert 'el("details", { class: "file-info" }' in page
 
 
+def test_the_viewer_panel_names_a_slot_by_its_target_and_splits_callers_from_callees() -> None:
+    page = viewer_html()
+    assert 'el("span", { class: "name", text: slot.target || slot.id })' in page
+    assert 'section(t("connections.in"), incoming, e => e.from);' in page
+    assert 'section(t("connections.out"), outgoing, e => e.to);' in page
+    assert '"certainty.possible": "조건부 호출"' in page
+    assert "badge.slot" not in page
+
+
 def test_the_watch_poll_releases_its_busy_flag_even_when_a_refresh_throws() -> None:
     page = viewer_html()
     assert "} finally {\n      busy = false;\n    }" in page

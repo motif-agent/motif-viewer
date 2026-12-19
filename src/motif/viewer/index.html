@@ -220,6 +220,7 @@ svg#graph { display: block; }
 .panel-body h3:first-child { margin-top: 0; }
 .title-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .title-row .name { font-size: 16px; font-weight: 600; word-break: break-all; }
+.id-line { margin: 2px 0 0; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .badge {
   display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px;
   border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
@@ -238,7 +239,7 @@ dl.kv dd.hint { grid-column: 1 / -1; margin: -2px 0 4px; padding: 4px 8px; borde
 .help[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 .help:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .summary { margin: 0 0 4px; font-weight: 600; }
-.panel-body > div > h3 { margin-top: 14px; }
+.panel-body > div > h3:first-child { margin-top: 14px; }
 .hint-block { margin: 0 0 6px; padding: 4px 8px; border-radius: 4px; background: var(--accent-soft); font-size: 12px; }
 details.file-info { margin-top: 14px; }
 details.file-info summary { cursor: pointer; color: var(--muted); }
@@ -342,9 +343,9 @@ const MESSAGES = {
     "kind.verifier-slot": "Verifier slot",
     "kind.core": "Core",
     "kind.unknown": "Unresolved target",
-    "certainty.confirmed": "Confirmed",
-    "certainty.possible": "Possible",
-    "certainty.unresolved": "Unresolved",
+    "certainty.confirmed": "Always called",
+    "certainty.possible": "Sometimes called",
+    "certainty.unresolved": "Unknown target",
     "load.notObject": "The top-level value of the manifest is not a JSON object.",
     "load.missingKey": "The manifest has no \"{key}\" entry.",
     "load.unsupportedSchema": "Unsupported schema_version \"{version}\". This viewer reads \"1\".",
@@ -394,7 +395,6 @@ const MESSAGES = {
     "help.location": "File and line where it is defined.",
     "help.active": "The code that runs for this slot today.",
     "help.candidates": "Other code that could take this slot.",
-    "help.connections": "← calls this box, → this box calls.",
     "manifest": "Manifest",
     "field.generatedAt": "Generated at",
     "field.version": "Code and configuration version",
@@ -451,13 +451,11 @@ const MESSAGES = {
     "ghost.text": "The edge points to an id that is neither a node nor a slot in the manifest. Static analysis could not determine the call target.",
     "badge.fixed": "Fixed",
     "gate.text": "Every output passes the Core release gate. It decides whether to release from the verification results of the required dimensions and the policy, and unlike a slot it cannot be replaced by another implementation.",
-    "badge.slot": "Slot (swappable)",
-    "slot.target": "Target",
-    "slot.active": "Plugged in now",
+    "slot.active": "Runs now",
     "version": "version {version}",
-    "slot.noActiveText": "No active implementation.",
-    "slot.candidates": "Alternatives",
-    "slot.noCandidates": "No candidates.",
+    "slot.noActiveText": "None",
+    "slot.candidates": "Can be swapped in",
+    "slot.noCandidates": "None",
     "slot.compatible": "Compatible",
     "slot.incompatible": "Incompatible",
     "slot.propose": "Show a configuration proposal for this candidate",
@@ -470,7 +468,8 @@ const MESSAGES = {
     "snippet.note": "This is only a proposal. The runtime checks this configuration when it starts, and the viewer never changes the flow or the policy.",
     "copied": "Copied",
     "selectedCopy": "Selected. Press Ctrl+C to copy",
-    "connections": "Linked boxes",
+    "connections.in": "Called by",
+    "connections.out": "Calls",
     "view.path": "Path",
     "view.all": "Show all",
     "view.focus": "Show only what this node reaches",
@@ -534,9 +533,9 @@ const MESSAGES = {
     "kind.verifier-slot": "검증기 슬롯",
     "kind.core": "Core",
     "kind.unknown": "미해결 대상",
-    "certainty.confirmed": "확정",
-    "certainty.possible": "가능",
-    "certainty.unresolved": "미해결",
+    "certainty.confirmed": "항상 호출",
+    "certainty.possible": "조건부 호출",
+    "certainty.unresolved": "대상 불명",
     "load.notObject": "매니페스트 최상위 값이 JSON 객체가 아닙니다.",
     "load.missingKey": "매니페스트에 \"{key}\" 항목이 없습니다.",
     "load.unsupportedSchema": "지원하지 않는 schema_version \"{version}\"입니다. 이 뷰어는 \"1\"을 읽습니다.",
@@ -586,7 +585,6 @@ const MESSAGES = {
     "help.location": "정의된 파일과 줄",
     "help.active": "지금 이 자리에서 실제로 실행되는 코드",
     "help.candidates": "이 자리에 대신 넣을 수 있는 코드",
-    "help.connections": "← 이 상자를 부르는 쪽, → 이 상자가 부르는 쪽",
     "manifest": "매니페스트",
     "field.generatedAt": "생성 시각",
     "field.version": "코드·구성 버전",
@@ -643,13 +641,11 @@ const MESSAGES = {
     "ghost.text": "간선이 가리키는 id가 매니페스트의 노드나 슬롯에 없습니다. 정적 분석이 호출 대상을 확정하지 못한 경우입니다.",
     "badge.fixed": "교체 불가",
     "gate.text": "모든 출력은 Core의 release gate를 거칩니다. 필수 차원의 검증 결과와 정책으로 송출 여부를 판정하며, 슬롯처럼 다른 구현으로 바꿀 수 없습니다.",
-    "badge.slot": "슬롯(교체 가능)",
-    "slot.target": "대상",
-    "slot.active": "지금 꽂힌 구현",
+    "slot.active": "지금 쓰는 코드",
     "version": "버전 {version}",
-    "slot.noActiveText": "활성 구현이 없습니다.",
-    "slot.candidates": "바꿔 끼울 후보",
-    "slot.noCandidates": "후보가 없습니다.",
+    "slot.noActiveText": "없음",
+    "slot.candidates": "바꿔 쓸 수 있는 코드",
+    "slot.noCandidates": "없음",
     "slot.compatible": "호환",
     "slot.incompatible": "비호환",
     "slot.propose": "이 후보로 구성 제안 보기",
@@ -662,7 +658,8 @@ const MESSAGES = {
     "snippet.note": "제안일 뿐입니다. 런타임이 시작할 때 이 구성을 검증하며, 뷰어는 흐름이나 정책을 수정하지 않습니다.",
     "copied": "복사했습니다",
     "selectedCopy": "선택했습니다. Ctrl+C로 복사하세요",
-    "connections": "이어진 상자",
+    "connections.in": "여기를 부르는 곳",
+    "connections.out": "여기서 부르는 곳",
     "view.path": "경로",
     "view.all": "전체 보기",
     "view.focus": "이 노드가 닿는 곳만 보기",
@@ -2123,14 +2120,10 @@ function generatedSnippet(slot, candidate) {
 
 function renderSlot(body, slot) {
   body.appendChild(el("div", { class: "title-row" }, [
-    el("span", { class: "name", text: slot.id }),
-    el("span", { class: "badge", text: KIND_LABELS[`${slot.kind}-slot`] || slot.kind }),
-    el("span", { class: "badge", text: t("badge.slot") })
+    el("span", { class: "name", text: slot.target || slot.id }),
+    el("span", { class: "badge", text: KIND_LABELS[`${slot.kind}-slot`] || slot.kind })
   ]));
-  if (slot.target && slot.target !== slot.id) {
-    body.appendChild(el("h3", { text: t("slot.target") }));
-    body.appendChild(kv([["target", el("code", { text: slot.target })]]));
-  }
+  if (slot.target && slot.target !== slot.id) body.appendChild(el("p", { class: "muted id-line", text: slot.id }));
   body.appendChild(helpHeading(t("slot.active"), "help.active"));
   body.appendChild(slot.active.length
     ? el("ul", { class: "plain" }, slot.active.map(a => el("li", null, [el("code", { text: a.implementation || t("unnamed") }), a.version ? ` · ${t("version", { version: a.version })}` : ""])))
@@ -2205,15 +2198,17 @@ function renderConnections(body, id) {
   const incoming = all.filter(e => e.to === id);
   const outgoing = all.filter(e => e.from === id);
   if (!incoming.length && !outgoing.length) return;
-  body.appendChild(helpHeading(t("connections"), "help.connections"));
-  const items = [];
-  const describe = (edge, other, arrow) => el("li", null, [
-    arrow, " ", jumpButton(other, other === GATE_ID ? "release gate" : other), " ",
+  const describe = (edge, other) => el("li", null, [
+    jumpButton(other, other === GATE_ID ? "release gate" : other), " ",
     el("span", { class: `badge${edge.certainty === "unresolved" ? " level-warning" : ""}`, text: edge.certainty === "core-link" ? "Core" : CERTAINTY_LABELS[edge.certainty] })
   ]);
-  for (const e of incoming) items.push(describe(e, e.from, "←"));
-  for (const e of outgoing) items.push(describe(e, e.to, "→"));
-  body.appendChild(el("ul", { class: "plain" }, items));
+  const section = (title, edges, other) => {
+    if (!edges.length) return;
+    body.appendChild(el("h3", { text: title }));
+    body.appendChild(el("ul", { class: "plain" }, edges.map(e => describe(e, other(e)))));
+  };
+  section(t("connections.in"), incoming, e => e.from);
+  section(t("connections.out"), outgoing, e => e.to);
 }
 
 function levelLabel(level) {
