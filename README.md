@@ -406,7 +406,7 @@ tystio viewer is a static map. It complements tracing rather than replacing it: 
 
 **Changed in 0.3.0**
 
-- [x] The project is renamed from motif-viewer to tystio-viewer: install `tystio-viewer`, import `tystio.viewer`, and run `tystio-viewer`. The repository and the Action reference stay `motif-agent/motif-viewer`. The marker attribute is `__tystio_viewer_mark__`, the run token header is `X-Tystio-Run-Token`, and the Action's variables start with `TYSTIO_`. Manifests written by 0.2 still load and diff
+- [x] The project is renamed from motif-viewer to tystio-viewer: install `tystio-viewer`, import `tystio.viewer`, and run `tystio-viewer`. 0.3.0 is the first release of `tystio-viewer`; the previous release on PyPI is `motif-viewer` 0.2.0, which the new distribution does not replace, so uninstall it with `python -m pip uninstall motif-viewer`. The repository and the Action reference stay `motif-agent/motif-viewer`. The marker attribute is `__tystio_viewer_mark__`, the run token header is `X-Tystio-Run-Token`, and the Action's variables start with `TYSTIO_`. Manifests written by 0.2 still load and diff
 - [x] `--all-functions` draws unmarked project functions as `function` nodes, so existing code shows a graph before any decorator is added
 - [x] Tools declared with LangChain, OpenAI Agents SDK, MCP, PydanticAI and CrewAI decorators are drawn as `tool` nodes
 - [x] OpenAI Agents SDK, CrewAI and PydanticAI agent objects can be entries, with their tools and handoffs
@@ -417,7 +417,7 @@ tystio viewer is a static map. It complements tracing rather than replacing it: 
 
 - [x] The audit-log run overlay and `page --audit` are removed; runs are inspected in a tracing backend
 - [x] Optional `agents[].inputs` in the manifest and a run endpoint contract (`validate_run_request`, `validate_run_response`)
-- [x] `tystio.viewer.server` is public: `ManifestSource` takes the generating command, `RunCommand` serves `/run`
+- [x] `motif.viewer.server` is public: `ManifestSource` takes the generating command, `RunCommand` serves `/run`
 
 **Shipped in 0.1.0**
 
@@ -579,7 +579,7 @@ The viewer never runs an agent. A runtime can serve the page with `make_server(s
 
 - Tests never import `tystio.agent`. A subprocess test checks that the `manifest` command works from the source tree alone, without `site-packages` (`tests/test_isolation.py`). `tests/test_dependencies.py` pins that the package imports only the standard library and itself, that its dependencies are empty, and that the shared namespace `src/tystio` has no `__init__.py`.
 - `.github/workflows/ci.yml` runs `make quality` on Python 3.12, 3.13 and 3.14 for every pull request and every push to `main`, and its `structure` job runs this repository's GitHub Action on `tests/sample_agents.py`.
-- `.github/workflows/publish.yml` runs on `v*` tags: `make quality`, `uv build`, then uploads to TestPyPI and PyPI. It uses Trusted Publishing without tokens, so this repository, `publish.yml` and the environment names (`testpypi`, `pypi`) must first be registered as trusted publishers on PyPI and TestPyPI.
+- `.github/workflows/publish.yml` runs on `v*` tags: `make quality`, `uv build`, then uploads to TestPyPI and PyPI. It uses Trusted Publishing without tokens, so this repository, `publish.yml` and the environment names (`testpypi`, `pypi`) must first be registered as trusted publishers on PyPI and TestPyPI. Before the first release of a project name, such as `tystio-viewer` 0.3.0, it is registered as a pending publisher, because the project does not exist yet.
 - The sdist contains only `src/tystio`, `tests`, `README.md`, `LICENSE` and `pyproject.toml`. The wheel contains only `tystio/viewer`.
 
 </details>
