@@ -44,7 +44,7 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 <div align="center">
 <img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/demo.gif" alt="The motif viewer page in dark mode: a small support agent's call graph with a confirmed, a possible and an unresolved edge, then the detail panels of a step, of the unresolved dispatch target and of a tool, with the diagnostics below." width="100%">
 <br>
-<sub>The bundled viewer on a small support agent. Add <code>?lang=ko</code> for the Korean UI.</sub>
+<sub>The bundled viewer on a small support agent.</sub>
 </div>
 
 <br>
@@ -310,9 +310,9 @@ The output is a Mermaid `flowchart`. Put it in a ` ```mermaid ` block and GitHub
 
 ### Read a deep graph
 
-The graph flows from the entry agents downward. Every call points down except calls that close a loop, which point back up into the caller, and a function that calls itself shows a loop on its right side. Edges run straight with rounded corners, each in its own lane between two rows, so they cross at right angles instead of lying on top of each other. Unconnected groups sit side by side. Each node starts with an icon on a colored tile that names its kind: a robot for an agent, an arrow for a step, ƒ for a function, a wrench for a tool, a sparkle for a model, a shield for a verifier, swap arrows for a slot, a lock for the release gate and a question mark for an unresolved target. The third line shows the role or, without one, the file and line. Round badges at the bottom right mark an entry point, a node inside a cycle, the number of callers when there are two or more, the number of errors and warnings, the number of unresolved calls, and declared permissions or requirements. The legend explains only the icons and badges the graph uses, and a badge's meaning also appears in the node's tooltip and accessible name. Selecting a node highlights its edges and dims the rest. "Fit to width" shrinks a wide graph to the panel.
+The graph flows from the entry agents downward. Every call points down except calls that close a loop, which point back up into the caller, and a function that calls itself shows a loop on its right side. Edges run straight with rounded corners, each in its own lane between two rows, so they cross at right angles instead of lying on top of each other. Unconnected groups sit side by side. Each node starts with an icon on a colored tile that names its kind: a robot for an agent, an arrow for a step, ƒ for a function, a wrench for a tool, a sparkle for a model, a shield for a verifier, swap arrows for a slot, a lock for the release gate and a question mark for an unresolved target. The third line shows the role or, without one, the file and line. Round badges at the bottom right mark an entry point, a node inside a cycle, the number of callers when there are two or more, the number of errors and warnings, the number of unresolved calls, and declared permissions or requirements. The legend explains only the icons and badges the graph uses, and a badge's meaning also appears in the node's tooltip and accessible name. Selecting a node highlights its edges and dims the rest. "Fit" shrinks a wide graph to the panel.
 
-The `−` button, which shows when the pointer or keyboard focus is on a node, folds what it calls, and the folded node shows how many nodes it hides (`+5`). A node that another visible node also calls stays on screen. "Show only what this node reaches" in a node's details draws that node and what it calls, with the path from its agent above the graph; "Show all" goes back. Choosing a hidden node, for example in the diagnostics, unfolds it. `dev` keeps the view when it redraws.
+The `−` button, which shows when the pointer or keyboard focus is on a node, folds what it calls, and the folded node shows how many nodes it hides (`+5`). A node that another visible node also calls stays on screen. "Focus here" in a node's details draws that node and what it calls, with the path from its agent above the graph; "Show all" goes back. Choosing a hidden node, for example in the diagnostics, unfolds it. `dev` keeps the view when it redraws.
 
 ### Publish a static viewer
 
@@ -370,7 +370,7 @@ validate_manifest(manifest)
 | `diff.py` | Compares two manifests and reports the change as text or Markdown. |
 | `cli.py` | The `manifest`, `dev`, `page` and `diff` commands. |
 | `action.yml`, `action/structure_diff.sh` | The GitHub Action that reports structure changes on pull requests. |
-| `index.html` | The viewer: graph with folding and focus, details, diagnostics and, when served with a run endpoint, the run panel, in one file, in English and Korean. |
+| `index.html` | The viewer: graph with folding and focus, details, diagnostics and, when served with a run endpoint, the run panel, in one file. |
 
 <br>
 
@@ -410,7 +410,7 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 - [x] Tools declared with LangChain, OpenAI Agents SDK, MCP, PydanticAI and CrewAI decorators are drawn as `tool` nodes
 - [x] OpenAI Agents SDK, CrewAI and PydanticAI agent objects can be entries, with their tools and handoffs
 - [x] A module that fails while importing is reported with the exception type and message
-- [x] The viewer speaks English and Korean: `?lang=en` or `?lang=ko`, otherwise the browser language. CLI output and manifest diagnostics are in English
+- [x] The viewer, CLI output and manifest diagnostics are in English
 
 **Changed in 0.2.0**
 
@@ -472,7 +472,7 @@ motif-viewer page -o viewer_dir [--manifest manifest.json]
 motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit-code]
 ```
 
-`python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download. The page shows English or Korean: add `lang=en` or `lang=ko` to its query, otherwise it follows the browser language.
+`python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download. The page is in English.
 
 - `module:attribute` names one agent function or framework agent object, or a list or tuple of them. Modules are also looked up in the current working directory (`motif.viewer.loader.load_reference`). An exception raised while importing is reported as `loading raised <type>: <message>`. Exit codes: `0` success, `2` usage error, `1` failure.
 - `manifest` writes the manifest JSON to stdout, or to the file given with `-o`. With `--format mermaid` it writes a Mermaid flowchart instead.
