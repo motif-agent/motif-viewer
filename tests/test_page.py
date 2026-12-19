@@ -79,7 +79,7 @@ def test_the_viewer_panel_names_a_slot_by_its_target_and_splits_callers_from_cal
     assert 'el("span", { class: "name", text: slot.target || slot.id })' in page
     assert 'section(t("connections.in"), incoming, e => e.from);' in page
     assert 'section(t("connections.out"), outgoing, e => e.to);' in page
-    assert '"certainty.possible": "Sometimes called"' in page
+    assert '"certainty.possible": "Possible"' in page
     assert "e.to === id && !shownAbove.includes(e.from)" in page
     assert "badge.slot" not in page
 
@@ -155,7 +155,7 @@ def test_the_viewer_lays_out_layers_without_crossing_back_through_nodes() -> Non
     assert "function layoutComponent(ids, edges, rank, first)" in page
     assert "if (state.get(next) === 1) reversed.add(" in page
     assert "function orderLayers(layers, above, below)" in page
-    assert '"view.fit": "Fit to width"' in page
+    assert '"view.fit": "Fit"' in page
     assert 'related ? " related" : " faded"' in page
 
 
