@@ -1,8 +1,8 @@
-<p align="right"><b>English</b> · <a href="README.ko.md">한국어</a></p>
+<p align="right"><b>English</b> · <a href="https://github.com/motif-agent/motif-viewer/blob/main/README.ko.md">한국어</a></p>
 
 <div align="center">
 
-<img src=".github/assets/banner.svg" alt="motif viewer: See the shape of your agent. Decorate plain Python functions and get a live call graph in your browser." width="100%">
+<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/banner.svg" alt="motif viewer: See the shape of your agent. Decorate plain Python functions and get a live call graph in your browser." width="100%">
 
 <br>
 <br>
@@ -18,7 +18,7 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 <a href="https://pypi.org/project/motif-viewer/"><img src="https://img.shields.io/pypi/pyversions/motif-viewer?style=flat-square&label=python&labelColor=0A0C10&color=3DDC97" alt="Python versions"></a>
 <a href="#zero-dependencies"><img src="https://img.shields.io/badge/dependencies-0-3DDC97?style=flat-square&labelColor=0A0C10" alt="Zero dependencies"></a>
 <a href="https://pypi.org/project/motif-viewer/"><img src="https://img.shields.io/badge/platform-OS%20independent-3DDC97?style=flat-square&labelColor=0A0C10" alt="Platform: OS independent"></a>
-<a href="LICENSE"><img src="https://img.shields.io/pypi/l/motif-viewer?style=flat-square&label=license&labelColor=0A0C10&color=3DDC97" alt="License"></a>
+<a href="https://github.com/motif-agent/motif-viewer/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/motif-viewer?style=flat-square&label=license&labelColor=0A0C10&color=3DDC97" alt="License"></a>
 </p>
 
 <p>
@@ -42,7 +42,7 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 ## Preview
 
 <div align="center">
-<img src=".github/assets/demo.gif" alt="The motif viewer page in dark mode: a small support agent's call graph with a confirmed, a possible and an unresolved edge, then the detail panels of a step, of the unresolved dispatch target and of a tool, with the diagnostics below." width="100%">
+<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/demo.gif" alt="The motif viewer page in dark mode: a small support agent's call graph with a confirmed, a possible and an unresolved edge, then the detail panels of a step, of the unresolved dispatch target and of a tool, with the diagnostics below." width="100%">
 <br>
 <sub>The bundled viewer on a small support agent. Add <code>?lang=ko</code> for the Korean UI.</sub>
 </div>
@@ -355,7 +355,7 @@ validate_manifest(manifest)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/architecture-dark.svg">
-  <img src=".github/assets/architecture.svg" alt="Architecture: decorated Python functions are read by static analysis (marks.py, analysis.py, manifest.py, schema.py) into a schema v1 manifest.json, which the single-file viewer renders. The CLI opens it three ways: manifest, dev and page." width="100%">
+  <img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/architecture.svg" alt="Architecture: decorated Python functions are read by static analysis (marks.py, analysis.py, manifest.py, schema.py) into a schema v1 manifest.json, which the single-file viewer renders. The CLI opens it three ways: manifest, dev and page." width="100%">
 </picture>
 
 | Module | Responsibility |
@@ -454,7 +454,7 @@ Before you open a pull request, please keep these project rules in mind:
 
 Found a bug or an analysis case that resolves wrongly? [Open an issue](https://github.com/motif-agent/motif-viewer/issues/new) with a minimal snippet and the manifest it produced. That is often all that is needed to turn it into a test.
 
-By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in an issue.
+By taking part you agree to the [Code of Conduct](https://github.com/motif-agent/motif-viewer/blob/main/CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](https://github.com/motif-agent/motif-viewer/blob/main/SECURITY.md), not in an issue.
 
 <br>
 
@@ -587,13 +587,13 @@ The viewer never runs an agent. A runtime can serve the page with `make_server(s
 
 ## License
 
-[Apache License 2.0](LICENSE)
+[Apache License 2.0](https://github.com/motif-agent/motif-viewer/blob/main/LICENSE)
 
 <br>
 
 <div align="center">
 
-<img src=".github/assets/logo.svg" alt="motif viewer logo" width="56">
+<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/logo.svg" alt="motif viewer logo" width="56">
 
 <p><b>See the shape of your agent.</b></p>
 
