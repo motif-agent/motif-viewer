@@ -8,7 +8,7 @@ __all__ = ["ReferenceLoadError", "load_reference"]
 
 class ReferenceLoadError(Exception):
     def __init__(self, reference: str, reason: str) -> None:
-        super().__init__(f"motif/viewer/loader.py: {reference}: {reason}")
+        super().__init__(f"tystio/viewer/loader.py: {reference}: {reason}")
         self.reference = reference
         self.reason = reason
 

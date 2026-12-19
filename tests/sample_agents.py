@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from motif.viewer import agent, model, step, tool
+from tystio.viewer import agent, model, step, tool
 
 ROUTES: dict[str, Callable[[str], str]] = {}
 

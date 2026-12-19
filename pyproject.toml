@@ -1,6 +1,6 @@
 [project]
-name = "motif-viewer"
-version = "0.2.1"
+name = "tystio-viewer"
+version = "0.3.0"
 description = "데코레이터만 붙이면 에이전트 구조 그래프를 보여 주는 표준 라이브러리 전용 뷰어"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -19,10 +19,10 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/motif-agent/motif-viewer"
+Repository = "https://github.com/tystio/tystio-viewer"
 
 [project.scripts]
-motif-viewer = "motif.viewer.cli:main"
+tystio-viewer = "tystio.viewer.cli:main"
 
 [dependency-groups]
 dev = [
@@ -38,10 +38,10 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/motif"]
+packages = ["src/tystio"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/motif", "tests", "README.md", "LICENSE", "pyproject.toml"]
+include = ["src/tystio", "tests", "README.md", "LICENSE", "pyproject.toml"]
 
 [tool.ruff]
 line-length = 100

@@ -1,6 +1,6 @@
 from typing import Any
 
-from motif.viewer.diff import COMMENT_MARKER, diff_manifests
+from tystio.viewer.diff import COMMENT_MARKER, diff_manifests
 
 
 def node(node_id: str, kind: str, **fields: Any) -> dict[str, Any]:

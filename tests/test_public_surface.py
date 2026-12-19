@@ -3,7 +3,7 @@ import importlib
 import pytest
 
 PUBLIC_SURFACE = {
-    "motif.viewer": {
+    "tystio.viewer": {
         "ManifestError",
         "NodeKind",
         "NodeMark",
@@ -15,7 +15,7 @@ PUBLIC_SURFACE = {
         "tool",
         "viewer_html",
     },
-    "motif.viewer.analysis": {
+    "tystio.viewer.analysis": {
         "Certainty",
         "FunctionNode",
         "conditional_calls",
@@ -28,8 +28,8 @@ PUBLIC_SURFACE = {
         "is_local",
         "resolve",
     },
-    "motif.viewer.loader": {"ReferenceLoadError", "load_reference"},
-    "motif.viewer.schema": {
+    "tystio.viewer.loader": {"ReferenceLoadError", "load_reference"},
+    "tystio.viewer.schema": {
         "AGENT_INPUT_FIELDS",
         "LEVEL_RANK",
         "MANIFEST_SCHEMA_VERSION",
@@ -46,7 +46,7 @@ PUBLIC_SURFACE = {
         "validate_run_request",
         "validate_run_response",
     },
-    "motif.viewer.server": {
+    "tystio.viewer.server": {
         "LOOPBACK_NAMES",
         "RUN_TOKEN_HEADER",
         "ManifestSource",

@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 import sample_agents
-from motif.viewer import ManifestError, agent, build_manifest, step
+from tystio.viewer import ManifestError, agent, build_manifest, step
 
 HERE = Path(__file__).resolve().parent
 MANIFEST_KEYS = {

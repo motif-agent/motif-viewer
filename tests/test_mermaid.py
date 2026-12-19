@@ -1,6 +1,6 @@
 from typing import Any
 
-from motif.viewer.mermaid import mermaid_of
+from tystio.viewer.mermaid import mermaid_of
 
 
 def node(node_id: str, kind: str, name: str | None = None) -> dict[str, Any]:

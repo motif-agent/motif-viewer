@@ -8,13 +8,13 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from motif.viewer.diff import diff_manifests
-from motif.viewer.loader import ReferenceLoadError, load_reference
-from motif.viewer.manifest import build_manifest, is_framework_agent
-from motif.viewer.mermaid import mermaid_of
-from motif.viewer.page import viewer_html
-from motif.viewer.schema import ManifestError, validate_manifest
-from motif.viewer.server import (
+from tystio.viewer.diff import diff_manifests
+from tystio.viewer.loader import ReferenceLoadError, load_reference
+from tystio.viewer.manifest import build_manifest, is_framework_agent
+from tystio.viewer.mermaid import mermaid_of
+from tystio.viewer.page import viewer_html
+from tystio.viewer.schema import ManifestError, validate_manifest
+from tystio.viewer.server import (
     LOOPBACK_NAMES,
     ManifestSource,
     make_server,
@@ -38,11 +38,11 @@ def load_agents(reference: str) -> list[Callable[..., Any]]:
             expected="'module:attribute' naming an agent function, a framework agent or a list",
         )
     except ReferenceLoadError as error:
-        raise UsageError(f"motif/viewer/cli.py: {reference}: {error.reason}") from error
+        raise UsageError(f"tystio/viewer/cli.py: {reference}: {error.reason}") from error
     agents = list(value) if isinstance(value, list | tuple) else [value]
     if not agents or not all(callable(agent) or is_framework_agent(agent) for agent in agents):
         raise UsageError(
-            f"motif/viewer/cli.py: {reference}: is not a callable, a framework agent or a list "
+            f"tystio/viewer/cli.py: {reference}: is not a callable, a framework agent or a list "
             "of them"
         )
     return agents
@@ -71,15 +71,15 @@ def _write(text: str, output: str | None) -> None:
 def _read_manifest(source: str) -> dict[str, Any]:
     path = Path(source)
     if not path.is_file():
-        raise UsageError(f"motif/viewer/cli.py: diff: {source}: file not found")
+        raise UsageError(f"tystio/viewer/cli.py: diff: {source}: file not found")
     try:
         manifest: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     except (ValueError, UnicodeDecodeError) as error:
-        raise ManifestError(f"motif/viewer/cli.py: diff: {source}: not JSON: {error}") from error
+        raise ManifestError(f"tystio/viewer/cli.py: diff: {source}: not JSON: {error}") from error
     try:
         validate_manifest(manifest)
     except ManifestError as error:
-        raise ManifestError(f"motif/viewer/cli.py: diff: {source}: {error}") from error
+        raise ManifestError(f"tystio/viewer/cli.py: diff: {source}: {error}") from error
     return manifest
 
 
@@ -104,11 +104,11 @@ def _dev(arguments: argparse.Namespace) -> int:
         server = make_server(source, arguments.host, arguments.port, arguments.allow_host)
     except OSError as error:
         raise ServeError(
-            f"motif/viewer/cli.py: dev: {arguments.host}:{arguments.port}: {error.strerror}"
+            f"tystio/viewer/cli.py: dev: {arguments.host}:{arguments.port}: {error.strerror}"
         ) from error
     if arguments.host not in LOOPBACK_NAMES:
         print(
-            f"motif/viewer/cli.py: dev: {arguments.host}: is not a loopback address; "
+            f"tystio/viewer/cli.py: dev: {arguments.host}: is not a loopback address; "
             "anyone who can reach this port can read the agent source graph",
             file=sys.stderr,
         )
@@ -126,7 +126,7 @@ def _dev(arguments: argparse.Namespace) -> int:
 def _plain_destination(destination: Path) -> Path:
     if destination.is_symlink():
         raise UsageError(
-            f"motif/viewer/cli.py: page: {destination}: is a symbolic link; refusing to write "
+            f"tystio/viewer/cli.py: page: {destination}: is a symbolic link; refusing to write "
             "through it"
         )
     return destination
@@ -135,10 +135,10 @@ def _plain_destination(destination: Path) -> Path:
 def _check_page_input(source: str) -> None:
     path = Path(source)
     if not path.is_file():
-        raise UsageError(f"motif/viewer/cli.py: page: {source}: file not found")
+        raise UsageError(f"tystio/viewer/cli.py: page: {source}: file not found")
     if path.name == VIEWER_PAGE:
         raise UsageError(
-            f"motif/viewer/cli.py: page: {source}: file name {path.name} is already taken"
+            f"tystio/viewer/cli.py: page: {source}: file name {path.name} is already taken"
         )
 
 
@@ -169,7 +169,7 @@ def _page(arguments: argparse.Namespace) -> int:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="motif-viewer")
+    parser = argparse.ArgumentParser(prog="tystio-viewer")
     commands = parser.add_subparsers(dest="command", required=True)
     manifest = commands.add_parser("manifest", help="write the manifest JSON")
     manifest.add_argument("agents", nargs="+", metavar="module:attribute")

@@ -3,10 +3,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from motif.viewer.mermaid import mermaid_of
-from motif.viewer.schema import UNRESOLVED_TARGET_PREFIX
+from tystio.viewer.mermaid import mermaid_of
+from tystio.viewer.schema import UNRESOLVED_TARGET_PREFIX
 
-COMMENT_MARKER = "<!-- motif-viewer:structure-diff -->"
+COMMENT_MARKER = "<!-- tystio-viewer:structure-diff -->"
 COMPARED_NODE_FIELDS = ("kind", "name", "description")
 REACHABLE_KINDS = ("tool", "model")
 LINE_NUMBER = re.compile(r"(\.py):\d+")

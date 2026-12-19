@@ -10,7 +10,7 @@
 ## Public surface
 
 - [ ] No public name or manifest field changed
-- [ ] Public names or the manifest schema changed, `tests/test_public_surface.py` is updated and motif-agent is told
+- [ ] Public names or the manifest schema changed, `tests/test_public_surface.py` is updated and tystio-agent is told
 
 ## Documentation
 

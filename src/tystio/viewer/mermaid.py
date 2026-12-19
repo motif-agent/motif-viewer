@@ -1,7 +1,7 @@
 from collections.abc import Collection, Mapping
 from typing import Any
 
-from motif.viewer.schema import UNRESOLVED_TARGET_PREFIX
+from tystio.viewer.schema import UNRESOLVED_TARGET_PREFIX
 
 SHAPES = {
     "agent": ("([", "])"),

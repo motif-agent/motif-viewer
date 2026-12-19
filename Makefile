@@ -8,7 +8,7 @@ typecheck:
 	uv run mypy
 
 test:
-	uv run pytest --cov=motif.viewer --cov-branch --cov-report=term --cov-fail-under=90
+	uv run pytest --cov=tystio.viewer --cov-branch --cov-report=term --cov-fail-under=90
 
 quality: lint typecheck test
 

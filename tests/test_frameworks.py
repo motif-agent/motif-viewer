@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from motif.viewer import ManifestError, build_manifest
+from tystio.viewer import ManifestError, build_manifest
 
 FAKE_PACKAGES = {
     "agents/__init__.py": """

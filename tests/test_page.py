@@ -3,11 +3,11 @@ from importlib.resources import files
 
 import pytest
 
-from motif.viewer import viewer_html
+from tystio.viewer import viewer_html
 
 
 def test_the_package_carries_the_viewer_page() -> None:
-    assert files("motif.viewer").joinpath("index.html").is_file()
+    assert files("tystio.viewer").joinpath("index.html").is_file()
     assert viewer_html().startswith("<!DOCTYPE html>")
 
 
@@ -104,7 +104,7 @@ def test_the_run_panel_appears_only_when_the_page_is_given_a_run_path() -> None:
 
 
 def test_the_run_request_carries_the_token_header_the_server_checks() -> None:
-    from motif.viewer.server import RUN_TOKEN_HEADER
+    from tystio.viewer.server import RUN_TOKEN_HEADER
 
     page = viewer_html()
     assert f'const RUN_TOKEN_HEADER = "{RUN_TOKEN_HEADER}";' in page

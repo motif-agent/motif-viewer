@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, overload
 
-MARK_ATTRIBUTE = "__motif_viewer_mark__"
+MARK_ATTRIBUTE = "__tystio_viewer_mark__"
 
 
 class NodeKind(StrEnum):
