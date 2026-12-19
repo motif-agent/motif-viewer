@@ -406,7 +406,7 @@ tystio viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 �
 
 **0.3.0에서 바뀜**
 
-- [x] 프로젝트 이름을 motif-viewer에서 tystio-viewer로 바꿨습니다: `tystio-viewer`를 설치하고, `tystio.viewer`를 import하고, `tystio-viewer`를 실행합니다. 저장소와 Action 참조는 `motif-agent/motif-viewer` 그대로입니다. 표시 속성은 `__tystio_viewer_mark__`, 실행 토큰 헤더는 `X-Tystio-Run-Token`이고 Action의 변수는 `TYSTIO_`로 시작합니다. 0.2가 쓴 매니페스트는 그대로 읽고 비교합니다
+- [x] 프로젝트 이름을 motif-viewer에서 tystio-viewer로 바꿨습니다: `tystio-viewer`를 설치하고, `tystio.viewer`를 import하고, `tystio-viewer`를 실행합니다. 0.3.0이 `tystio-viewer`의 첫 릴리스이고, PyPI의 이전 릴리스는 `motif-viewer` 0.2.0입니다. 새 배포본이 이를 대체하지 않으므로 `python -m pip uninstall motif-viewer`로 지웁니다. 저장소와 Action 참조는 `motif-agent/motif-viewer` 그대로입니다. 표시 속성은 `__tystio_viewer_mark__`, 실행 토큰 헤더는 `X-Tystio-Run-Token`이고 Action의 변수는 `TYSTIO_`로 시작합니다. 0.2가 쓴 매니페스트는 그대로 읽고 비교합니다
 - [x] `--all-functions`: 표시 없는 프로젝트 함수를 `function` 노드로 그려, 데코레이터를 붙이기 전에도 기존 코드의 그래프를 볼 수 있습니다
 - [x] LangChain, OpenAI Agents SDK, MCP, PydanticAI, CrewAI 데코레이터로 선언한 도구를 `tool` 노드로 그립니다
 - [x] OpenAI Agents SDK, CrewAI, PydanticAI의 에이전트 객체를 도구·handoff와 함께 진입점으로 쓸 수 있습니다
@@ -417,7 +417,7 @@ tystio viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 �
 
 - [x] 감사 로그 실행 오버레이와 `page --audit`를 없앴습니다. 실행은 추적 백엔드에서 봅니다
 - [x] 매니페스트의 선택 필드 `agents[].inputs`와 실행 경로 계약(`validate_run_request`, `validate_run_response`)
-- [x] `tystio.viewer.server` 공개: `ManifestSource`는 생성 명령을 받고, `RunCommand`가 `/run`을 처리합니다
+- [x] `motif.viewer.server` 공개: `ManifestSource`는 생성 명령을 받고, `RunCommand`가 `/run`을 처리합니다
 
 **0.1.0에 포함됨**
 
@@ -579,7 +579,7 @@ tystio-viewer diff old.json new.json [--format text|markdown] [-o report] [--exi
 
 - 시험은 `tystio.agent`를 가져오지 않으며, `site-packages` 없이 소스만으로 `manifest` 명령이 동작하는지 하위 프로세스로 확인합니다(`tests/test_isolation.py`). 패키지가 표준 라이브러리와 자기 자신만 가져오는지, 의존성이 비어 있는지, 공용 네임스페이스 `src/tystio`에 `__init__.py`가 없는지는 `tests/test_dependencies.py`가 고정합니다.
 - `.github/workflows/ci.yml`은 PR과 `main` 푸시마다 Python 3.12·3.13·3.14에서 `make quality`를 실행하고, `structure` job은 이 저장소의 GitHub Action을 `tests/sample_agents.py`에 돌려 봅니다.
-- `.github/workflows/publish.yml`은 `v*` 태그를 푸시하면 `make quality`와 `uv build`를 거쳐 TestPyPI, PyPI 순서로 올립니다. 토큰 없이 Trusted Publishing을 쓰므로 PyPI·TestPyPI에 이 저장소와 `publish.yml`, 환경 이름(`testpypi`, `pypi`)을 신뢰 게시자로 먼저 등록해야 합니다.
+- `.github/workflows/publish.yml`은 `v*` 태그를 푸시하면 `make quality`와 `uv build`를 거쳐 TestPyPI, PyPI 순서로 올립니다. 토큰 없이 Trusted Publishing을 쓰므로 PyPI·TestPyPI에 이 저장소와 `publish.yml`, 환경 이름(`testpypi`, `pypi`)을 신뢰 게시자로 먼저 등록해야 합니다. `tystio-viewer` 0.3.0처럼 새 프로젝트 이름으로 처음 올릴 때는 프로젝트가 아직 없으므로 대기 중인 게시자(pending publisher)로 등록합니다.
 - sdist에는 `src/tystio`, `tests`, `README.md`, `LICENSE`, `pyproject.toml`만 들어가고, wheel에는 `tystio/viewer`만 들어갑니다.
 
 </details>
