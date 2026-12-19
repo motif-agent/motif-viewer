@@ -1,8 +1,8 @@
-<p align="right"><a href="README.md">English</a> · <b>한국어</b></p>
+<p align="right"><a href="https://github.com/motif-agent/motif-viewer/blob/main/README.md">English</a> · <b>한국어</b></p>
 
 <div align="center">
 
-<img src=".github/assets/banner.svg" alt="motif viewer: See the shape of your agent. 일반 Python 함수에 데코레이터를 붙이면 브라우저에서 호출 그래프를 보여 줍니다." width="100%">
+<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/banner.svg" alt="motif viewer: See the shape of your agent. 일반 Python 함수에 데코레이터를 붙이면 브라우저에서 호출 그래프를 보여 줍니다." width="100%">
 
 <br>
 <br>
@@ -18,7 +18,7 @@
 <a href="https://pypi.org/project/motif-viewer/"><img src="https://img.shields.io/pypi/pyversions/motif-viewer?style=flat-square&label=python&labelColor=0A0C10&color=3DDC97" alt="Python 버전"></a>
 <a href="#의존성-0개"><img src="https://img.shields.io/badge/dependencies-0-3DDC97?style=flat-square&labelColor=0A0C10" alt="의존성 0개"></a>
 <a href="https://pypi.org/project/motif-viewer/"><img src="https://img.shields.io/badge/platform-OS%20independent-3DDC97?style=flat-square&labelColor=0A0C10" alt="플랫폼: OS 무관"></a>
-<a href="LICENSE"><img src="https://img.shields.io/pypi/l/motif-viewer?style=flat-square&label=license&labelColor=0A0C10&color=3DDC97" alt="라이선스"></a>
+<a href="https://github.com/motif-agent/motif-viewer/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/motif-viewer?style=flat-square&label=license&labelColor=0A0C10&color=3DDC97" alt="라이선스"></a>
 </p>
 
 <p>
@@ -42,7 +42,7 @@
 ## 미리 보기
 
 <div align="center">
-<img src=".github/assets/demo.gif" alt="다크 모드의 motif viewer 화면: 확정·가능·미해결 간선이 있는 작은 고객 지원 에이전트의 호출 그래프, 이어서 스텝, 미해결 디스패치 대상, 도구의 상세 패널과 아래쪽 진단 목록." width="100%">
+<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/demo.gif" alt="다크 모드의 motif viewer 화면: 확정·가능·미해결 간선이 있는 작은 고객 지원 에이전트의 호출 그래프, 이어서 스텝, 미해결 디스패치 대상, 도구의 상세 패널과 아래쪽 진단 목록." width="100%">
 <br>
 <sub>작은 고객 지원 에이전트를 내장 뷰어로 연 영어 화면입니다. 브라우저 언어가 한국어거나 <code>?lang=ko</code>를 붙이면 한국어로 열립니다.</sub>
 </div>
@@ -355,7 +355,7 @@ validate_manifest(manifest)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/architecture-dark.svg">
-  <img src=".github/assets/architecture.svg" alt="아키텍처: 데코레이터를 붙인 Python 함수를 정적 분석(marks.py, analysis.py, manifest.py, schema.py)이 읽어 schema v1 manifest.json을 만들고, 단일 파일 뷰어가 이를 그립니다. CLI는 manifest, dev, page 세 가지 방법으로 엽니다." width="100%">
+  <img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/architecture.svg" alt="아키텍처: 데코레이터를 붙인 Python 함수를 정적 분석(marks.py, analysis.py, manifest.py, schema.py)이 읽어 schema v1 manifest.json을 만들고, 단일 파일 뷰어가 이를 그립니다. CLI는 manifest, dev, page 세 가지 방법으로 엽니다." width="100%">
 </picture>
 
 | 모듈 | 역할 |
@@ -454,7 +454,7 @@ PR을 열기 전에 다음 규칙을 확인해 주세요.
 
 버그나 잘못 풀리는 분석 사례를 찾았다면 최소 코드 조각과 그 코드가 만든 매니페스트를 담아 [이슈를 열어](https://github.com/motif-agent/motif-viewer/issues/new) 주세요. 대개 그것만으로 시험 하나를 만들 수 있습니다.
 
-참여하면 [행동 강령](CODE_OF_CONDUCT.md)을 따르는 것으로 봅니다. 보안 문제는 이슈가 아니라 [SECURITY.md](SECURITY.md)에 따라 비공개로 알려 주세요.
+참여하면 [행동 강령](https://github.com/motif-agent/motif-viewer/blob/main/CODE_OF_CONDUCT.md)을 따르는 것으로 봅니다. 보안 문제는 이슈가 아니라 [SECURITY.md](https://github.com/motif-agent/motif-viewer/blob/main/SECURITY.md)에 따라 비공개로 알려 주세요.
 
 <br>
 
@@ -587,13 +587,13 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 
 ## 라이선스
 
-[Apache License 2.0](LICENSE)
+[Apache License 2.0](https://github.com/motif-agent/motif-viewer/blob/main/LICENSE)
 
 <br>
 
 <div align="center">
 
-<img src=".github/assets/logo.svg" alt="motif viewer 로고" width="56">
+<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/logo.svg" alt="motif viewer 로고" width="56">
 
 <p><b>See the shape of your agent.</b></p>
 
