@@ -28,11 +28,11 @@
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="#사용법"><b>사용법</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://tystio.github.io/tystio-agent"><b>문서</b></a>
+<a href="https://motif-agent.github.io/motif-agent"><b>문서</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="#레퍼런스"><b>레퍼런스</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://github.com/tystio/tystio-agent"><b>tystio-agent</b></a>
+<a href="https://github.com/motif-agent/motif-agent"><b>tystio-agent</b></a>
 </p>
 
 </div>
@@ -347,7 +347,7 @@ validate_manifest(manifest)
 
 ### tystio-agent와 함께
 
-[tystio-agent](https://github.com/tystio/tystio-agent)는 모델·도구 호출을 중재하고 정책 검증을 통과한 결과만 내보내는 런타임입니다. tystio-viewer에 의존하며, 이 뷰어가 읽을 매니페스트를 스스로 만듭니다. 실행이 실제로 무엇을 했는지는 이 뷰어가 그리지 않습니다. tystio-agent가 감사 로그에 남기고, OpenTelemetry 브리지를 통해 span으로도 남기므로 추적 백엔드에서 `trace_id`로 엽니다. 페이지에 실행 버튼을 두려는 런타임은 `tystio.viewer.server`의 `RunCommand`로 실행 경로를 붙입니다(아래 참조의 실행 경로 항목). 런타임, 감사 로그, 이 뷰어를 쓰는 방법은 [tystio 개발자 문서](https://tystio.github.io/tystio-agent)에 있습니다.
+[tystio-agent](https://github.com/motif-agent/motif-agent)는 모델·도구 호출을 중재하고 정책 검증을 통과한 결과만 내보내는 런타임입니다. tystio-viewer에 의존하며, 이 뷰어가 읽을 매니페스트를 스스로 만듭니다. 실행이 실제로 무엇을 했는지는 이 뷰어가 그리지 않습니다. tystio-agent가 감사 로그에 남기고, OpenTelemetry 브리지를 통해 span으로도 남기므로 추적 백엔드에서 `trace_id`로 엽니다. 페이지에 실행 버튼을 두려는 런타임은 `tystio.viewer.server`의 `RunCommand`로 실행 경로를 붙입니다(아래 참조의 실행 경로 항목). 런타임, 감사 로그, 이 뷰어를 쓰는 방법은 [tystio 개발자 문서](https://motif-agent.github.io/motif-agent)에 있습니다.
 
 <br>
 
@@ -406,7 +406,7 @@ tystio viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 �
 
 **0.3.0에서 바뀜**
 
-- [x] 프로젝트 이름을 motif-viewer에서 tystio-viewer로 바꿨습니다: `tystio-viewer`를 설치하고, `tystio.viewer`를 import하고, `tystio-viewer`를 실행하고, 워크플로에서는 `motif-agent/motif-viewer`를 씁니다. 표시 속성은 `__tystio_viewer_mark__`, 실행 토큰 헤더는 `X-Tystio-Run-Token`이고 Action의 변수는 `TYSTIO_`로 시작합니다. 0.2가 쓴 매니페스트는 그대로 읽고 비교합니다
+- [x] 프로젝트 이름을 motif-viewer에서 tystio-viewer로 바꿨습니다: `tystio-viewer`를 설치하고, `tystio.viewer`를 import하고, `tystio-viewer`를 실행합니다. 저장소와 Action 참조는 `motif-agent/motif-viewer` 그대로입니다. 표시 속성은 `__tystio_viewer_mark__`, 실행 토큰 헤더는 `X-Tystio-Run-Token`이고 Action의 변수는 `TYSTIO_`로 시작합니다. 0.2가 쓴 매니페스트는 그대로 읽고 비교합니다
 - [x] `--all-functions`: 표시 없는 프로젝트 함수를 `function` 노드로 그려, 데코레이터를 붙이기 전에도 기존 코드의 그래프를 볼 수 있습니다
 - [x] LangChain, OpenAI Agents SDK, MCP, PydanticAI, CrewAI 데코레이터로 선언한 도구를 `tool` 노드로 그립니다
 - [x] OpenAI Agents SDK, CrewAI, PydanticAI의 에이전트 객체를 도구·handoff와 함께 진입점으로 쓸 수 있습니다
@@ -438,7 +438,7 @@ tystio viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 �
 
 ```bash
 git clone https://github.com/motif-agent/motif-viewer.git
-cd tystio-viewer
+cd motif-viewer
 uv sync
 make quality
 ```
@@ -603,13 +603,13 @@ tystio-viewer diff old.json new.json [--format text|markdown] [-o report] [--exi
 <p>
 <a href="https://github.com/motif-agent/motif-viewer"><b>GitHub에서 Star 누르기</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://tystio.github.io/tystio-agent">문서</a>
+<a href="https://motif-agent.github.io/motif-agent">문서</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://pypi.org/project/tystio-viewer/">PyPI</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://github.com/motif-agent/motif-viewer/issues">Issues</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://github.com/tystio/tystio-agent">tystio-agent</a>
+<a href="https://github.com/motif-agent/motif-agent">tystio-agent</a>
 </p>
 
 </div>
