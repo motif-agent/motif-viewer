@@ -1,8 +1,8 @@
-<p align="right"><a href="https://github.com/tystio/tystio-viewer/blob/main/README.md">English</a> · <b>한국어</b></p>
+<p align="right"><a href="https://github.com/motif-agent/motif-viewer/blob/main/README.md">English</a> · <b>한국어</b></p>
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/tystio/tystio-viewer/main/.github/assets/banner.svg" alt="tystio viewer: See the shape of your agent. 일반 Python 함수에 데코레이터를 붙이면 브라우저에서 호출 그래프를 보여 줍니다." width="100%">
+<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/banner.svg" alt="tystio viewer: See the shape of your agent. 일반 Python 함수에 데코레이터를 붙이면 브라우저에서 호출 그래프를 보여 줍니다." width="100%">
 
 <br>
 <br>
@@ -13,12 +13,12 @@
 </p>
 
 <p>
-<a href="https://github.com/tystio/tystio-viewer/actions/workflows/ci.yml"><img src="https://github.com/tystio/tystio-viewer/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+<a href="https://github.com/motif-agent/motif-viewer/actions/workflows/ci.yml"><img src="https://github.com/motif-agent/motif-viewer/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
 <a href="https://pypi.org/project/tystio-viewer/"><img src="https://img.shields.io/pypi/v/tystio-viewer?style=flat-square&label=pypi&labelColor=0A0C10&color=3DDC97" alt="PyPI 버전"></a>
 <a href="https://pypi.org/project/tystio-viewer/"><img src="https://img.shields.io/pypi/pyversions/tystio-viewer?style=flat-square&label=python&labelColor=0A0C10&color=3DDC97" alt="Python 버전"></a>
 <a href="#의존성-0개"><img src="https://img.shields.io/badge/dependencies-0-3DDC97?style=flat-square&labelColor=0A0C10" alt="의존성 0개"></a>
 <a href="https://pypi.org/project/tystio-viewer/"><img src="https://img.shields.io/badge/platform-OS%20independent-3DDC97?style=flat-square&labelColor=0A0C10" alt="플랫폼: OS 무관"></a>
-<a href="https://github.com/tystio/tystio-viewer/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/tystio-viewer?style=flat-square&label=license&labelColor=0A0C10&color=3DDC97" alt="라이선스"></a>
+<a href="https://github.com/motif-agent/motif-viewer/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/tystio-viewer?style=flat-square&label=license&labelColor=0A0C10&color=3DDC97" alt="라이선스"></a>
 </p>
 
 <p>
@@ -42,7 +42,7 @@
 ## 미리 보기
 
 <div align="center">
-<img src="https://raw.githubusercontent.com/tystio/tystio-viewer/main/.github/assets/demo.gif" alt="다크 모드의 tystio viewer 화면: 확정·가능·미해결 간선이 있는 작은 고객 지원 에이전트의 호출 그래프, 이어서 스텝, 미해결 디스패치 대상, 도구의 상세 패널과 아래쪽 진단 목록." width="100%">
+<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/demo.gif" alt="다크 모드의 tystio viewer 화면: 확정·가능·미해결 간선이 있는 작은 고객 지원 에이전트의 호출 그래프, 이어서 스텝, 미해결 디스패치 대상, 도구의 상세 패널과 아래쪽 진단 목록." width="100%">
 <br>
 <sub>작은 고객 지원 에이전트를 내장 뷰어로 연 화면입니다.</sub>
 </div>
@@ -293,7 +293,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - uses: tystio/tystio-viewer@main
+      - uses: motif-agent/motif-viewer@main
         with:
           agents: my_agent:rag my_agent:triage
 ```
@@ -355,7 +355,7 @@ validate_manifest(manifest)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/architecture-dark.svg">
-  <img src="https://raw.githubusercontent.com/tystio/tystio-viewer/main/.github/assets/architecture.svg" alt="아키텍처: 데코레이터를 붙인 Python 함수를 정적 분석(marks.py, analysis.py, manifest.py, schema.py)이 읽어 schema v1 manifest.json을 만들고, 단일 파일 뷰어가 이를 그립니다. CLI는 manifest, dev, page 세 가지 방법으로 엽니다." width="100%">
+  <img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/architecture.svg" alt="아키텍처: 데코레이터를 붙인 Python 함수를 정적 분석(marks.py, analysis.py, manifest.py, schema.py)이 읽어 schema v1 manifest.json을 만들고, 단일 파일 뷰어가 이를 그립니다. CLI는 manifest, dev, page 세 가지 방법으로 엽니다." width="100%">
 </picture>
 
 | 모듈 | 역할 |
@@ -406,7 +406,7 @@ tystio viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 �
 
 **0.3.0에서 바뀜**
 
-- [x] 프로젝트 이름을 motif-viewer에서 tystio-viewer로 바꿨습니다: `tystio-viewer`를 설치하고, `tystio.viewer`를 import하고, `tystio-viewer`를 실행하고, 워크플로에서는 `tystio/tystio-viewer`를 씁니다. 표시 속성은 `__tystio_viewer_mark__`, 실행 토큰 헤더는 `X-Tystio-Run-Token`이고 Action의 변수는 `TYSTIO_`로 시작합니다. 0.2가 쓴 매니페스트는 그대로 읽고 비교합니다
+- [x] 프로젝트 이름을 motif-viewer에서 tystio-viewer로 바꿨습니다: `tystio-viewer`를 설치하고, `tystio.viewer`를 import하고, `tystio-viewer`를 실행하고, 워크플로에서는 `motif-agent/motif-viewer`를 씁니다. 표시 속성은 `__tystio_viewer_mark__`, 실행 토큰 헤더는 `X-Tystio-Run-Token`이고 Action의 변수는 `TYSTIO_`로 시작합니다. 0.2가 쓴 매니페스트는 그대로 읽고 비교합니다
 - [x] `--all-functions`: 표시 없는 프로젝트 함수를 `function` 노드로 그려, 데코레이터를 붙이기 전에도 기존 코드의 그래프를 볼 수 있습니다
 - [x] LangChain, OpenAI Agents SDK, MCP, PydanticAI, CrewAI 데코레이터로 선언한 도구를 `tool` 노드로 그립니다
 - [x] OpenAI Agents SDK, CrewAI, PydanticAI의 에이전트 객체를 도구·handoff와 함께 진입점으로 쓸 수 있습니다
@@ -428,7 +428,7 @@ tystio viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 �
 - [x] 노드 상세와 진단을 갖춘 단일 파일 뷰어
 - [x] Trusted Publishing을 통한 PyPI 배포
 
-0.3.0 이후의 공개 계획은 아직 없습니다. 아이디어와 요청은 [Issues](https://github.com/tystio/tystio-viewer/issues)에서 다룹니다. 공개 이름을 바꿀 때는 이에 의존하는 tystio-agent와 버전을 함께 맞춥니다.
+0.3.0 이후의 공개 계획은 아직 없습니다. 아이디어와 요청은 [Issues](https://github.com/motif-agent/motif-viewer/issues)에서 다룹니다. 공개 이름을 바꿀 때는 이에 의존하는 tystio-agent와 버전을 함께 맞춥니다.
 
 <br>
 
@@ -437,7 +437,7 @@ tystio viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 �
 오타 수정부터 분석 규칙까지 어떤 기여든 환영합니다. 이 프로젝트는 [uv](https://docs.astral.sh/uv/)를 씁니다.
 
 ```bash
-git clone https://github.com/tystio/tystio-viewer.git
+git clone https://github.com/motif-agent/motif-viewer.git
 cd tystio-viewer
 uv sync
 make quality
@@ -453,9 +453,9 @@ PR을 열기 전에 다음 규칙을 확인해 주세요.
 - **고정된 공개 표면.** 공개 이름은 각 모듈의 `__all__`이 정하며 `tests/test_public_surface.py`가 고정합니다.
 - **주석 대신 이름.** 코드에는 주석과 docstring을 쓰지 않습니다. 오류 메시지는 `tystio/viewer/<module>.py: <대상>: <이유>` 형식입니다.
 
-버그나 잘못 풀리는 분석 사례를 찾았다면 최소 코드 조각과 그 코드가 만든 매니페스트를 담아 [이슈를 열어](https://github.com/tystio/tystio-viewer/issues/new) 주세요. 대개 그것만으로 시험 하나를 만들 수 있습니다.
+버그나 잘못 풀리는 분석 사례를 찾았다면 최소 코드 조각과 그 코드가 만든 매니페스트를 담아 [이슈를 열어](https://github.com/motif-agent/motif-viewer/issues/new) 주세요. 대개 그것만으로 시험 하나를 만들 수 있습니다.
 
-참여하면 [행동 강령](https://github.com/tystio/tystio-viewer/blob/main/CODE_OF_CONDUCT.md)을 따르는 것으로 봅니다. 보안 문제는 이슈가 아니라 [SECURITY.md](https://github.com/tystio/tystio-viewer/blob/main/SECURITY.md)에 따라 비공개로 알려 주세요.
+참여하면 [행동 강령](https://github.com/motif-agent/motif-viewer/blob/main/CODE_OF_CONDUCT.md)을 따르는 것으로 봅니다. 보안 문제는 이슈가 아니라 [SECURITY.md](https://github.com/motif-agent/motif-viewer/blob/main/SECURITY.md)에 따라 비공개로 알려 주세요.
 
 <br>
 
@@ -588,26 +588,26 @@ tystio-viewer diff old.json new.json [--format text|markdown] [-o report] [--exi
 
 ## 라이선스
 
-[Apache License 2.0](https://github.com/tystio/tystio-viewer/blob/main/LICENSE)
+[Apache License 2.0](https://github.com/motif-agent/motif-viewer/blob/main/LICENSE)
 
 <br>
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/tystio/tystio-viewer/main/.github/assets/logo.svg" alt="tystio viewer 로고" width="56">
+<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/logo.svg" alt="tystio viewer 로고" width="56">
 
 <p><b>See the shape of your agent.</b></p>
 
 <p><sub>tystio viewer가 에이전트를 이해하는 데 도움이 되었다면, Star 하나가 다른 개발자들이 이 프로젝트를 찾는 데 도움이 됩니다.</sub></p>
 
 <p>
-<a href="https://github.com/tystio/tystio-viewer"><b>GitHub에서 Star 누르기</b></a>
+<a href="https://github.com/motif-agent/motif-viewer"><b>GitHub에서 Star 누르기</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://tystio.github.io/tystio-agent">문서</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://pypi.org/project/tystio-viewer/">PyPI</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://github.com/tystio/tystio-viewer/issues">Issues</a>
+<a href="https://github.com/motif-agent/motif-viewer/issues">Issues</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://github.com/tystio/tystio-agent">tystio-agent</a>
 </p>
