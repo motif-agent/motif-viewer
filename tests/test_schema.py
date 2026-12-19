@@ -5,9 +5,9 @@ from typing import Any
 import pytest
 
 import sample_agents
-from motif.viewer import ManifestError, build_manifest
-from motif.viewer.analysis import Certainty
-from motif.viewer.schema import (
+from tystio.viewer import ManifestError, build_manifest
+from tystio.viewer.analysis import Certainty
+from tystio.viewer.schema import (
     LEVEL_RANK,
     MANIFEST_SCHEMA_VERSION,
     NODE_FIELDS,
@@ -47,7 +47,7 @@ def test_node_records_fill_optional_fields_in_schema_order() -> None:
 
 
 def test_node_records_reject_unknown_fields() -> None:
-    with pytest.raises(ManifestError, match="motif/viewer/schema.py: node: unknown field extra"):
+    with pytest.raises(ManifestError, match="tystio/viewer/schema.py: node: unknown field extra"):
         node_record(id="a", kind="agent", name="a", extra=1)
 
 
@@ -84,12 +84,12 @@ def test_the_strongest_certainty_wins_when_an_edge_repeats() -> None:
 def test_validation_names_the_broken_part(mutate: Any, reason: str) -> None:
     manifest = built()
     mutate(manifest)
-    with pytest.raises(ManifestError, match=f"motif/viewer/schema.py: manifest: .*{reason}"):
+    with pytest.raises(ManifestError, match=f"tystio/viewer/schema.py: manifest: .*{reason}"):
         validate_manifest(manifest)
 
 
 def test_validation_rejects_a_non_object() -> None:
-    with pytest.raises(ManifestError, match="motif/viewer/schema.py: manifest: not a JSON object"):
+    with pytest.raises(ManifestError, match="tystio/viewer/schema.py: manifest: not a JSON object"):
         validate_manifest([])
 
 
@@ -100,7 +100,7 @@ def test_validation_rejects_a_non_object() -> None:
 def test_validation_reports_a_non_object_edge_or_diagnostic(key: str, reason: str) -> None:
     manifest = built()
     manifest[key] = ["not an object"]
-    with pytest.raises(ManifestError, match=rf"^motif/viewer/schema.py: manifest: {reason}$"):
+    with pytest.raises(ManifestError, match=rf"^tystio/viewer/schema.py: manifest: {reason}$"):
         validate_manifest(manifest)
 
 
@@ -128,7 +128,7 @@ def test_agent_inputs_are_optional_and_validated_when_present() -> None:
 def test_malformed_agent_inputs_are_named(inputs: Any, reason: str) -> None:
     manifest = built()
     manifest["agents"][0]["inputs"] = inputs
-    with pytest.raises(ManifestError, match=f"^motif/viewer/schema.py: manifest: {reason}$"):
+    with pytest.raises(ManifestError, match=f"^tystio/viewer/schema.py: manifest: {reason}$"):
         validate_manifest(manifest)
 
 
@@ -153,7 +153,9 @@ def test_a_run_request_names_an_agent_and_an_input_object() -> None:
     ],
 )
 def test_malformed_run_requests_are_named(request_value: Any, reason: str) -> None:
-    with pytest.raises(RunContractError, match=f"^motif/viewer/schema.py: run request: .*{reason}"):
+    with pytest.raises(
+        RunContractError, match=f"^tystio/viewer/schema.py: run request: .*{reason}"
+    ):
         validate_run_request(request_value)
 
 
@@ -191,6 +193,6 @@ def test_a_run_response_carries_every_field() -> None:
     ],
 )
 def test_malformed_run_responses_are_named(response: Any, reason: str) -> None:
-    prefix = "^motif/viewer/schema.py: run response: "
+    prefix = "^tystio/viewer/schema.py: run response: "
     with pytest.raises(RunContractError, match=f"{prefix}.*{reason}"):
         validate_run_response(response)

@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from motif.viewer import build_manifest
+from tystio.viewer import build_manifest
 
 FAKE_LANGGRAPH = {
     "langgraph/__init__.py": "",
@@ -97,7 +97,7 @@ from langchain_core.tools import tool
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 
-from motif.viewer import model
+from tystio.viewer import model
 
 
 @tool

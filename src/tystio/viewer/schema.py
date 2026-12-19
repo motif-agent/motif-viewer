@@ -2,7 +2,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from motif.viewer.analysis import CERTAINTY_RANK, Certainty
+from tystio.viewer.analysis import CERTAINTY_RANK, Certainty
 
 __all__ = [
     "AGENT_INPUT_FIELDS",
@@ -107,12 +107,12 @@ class Diagnostic:
 def node_record(**fields: Any) -> dict[str, Any]:
     unknown = sorted(set(fields) - set(NODE_FIELDS))
     if unknown:
-        raise ManifestError(f"motif/viewer/schema.py: node: unknown field {', '.join(unknown)}")
+        raise ManifestError(f"tystio/viewer/schema.py: node: unknown field {', '.join(unknown)}")
     missing = [
         name for name in NODE_FIELDS if name not in fields and name not in OPTIONAL_NODE_FIELDS
     ]
     if missing:
-        raise ManifestError(f"motif/viewer/schema.py: node: missing field {', '.join(missing)}")
+        raise ManifestError(f"tystio/viewer/schema.py: node: missing field {', '.join(missing)}")
     return {
         name: fields[name] if name in fields else OPTIONAL_NODE_FIELDS[name]()
         for name in NODE_FIELDS
@@ -198,12 +198,12 @@ def _is_optional_text(value: Any) -> bool:
 def validate_manifest(manifest: Any) -> None:
     problems = _problems(manifest)
     if problems:
-        raise ManifestError(f"motif/viewer/schema.py: manifest: {'; '.join(problems)}")
+        raise ManifestError(f"tystio/viewer/schema.py: manifest: {'; '.join(problems)}")
 
 
 def validate_run_request(request: Any) -> None:
     if not isinstance(request, dict):
-        raise RunContractError("motif/viewer/schema.py: run request: not a JSON object")
+        raise RunContractError("tystio/viewer/schema.py: run request: not a JSON object")
     unknown = sorted(set(request) - set(RUN_REQUEST_FIELDS))
     problems = [f"unknown field {name}" for name in unknown]
     if not _is_text(request.get("agent")):
@@ -211,12 +211,12 @@ def validate_run_request(request: Any) -> None:
     if not isinstance(request.get("input"), dict):
         problems.append("input must be a JSON object")
     if problems:
-        raise RunContractError(f"motif/viewer/schema.py: run request: {'; '.join(problems)}")
+        raise RunContractError(f"tystio/viewer/schema.py: run request: {'; '.join(problems)}")
 
 
 def validate_run_response(response: Any) -> None:
     if not isinstance(response, dict):
-        raise RunContractError("motif/viewer/schema.py: run response: not a JSON object")
+        raise RunContractError("tystio/viewer/schema.py: run response: not a JSON object")
     problems = [f"missing field {name}" for name in RUN_RESPONSE_FIELDS if name not in response]
     problems += [
         f"unknown field {name}" for name in sorted(set(response) - set(RUN_RESPONSE_FIELDS))
@@ -232,4 +232,4 @@ def validate_run_response(response: Any) -> None:
     if not isinstance(diagnostics, list) or not all(isinstance(d, str) for d in diagnostics):
         problems.append("diagnostics must be a list of text")
     if problems:
-        raise RunContractError(f"motif/viewer/schema.py: run response: {'; '.join(problems)}")
+        raise RunContractError(f"tystio/viewer/schema.py: run response: {'; '.join(problems)}")

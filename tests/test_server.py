@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from motif.viewer import viewer_html
-from motif.viewer.server import (
+from tystio.viewer import viewer_html
+from tystio.viewer.server import (
     RUN_TOKEN_HEADER,
     VIEWER_URL,
     ManifestSource,
@@ -25,7 +25,7 @@ from motif.viewer.server import (
 )
 
 APP = """
-from motif.viewer import agent, step
+from tystio.viewer import agent, step
 
 
 @step
@@ -153,7 +153,7 @@ def test_a_foreign_host_header_is_refused_before_anything_is_served(
     base, _ = served
     status, body = raw_get(base, path, host_header)
     assert status == HTTPStatus.FORBIDDEN
-    assert body.startswith("motif/viewer/server.py: host: ")
+    assert body.startswith("tystio/viewer/server.py: host: ")
 
 
 @pytest.mark.parametrize("name", ["127.0.0.1", "localhost", "LOCALHOST", "[::1]"])
@@ -189,12 +189,12 @@ def test_a_manifest_command_that_cannot_start_is_reported(tmp_path: Path) -> Non
     source = ManifestSource([str(tmp_path / "missing-command")], tmp_path)
     status, body = source.current()
     assert status == HTTPStatus.INTERNAL_SERVER_ERROR
-    assert body.decode().startswith("motif/viewer/server.py: manifest: ")
+    assert body.decode().startswith("tystio/viewer/server.py: manifest: ")
 
 
 def test_the_manifest_command_carries_the_version() -> None:
     command = manifest_command(["app:rag"], "2026.11")
-    assert command[1:] == ["-m", "motif.viewer", "manifest", "app:rag", "--version", "2026.11"]
+    assert command[1:] == ["-m", "tystio.viewer", "manifest", "app:rag", "--version", "2026.11"]
     assert manifest_command(["app:rag"])[-1] == "app:rag"
 
 
@@ -329,7 +329,7 @@ def test_a_command_that_does_not_answer_properly_is_reported(
     status, content_type, body = post(base, "/run", request_body(mode), run_headers(base, runner))
     assert status == expected
     assert content_type.startswith("text/plain")
-    assert body.startswith("motif/viewer/server.py: run: ") and detail in body
+    assert body.startswith("tystio/viewer/server.py: run: ") and detail in body
 
 
 def test_an_invalid_response_shape_is_reported(tmp_path: Path) -> None:
@@ -347,7 +347,7 @@ def test_a_command_that_cannot_start_is_reported(tmp_path: Path) -> None:
         {"agent": "rag", "input": {}}
     )
     assert status == HTTPStatus.BAD_GATEWAY
-    assert body.decode().startswith("motif/viewer/server.py: run: ")
+    assert body.decode().startswith("tystio/viewer/server.py: run: ")
 
 
 def test_only_one_run_happens_at_a_time(running: tuple[str, RunCommand]) -> None:
@@ -389,7 +389,7 @@ def test_a_run_request_from_outside_the_viewer_is_refused(
     base, runner = running
     status, _, body = post(base, "/run", request_body(), run_headers(base, runner, **changes))
     assert status == expected
-    assert body.startswith("motif/viewer/server.py: run: ") and detail in body
+    assert body.startswith("tystio/viewer/server.py: run: ") and detail in body
 
 
 def test_a_run_request_needs_a_bounded_length(running: tuple[str, RunCommand]) -> None:
@@ -443,5 +443,5 @@ def test_post_is_served_only_on_the_run_path_of_a_running_server(
 
 
 def test_a_run_timeout_must_be_positive(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="motif/viewer/server.py: run: timeout: must be positive"):
+    with pytest.raises(ValueError, match="tystio/viewer/server.py: run: timeout: must be positive"):
         RunCommand(["true"], tmp_path, timeout=0)

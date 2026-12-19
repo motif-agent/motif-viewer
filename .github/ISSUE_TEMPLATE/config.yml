@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/motif-agent/motif-viewer/security/advisories/new
+    url: https://github.com/tystio/tystio-viewer/security/advisories/new
     about: Report vulnerabilities privately, never in a public issue.
   - name: Runtime questions
-    url: https://github.com/motif-agent/motif-agent/issues
-    about: Questions about the Motif runtime belong in the motif-agent repository.
+    url: https://github.com/tystio/tystio-agent/issues
+    about: Questions about the Tystio runtime belong in the tystio-agent repository.

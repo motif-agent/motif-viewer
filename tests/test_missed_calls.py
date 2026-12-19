@@ -6,10 +6,10 @@ from typing import Any
 
 import pytest
 
-from motif.viewer import build_manifest
+from tystio.viewer import build_manifest
 
 MISSED_CALLS_APP = """
-from motif.viewer import agent, model, tool
+from tystio.viewer import agent, model, tool
 
 TOOLS = {}
 

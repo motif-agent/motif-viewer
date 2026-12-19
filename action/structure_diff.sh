@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-work="${RUNNER_TEMP:-$(mktemp -d)}/motif-viewer-structure"
+work="${RUNNER_TEMP:-$(mktemp -d)}/tystio-viewer-structure"
 rm -rf "$work"
 mkdir -p "$work"
-read -r -a references <<< "${MOTIF_AGENTS:?action/structure_diff.sh: agents: input is empty}"
+read -r -a references <<< "${TYSTIO_AGENTS:?action/structure_diff.sh: agents: input is empty}"
 options=()
-if [ "${MOTIF_ALL_FUNCTIONS:-false}" = "true" ]; then
+if [ "${TYSTIO_ALL_FUNCTIONS:-false}" = "true" ]; then
   options+=(--all-functions)
 fi
-python="${MOTIF_PYTHON:-python}"
-export PYTHONPATH="${MOTIF_VIEWER_SOURCE:?action/structure_diff.sh: MOTIF_VIEWER_SOURCE: not set}${PYTHONPATH:+:$PYTHONPATH}"
-marker="<!-- motif-viewer:structure-diff -->"
+python="${TYSTIO_PYTHON:-python}"
+export PYTHONPATH="${TYSTIO_VIEWER_SOURCE:?action/structure_diff.sh: TYSTIO_VIEWER_SOURCE: not set}${PYTHONPATH:+:$PYTHONPATH}"
+marker="<!-- tystio-viewer:structure-diff -->"
 
-motif_viewer() {
-  "$python" -m motif.viewer "$@"
+tystio_viewer() {
+  "$python" -m tystio.viewer "$@"
 }
 empty_manifest='{"schema_version": "1", "generated_at": null, "version": null, "agents": [], "nodes": [], "slots": [], "edges": [], "diagnostics": []}'
 
 build_manifest() {
-  (cd "$1" && motif_viewer manifest "${@:3}" "${options[@]}" -o "$2")
+  (cd "$1" && tystio_viewer manifest "${@:3}" "${options[@]}" -o "$2")
 }
 
 build_base_manifest() {
@@ -38,7 +38,7 @@ build_base_manifest() {
 
 build_manifest "$PWD" "$work/new.json" "${references[@]}"
 
-base="${MOTIF_BASE_SHA:-}"
+base="${TYSTIO_BASE_SHA:-}"
 if [ -n "$base" ]; then
   prefix="$(git rev-parse --show-prefix)"
   if { git cat-file -e "$base^{commit}" 2> /dev/null \
@@ -54,9 +54,9 @@ else
   printf '%s\n' "$empty_manifest" > "$work/old.json"
 fi
 
-motif_viewer diff "$work/old.json" "$work/new.json" --format markdown -o "$work/comment.md"
+tystio_viewer diff "$work/old.json" "$work/new.json" --format markdown -o "$work/comment.md"
 changed=false
-if ! motif_viewer diff "$work/old.json" "$work/new.json" --exit-code > /dev/null; then
+if ! tystio_viewer diff "$work/old.json" "$work/new.json" --exit-code > /dev/null; then
   changed=true
 fi
 
@@ -67,8 +67,8 @@ if [ -n "${GITHUB_OUTPUT:-}" ]; then
   echo "changed=$changed" >> "$GITHUB_OUTPUT"
 fi
 
-pull_request="${MOTIF_PULL_REQUEST:-}"
-if [ "${MOTIF_COMMENT:-true}" != "true" ] || [ -z "$pull_request" ]; then
+pull_request="${TYSTIO_PULL_REQUEST:-}"
+if [ "${TYSTIO_COMMENT:-true}" != "true" ] || [ -z "$pull_request" ]; then
   exit 0
 fi
 comments="repos/$GITHUB_REPOSITORY/issues/$pull_request/comments"

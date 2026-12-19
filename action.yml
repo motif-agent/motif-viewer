@@ -1,11 +1,11 @@
-name: motif-viewer structure diff
+name: tystio-viewer structure diff
 description: Compare the agent structure of a pull request with its base and report the change.
 branding:
   icon: git-pull-request
   color: green
 inputs:
   agents:
-    description: Space-separated module:attribute references to the agents, as given to motif-viewer manifest.
+    description: Space-separated module:attribute references to the agents, as given to tystio-viewer manifest.
     required: true
   working-directory:
     description: Directory the references are imported from.
@@ -34,12 +34,12 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        MOTIF_VIEWER_SOURCE: ${{ github.action_path }}/src
-        MOTIF_PYTHON: ${{ inputs.python }}
-        MOTIF_AGENTS: ${{ inputs.agents }}
-        MOTIF_ALL_FUNCTIONS: ${{ inputs.all-functions }}
-        MOTIF_COMMENT: ${{ inputs.comment }}
-        MOTIF_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        MOTIF_PULL_REQUEST: ${{ github.event.pull_request.number }}
+        TYSTIO_VIEWER_SOURCE: ${{ github.action_path }}/src
+        TYSTIO_PYTHON: ${{ inputs.python }}
+        TYSTIO_AGENTS: ${{ inputs.agents }}
+        TYSTIO_ALL_FUNCTIONS: ${{ inputs.all-functions }}
+        TYSTIO_COMMENT: ${{ inputs.comment }}
+        TYSTIO_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        TYSTIO_PULL_REQUEST: ${{ github.event.pull_request.number }}
         GH_TOKEN: ${{ inputs.github-token }}
       run: bash "$GITHUB_ACTION_PATH/action/structure_diff.sh"

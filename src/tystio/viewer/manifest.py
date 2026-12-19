@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from motif.viewer.analysis import (
+from tystio.viewer.analysis import (
     NESTED_SCOPES,
     Certainty,
     FunctionNode,
@@ -23,8 +23,8 @@ from motif.viewer.analysis import (
     resolve,
     resolve_attributes,
 )
-from motif.viewer.marks import FOLLOWED_KINDS, NodeKind, NodeMark, mark_of
-from motif.viewer.schema import (
+from tystio.viewer.marks import FOLLOWED_KINDS, NodeKind, NodeMark, mark_of
+from tystio.viewer.schema import (
     MANIFEST_SCHEMA_VERSION,
     UNRESOLVED_TARGET_PREFIX,
     Diagnostic,
@@ -341,7 +341,7 @@ class _Builder:
             node = self._bound_object(value)
             if node is None:
                 raise ManifestError(
-                    f"motif/viewer/manifest.py: agents: {type(value).__qualname__} object "
+                    f"tystio/viewer/manifest.py: agents: {type(value).__qualname__} object "
                     "is not bound to a name in a project module"
                 )
             return node
@@ -349,7 +349,7 @@ class _Builder:
         node = node_of(value, mark)
         if node.kind is not NodeKind.AGENT:
             raise ManifestError(
-                f"motif/viewer/manifest.py: agents: {node.node_id} is a {node.kind} node, "
+                f"tystio/viewer/manifest.py: agents: {node.node_id} is a {node.kind} node, "
                 "not an agent"
             )
         return node
@@ -774,7 +774,7 @@ def build_manifest(
         node = builder.entry_node(value)
         if node.name in entries:
             raise ManifestError(
-                f"motif/viewer/manifest.py: agents: duplicate agent name {node.name}"
+                f"tystio/viewer/manifest.py: agents: duplicate agent name {node.name}"
             )
         entries[node.name] = node
         builder.add(node)

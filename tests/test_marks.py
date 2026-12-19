@@ -1,6 +1,6 @@
 import inspect
 
-from motif.viewer import NodeKind, NodeMark, agent, mark_of, model, step, tool
+from tystio.viewer import NodeKind, NodeMark, agent, mark_of, model, step, tool
 
 
 def test_a_bare_mark_returns_the_same_function_and_records_its_kind() -> None:

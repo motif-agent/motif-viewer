@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from motif.viewer import viewer_html
-from motif.viewer.cli import main
+from tystio.viewer import viewer_html
+from tystio.viewer.cli import main
 
 APP = """
-from motif.viewer import agent, step
+from tystio.viewer import agent, step
 
 
 @step
@@ -62,7 +62,7 @@ def test_a_bad_reference_is_a_usage_error(
     reference: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["manifest", reference]) == 2
-    assert capsys.readouterr().err.startswith(f"motif/viewer/cli.py: {reference}: ")
+    assert capsys.readouterr().err.startswith(f"tystio/viewer/cli.py: {reference}: ")
 
 
 def test_an_entry_that_is_not_an_agent_fails(
@@ -80,13 +80,13 @@ def test_dev_reports_a_port_that_cannot_be_bound(
     write_app(tmp_path, "cli_app_port")
     monkeypatch.chdir(tmp_path)
     assert main(["dev", "cli_app_port:rag", "--host", "203.0.113.1", "--port", "1"]) == 1
-    assert capsys.readouterr().err.startswith("motif/viewer/cli.py: dev: 203.0.113.1:1: ")
+    assert capsys.readouterr().err.startswith("tystio/viewer/cli.py: dev: 203.0.113.1:1: ")
 
 
 def test_the_module_runs_as_a_command(tmp_path: Path) -> None:
     write_app(tmp_path, "cli_app_module")
     completed = subprocess.run(
-        [sys.executable, "-m", "motif.viewer", "manifest", "cli_app_module:rag"],
+        [sys.executable, "-m", "tystio.viewer", "manifest", "cli_app_module:rag"],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -119,11 +119,11 @@ def test_dev_warns_when_it_binds_beyond_loopback(
 ) -> None:
     write_app(tmp_path, f"cli_app_warn_{abs(hash(host))}")
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("motif.viewer.cli.make_server", lambda *args, **kwargs: StoppedServer())
+    monkeypatch.setattr("tystio.viewer.cli.make_server", lambda *args, **kwargs: StoppedServer())
     reference = f"cli_app_warn_{abs(hash(host))}:rag"
     assert main(["dev", reference, "--host", host]) == 0
     err = capsys.readouterr().err
-    assert err.startswith(f"motif/viewer/cli.py: dev: {host}: ") is warned
+    assert err.startswith(f"tystio/viewer/cli.py: dev: {host}: ") is warned
     assert ("is not a loopback address" in err) is warned
 
 
@@ -176,7 +176,7 @@ def test_page_refuses_missing_and_clashing_files(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     code, _, err = run_page(capsys, "-o", str(tmp_path / "s"), "--manifest", "nope.json")
-    assert (code, err.strip()) == (2, "motif/viewer/cli.py: page: nope.json: file not found")
+    assert (code, err.strip()) == (2, "tystio/viewer/cli.py: page: nope.json: file not found")
     page = tmp_path / "index.html"
     page.write_text("{}", encoding="utf-8")
     code, _, err = run_page(capsys, "-o", str(tmp_path / "s"), "--manifest", str(page))
@@ -207,7 +207,7 @@ def test_page_refuses_to_write_through_a_symlink_in_the_output_directory(
     (site / linked).symlink_to(victim)
     code, _, err = run_page(capsys, "-o", str(site), "--manifest", str(manifest))
     assert code == 2
-    assert f"motif/viewer/cli.py: page: {site / linked}: " in err
+    assert f"tystio/viewer/cli.py: page: {site / linked}: " in err
     assert victim.read_text("utf-8") == "precious"
 
 
@@ -314,8 +314,8 @@ def test_diff_refuses_missing_and_invalid_manifests(
     (tmp_path / "broken.json").write_text("{", encoding="utf-8")
     (tmp_path / "wrong.json").write_text("{}", encoding="utf-8")
     assert main(["diff", "missing.json", "old.json"]) == 2
-    assert capsys.readouterr().err.startswith("motif/viewer/cli.py: diff: missing.json: file")
+    assert capsys.readouterr().err.startswith("tystio/viewer/cli.py: diff: missing.json: file")
     assert main(["diff", "broken.json", "old.json"]) == 1
     assert "diff: broken.json: not JSON" in capsys.readouterr().err
     assert main(["diff", "old.json", "wrong.json"]) == 1
-    assert capsys.readouterr().err.startswith("motif/viewer/cli.py: diff: wrong.json: ")
+    assert capsys.readouterr().err.startswith("tystio/viewer/cli.py: diff: wrong.json: ")

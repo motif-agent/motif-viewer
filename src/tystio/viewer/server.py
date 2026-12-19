@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlencode
 
-from motif.viewer.page import viewer_html
-from motif.viewer.schema import RunContractError, validate_run_request, validate_run_response
+from tystio.viewer.page import viewer_html
+from tystio.viewer.schema import RunContractError, validate_run_request, validate_run_response
 
 __all__ = [
     "LOOPBACK_NAMES",
@@ -28,7 +28,7 @@ PAGE_PATH = "/index.html"
 MANIFEST_PATH = "/manifest.json"
 RUN_PATH = "/run"
 VIEWER_URL = f"{PAGE_PATH}?manifest=manifest.json&watch=1"
-RUN_TOKEN_HEADER = "X-Motif-Run-Token"
+RUN_TOKEN_HEADER = "X-Tystio-Run-Token"
 IGNORED_DIRECTORIES = frozenset({"__pycache__", "node_modules", "site-packages", "venv"})
 GENERATION_TIMEOUT_SECONDS = 60
 RUN_TIMEOUT_SECONDS = 300.0
@@ -66,7 +66,7 @@ def source_signature(root: Path) -> Signature:
 def manifest_command(
     references: Sequence[str], version: str | None = None, *, all_functions: bool = False
 ) -> list[str]:
-    command = [sys.executable, "-m", "motif.viewer", "manifest", *references]
+    command = [sys.executable, "-m", "tystio.viewer", "manifest", *references]
     if version is not None:
         command += ["--version", version]
     if all_functions:
@@ -105,11 +105,11 @@ class ManifestSource:
             )
         except subprocess.TimeoutExpired:
             reason = (
-                f"motif/viewer/server.py: manifest: timed out after {GENERATION_TIMEOUT_SECONDS}s"
+                f"tystio/viewer/server.py: manifest: timed out after {GENERATION_TIMEOUT_SECONDS}s"
             )
             return HTTPStatus.INTERNAL_SERVER_ERROR, reason.encode()
         except OSError as error:
-            reason = f"motif/viewer/server.py: manifest: {self.command[0]}: {error.strerror}"
+            reason = f"tystio/viewer/server.py: manifest: {self.command[0]}: {error.strerror}"
             return HTTPStatus.INTERNAL_SERVER_ERROR, reason.encode()
         if completed.returncode != 0:
             return HTTPStatus.INTERNAL_SERVER_ERROR, completed.stderr.strip()
@@ -121,7 +121,7 @@ class RunCommand:
         self, command: Sequence[str], root: Path, timeout: float = RUN_TIMEOUT_SECONDS
     ) -> None:
         if timeout <= 0:
-            raise ValueError("motif/viewer/server.py: run: timeout: must be positive")
+            raise ValueError("tystio/viewer/server.py: run: timeout: must be positive")
         self.command = tuple(command)
         self.root = root
         self.timeout = timeout
@@ -138,7 +138,7 @@ class RunCommand:
         except RunContractError as error:
             return HTTPStatus.BAD_REQUEST, str(error).encode()
         if not self._lock.acquire(blocking=False):
-            reason = "motif/viewer/server.py: run: another run is in progress"
+            reason = "tystio/viewer/server.py: run: another run is in progress"
             return HTTPStatus.CONFLICT, reason.encode()
         try:
             return self._invoke(request)
@@ -156,14 +156,14 @@ class RunCommand:
                 check=False,
             )
         except subprocess.TimeoutExpired:
-            reason = f"motif/viewer/server.py: run: timed out after {self.timeout:g}s"
+            reason = f"tystio/viewer/server.py: run: timed out after {self.timeout:g}s"
             return HTTPStatus.GATEWAY_TIMEOUT, reason.encode()
         except OSError as error:
-            reason = f"motif/viewer/server.py: run: {self.command[0]}: {error.strerror}"
+            reason = f"tystio/viewer/server.py: run: {self.command[0]}: {error.strerror}"
             return HTTPStatus.BAD_GATEWAY, reason.encode()
         if len(completed.stdout) > RUN_RESPONSE_LIMIT_BYTES:
             reason = (
-                f"motif/viewer/server.py: run: response exceeds {RUN_RESPONSE_LIMIT_BYTES} bytes"
+                f"tystio/viewer/server.py: run: response exceeds {RUN_RESPONSE_LIMIT_BYTES} bytes"
             )
             return HTTPStatus.BAD_GATEWAY, reason.encode()
         try:
@@ -172,7 +172,7 @@ class RunCommand:
         except (ValueError, RunContractError) as error:
             detail = _tail(completed.stderr) or str(error)
             reason = (
-                f"motif/viewer/server.py: run: exit code {completed.returncode}, "
+                f"tystio/viewer/server.py: run: exit code {completed.returncode}, "
                 f"no valid response: {detail}"
             )
             return HTTPStatus.BAD_GATEWAY, reason.encode()
@@ -233,13 +233,13 @@ def make_server(
                 return
             refusal = self._run_refusal(runner)
             if refusal is not None:
-                self._reply(refusal[0], PLAIN_TEXT, f"motif/viewer/server.py: run: {refusal[1]}")
+                self._reply(refusal[0], PLAIN_TEXT, f"tystio/viewer/server.py: run: {refusal[1]}")
                 return
             length = int(self.headers["Content-Length"])
             try:
                 request = json.loads(self.rfile.read(length))
             except ValueError as error:
-                reason = f"motif/viewer/server.py: run: body is not JSON: {error}"
+                reason = f"tystio/viewer/server.py: run: body is not JSON: {error}"
                 self._reply(HTTPStatus.BAD_REQUEST, PLAIN_TEXT, reason.encode())
                 return
             status, body = runner.run(request)
@@ -253,7 +253,7 @@ def make_server(
             self._reply(
                 HTTPStatus.FORBIDDEN,
                 PLAIN_TEXT,
-                f"motif/viewer/server.py: host: {presented!r} is not an allowed Host".encode(),
+                f"tystio/viewer/server.py: host: {presented!r} is not an allowed Host".encode(),
             )
             return False
 

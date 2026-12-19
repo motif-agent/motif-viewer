@@ -1,8 +1,8 @@
-<p align="right"><a href="https://github.com/motif-agent/motif-viewer/blob/main/README.md">English</a> · <b>한국어</b></p>
+<p align="right"><a href="https://github.com/tystio/tystio-viewer/blob/main/README.md">English</a> · <b>한국어</b></p>
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/banner.svg" alt="motif viewer: See the shape of your agent. 일반 Python 함수에 데코레이터를 붙이면 브라우저에서 호출 그래프를 보여 줍니다." width="100%">
+<img src="https://raw.githubusercontent.com/tystio/tystio-viewer/main/.github/assets/banner.svg" alt="tystio viewer: See the shape of your agent. 일반 Python 함수에 데코레이터를 붙이면 브라우저에서 호출 그래프를 보여 줍니다." width="100%">
 
 <br>
 <br>
@@ -13,12 +13,12 @@
 </p>
 
 <p>
-<a href="https://github.com/motif-agent/motif-viewer/actions/workflows/ci.yml"><img src="https://github.com/motif-agent/motif-viewer/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-<a href="https://pypi.org/project/motif-viewer/"><img src="https://img.shields.io/pypi/v/motif-viewer?style=flat-square&label=pypi&labelColor=0A0C10&color=3DDC97" alt="PyPI 버전"></a>
-<a href="https://pypi.org/project/motif-viewer/"><img src="https://img.shields.io/pypi/pyversions/motif-viewer?style=flat-square&label=python&labelColor=0A0C10&color=3DDC97" alt="Python 버전"></a>
+<a href="https://github.com/tystio/tystio-viewer/actions/workflows/ci.yml"><img src="https://github.com/tystio/tystio-viewer/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+<a href="https://pypi.org/project/tystio-viewer/"><img src="https://img.shields.io/pypi/v/tystio-viewer?style=flat-square&label=pypi&labelColor=0A0C10&color=3DDC97" alt="PyPI 버전"></a>
+<a href="https://pypi.org/project/tystio-viewer/"><img src="https://img.shields.io/pypi/pyversions/tystio-viewer?style=flat-square&label=python&labelColor=0A0C10&color=3DDC97" alt="Python 버전"></a>
 <a href="#의존성-0개"><img src="https://img.shields.io/badge/dependencies-0-3DDC97?style=flat-square&labelColor=0A0C10" alt="의존성 0개"></a>
-<a href="https://pypi.org/project/motif-viewer/"><img src="https://img.shields.io/badge/platform-OS%20independent-3DDC97?style=flat-square&labelColor=0A0C10" alt="플랫폼: OS 무관"></a>
-<a href="https://github.com/motif-agent/motif-viewer/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/motif-viewer?style=flat-square&label=license&labelColor=0A0C10&color=3DDC97" alt="라이선스"></a>
+<a href="https://pypi.org/project/tystio-viewer/"><img src="https://img.shields.io/badge/platform-OS%20independent-3DDC97?style=flat-square&labelColor=0A0C10" alt="플랫폼: OS 무관"></a>
+<a href="https://github.com/tystio/tystio-viewer/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/tystio-viewer?style=flat-square&label=license&labelColor=0A0C10&color=3DDC97" alt="라이선스"></a>
 </p>
 
 <p>
@@ -28,11 +28,11 @@
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="#사용법"><b>사용법</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://motif-agent.github.io/motif-doc"><b>문서</b></a>
+<a href="https://tystio.github.io/tystio-agent"><b>문서</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="#레퍼런스"><b>레퍼런스</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://github.com/motif-agent/motif-agent"><b>motif-agent</b></a>
+<a href="https://github.com/tystio/tystio-agent"><b>tystio-agent</b></a>
 </p>
 
 </div>
@@ -42,21 +42,21 @@
 ## 미리 보기
 
 <div align="center">
-<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/demo.gif" alt="다크 모드의 motif viewer 화면: 확정·가능·미해결 간선이 있는 작은 고객 지원 에이전트의 호출 그래프, 이어서 스텝, 미해결 디스패치 대상, 도구의 상세 패널과 아래쪽 진단 목록." width="100%">
+<img src="https://raw.githubusercontent.com/tystio/tystio-viewer/main/.github/assets/demo.gif" alt="다크 모드의 tystio viewer 화면: 확정·가능·미해결 간선이 있는 작은 고객 지원 에이전트의 호출 그래프, 이어서 스텝, 미해결 디스패치 대상, 도구의 상세 패널과 아래쪽 진단 목록." width="100%">
 <br>
 <sub>작은 고객 지원 에이전트를 내장 뷰어로 연 화면입니다.</sub>
 </div>
 
 <br>
 
-## 왜 motif viewer인가
+## 왜 tystio viewer인가
 
 에이전트 코드는 옆으로 자랍니다. 진입 함수 하나가 여러 도우미 함수로 갈라지고, 모델 호출은 라우터 뒤에 숨고, 도구는 실행 중에 딕셔너리에서 골라집니다. 소스를 읽어도 전체 모양이 보이지 않고, 손으로 그린 다이어그램은 다음 커밋에서 낡습니다.
 
-motif viewer는 그 모양을 코드에서 직접 그립니다.
+tystio viewer는 그 모양을 코드에서 직접 그립니다.
 
 - **에이전트를 쓰는 방식을 바꾸지 않습니다.** 데코레이터는 작은 표시만 붙이고 같은 함수를 그대로 돌려줍니다. 호출 방식, 시그니처, 반환값은 그대로입니다.
-- **에이전트를 실행하지 않습니다.** 함수가 존재하도록 모듈을 import할 뿐, 어떤 함수도 호출하지 않습니다. 그래프는 `ast`로 소스를 읽어 만들므로 API 키도, 네트워크도, 시험 입력도 필요 없습니다. motif-agent 같은 런타임이 같은 페이지에 실행 경로를 붙여 띄울 수 있지만, 그때 실행은 뷰어가 아니라 그 런타임에서 일어납니다.
+- **에이전트를 실행하지 않습니다.** 함수가 존재하도록 모듈을 import할 뿐, 어떤 함수도 호출하지 않습니다. 그래프는 `ast`로 소스를 읽어 만들므로 API 키도, 네트워크도, 시험 입력도 필요 없습니다. tystio-agent 같은 런타임이 같은 페이지에 실행 경로를 붙여 띄울 수 있지만, 그때 실행은 뷰어가 아니라 그 런타임에서 일어납니다.
 - **확실하지 않은 것은 확실하지 않다고 말합니다.** 모든 간선은 `confirmed`, `possible`, `unresolved` 중 하나이고, 정적으로 풀 수 없는 호출은 조용히 빠지지 않고 진단으로 남습니다.
 - **아래에 깔린 것이 없는 패키지 하나입니다.** 의존성은 표준 라이브러리뿐이고, 뷰어는 wheel 안에 든 HTML 파일 하나입니다.
 
@@ -89,7 +89,7 @@ motif viewer는 그 모양을 코드에서 직접 그립니다.
 <td valign="top">
 
 **코딩 중 실시간 갱신**<br>
-<sub>`motif-viewer dev`는 로컬에서 그래프를 띄우고, 작업 디렉터리의 `.py` 파일이 바뀔 때마다 별도 프로세스에서 다시 만듭니다.</sub>
+<sub>`tystio-viewer dev`는 로컬에서 그래프를 띄우고, 작업 디렉터리의 `.py` 파일이 바뀔 때마다 별도 프로세스에서 다시 만듭니다.</sub>
 
 </td>
 </tr>
@@ -103,7 +103,7 @@ motif viewer는 그 모양을 코드에서 직접 그립니다.
 <td valign="top">
 
 **정적 파일로 공유**<br>
-<sub>`motif-viewer page`는 뷰어와 매니페스트를 한 폴더에 써서 어떤 정적 파일 서버로도 열 수 있게 합니다.</sub>
+<sub>`tystio-viewer page`는 뷰어와 매니페스트를 한 폴더에 써서 어떤 정적 파일 서버로도 열 수 있게 합니다.</sub>
 
 </td>
 </tr>
@@ -130,13 +130,13 @@ motif viewer는 그 모양을 코드에서 직접 그립니다.
 Python 3.12 이상이 필요합니다.
 
 ```bash
-pip install motif-viewer
+pip install tystio-viewer
 ```
 
 다음 코드를 `my_agent.py`로 저장합니다.
 
 ```python
-from motif.viewer import agent, model, step, tool
+from tystio.viewer import agent, model, step, tool
 
 
 @tool
@@ -160,7 +160,7 @@ def rag(question: str) -> str:
 같은 디렉터리에서 뷰어를 띄웁니다.
 
 ```bash
-motif-viewer dev my_agent:rag
+tystio-viewer dev my_agent:rag
 ```
 
 ```text
@@ -171,7 +171,7 @@ The graph redraws when you save a file. Press Ctrl+C to stop.
 출력된 주소를 엽니다. `my_agent.py`를 고쳐 저장하면 그래프가 다시 그려집니다.
 
 > [!TIP]
-> 설치 없이 써 보려면 `uvx motif-viewer dev my_agent:rag`로 일회용 환경에서 같은 명령을 실행할 수 있습니다.
+> 설치 없이 써 보려면 `uvx tystio-viewer dev my_agent:rag`로 일회용 환경에서 같은 명령을 실행할 수 있습니다.
 
 <br>
 
@@ -182,7 +182,7 @@ The graph redraws when you save a file. Press Ctrl+C to stop.
 CI, 코드 리뷰, 다른 도구에서 쓰도록 그래프를 JSON으로 씁니다.
 
 ```bash
-motif-viewer manifest my_agent:rag -o manifest.json
+tystio-viewer manifest my_agent:rag -o manifest.json
 ```
 
 표시한 함수는 노드가 되고, 호출은 확실성이 붙은 간선이 됩니다.
@@ -202,14 +202,14 @@ motif-viewer manifest my_agent:rag -o manifest.json
 { "from": "my_agent.rag", "to": "my_agent.draft", "certainty": "confirmed" }
 ```
 
-참조를 여러 개 넘기거나 에이전트 리스트·튜플을 넘기면 매니페스트 하나에 함께 담깁니다. 예: `motif-viewer manifest app:agents other:helper`.
+참조를 여러 개 넘기거나 에이전트 리스트·튜플을 넘기면 매니페스트 하나에 함께 담깁니다. 예: `tystio-viewer manifest app:agents other:helper`.
 
 ### 표시를 붙이기 전에 기존 코드 보기
 
 표시가 없는 코드에도 구조는 있습니다. `--all-functions`를 붙이면 에이전트가 닿는 프로젝트 함수가 모두 `function` 노드가 되므로, 어떤 프레임워크로 작성한 에이전트든 데코레이터를 하나도 붙이지 않고 그래프를 볼 수 있습니다.
 
 ```bash
-motif-viewer dev my_agent:rag --all-functions
+tystio-viewer dev my_agent:rag --all-functions
 ```
 
 표시된 함수는 원래 종류를 유지합니다. 작업 디렉터리 밖이나 `site-packages` 안의 함수는 플래그가 없을 때와 같이 숨깁니다.
@@ -229,7 +229,7 @@ motif-viewer dev my_agent:rag --all-functions
 프레임워크의 에이전트 객체도 다룹니다. OpenAI Agents SDK의 `Agent`, CrewAI의 `Agent`·`Crew`, PydanticAI의 `Agent`가 대상입니다. 진입점으로 지정하거나 함수 안에서 호출하면, 그 객체의 도구·handoff·크루 구성원이 `possible` 간선으로 나타납니다. 이 가운데 무엇을 쓸지는 실행할 때 모델이 정하기 때문입니다.
 
 ```bash
-motif-viewer dev my_agent:triage
+tystio-viewer dev my_agent:triage
 ```
 
 ```python
@@ -253,7 +253,7 @@ builder.add_conditional_edges("plan", route, {"tools": "tools", END: END})
 graph = builder.compile()
 ```
 
-`motif-viewer dev my_graph:graph`는 `graph → plan`, `plan → tools`, `tools → search`를 그립니다. 경로 맵도, 함수 반환 타입의 `Literal` 주석도 없어 목적지를 알 수 없는 조건부 간선은 `unresolved`로 그리고 진단으로 알립니다.
+`tystio-viewer dev my_graph:graph`는 `graph → plan`, `plan → tools`, `tools → search`를 그립니다. 경로 맵도, 함수 반환 타입의 `Literal` 주석도 없어 목적지를 알 수 없는 조건부 간선은 `unresolved`로 그리고 진단으로 알립니다.
 
 모듈을 import하다 실패하면(예: import 시점에 환경 변수에서 API 키를 읽는 경우) 오류 메시지가 원인을 알려 줍니다(`loading raised KeyError: 'OPENAI_API_KEY'`). 실제로 호출하는 것은 없으므로 임시 값만 넣어도 됩니다.
 
@@ -262,7 +262,7 @@ graph = builder.compile()
 `diff`는 두 매니페스트를 비교합니다. 어떤 노드·간선·진단이 추가되거나 사라지거나 바뀌었는지, 그리고 각 에이전트가 새로 닿게 되거나 더는 닿지 않는 도구와 모델이 무엇인지 알려 줍니다.
 
 ```bash
-motif-viewer diff before.json after.json
+tystio-viewer diff before.json after.json
 ```
 
 ```text
@@ -293,17 +293,17 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - uses: motif-agent/motif-viewer@main
+      - uses: tystio/tystio-viewer@main
         with:
           agents: my_agent:rag my_agent:triage
 ```
 
-이 단계에는 에이전트를 import할 수 있는 Python이 필요하므로 의존성을 먼저 설치합니다. motif-viewer는 표준 라이브러리만으로 action 소스에서 바로 실행되므로 따로 설치하지 않습니다. 입력은 `agents`(필수, 공백으로 구분한 참조), `working-directory`, `all-functions`, `comment`(`"false"`면 job summary에만 남김), `python`, `github-token`입니다. 출력은 `changed`입니다. 코멘트는 구조가 바뀌었을 때만 달리고, 이후 푸시에서는 같은 코멘트를 고칩니다. 포크에서 온 PR은 읽기 전용 토큰을 받으므로 보고서는 job summary에만 남습니다. `@main`은 검토한 커밋으로 고정해 쓰세요.
+이 단계에는 에이전트를 import할 수 있는 Python이 필요하므로 의존성을 먼저 설치합니다. tystio-viewer는 표준 라이브러리만으로 action 소스에서 바로 실행되므로 따로 설치하지 않습니다. 입력은 `agents`(필수, 공백으로 구분한 참조), `working-directory`, `all-functions`, `comment`(`"false"`면 job summary에만 남김), `python`, `github-token`입니다. 출력은 `changed`입니다. 코멘트는 구조가 바뀌었을 때만 달리고, 이후 푸시에서는 같은 코멘트를 고칩니다. 포크에서 온 PR은 읽기 전용 토큰을 받으므로 보고서는 job summary에만 남습니다. `@main`은 검토한 커밋으로 고정해 쓰세요.
 
 ### Markdown에 그래프 그리기
 
 ```bash
-motif-viewer manifest my_agent:rag --format mermaid
+tystio-viewer manifest my_agent:rag --format mermaid
 ```
 
 출력은 Mermaid `flowchart`입니다. ` ```mermaid ` 블록에 넣으면 GitHub가 그려 주므로 README나 설계 문서에 그래프를 둘 수 있습니다.
@@ -319,7 +319,7 @@ motif-viewer manifest my_agent:rag --format mermaid
 뷰어를 매니페스트와 함께 묶습니다.
 
 ```bash
-motif-viewer page -o viewer --manifest manifest.json
+tystio-viewer page -o viewer --manifest manifest.json
 ```
 
 ```text
@@ -334,8 +334,8 @@ Browser: http://localhost:8000/index.html?manifest=manifest.json
 ### Python에서 매니페스트 만들기
 
 ```python
-from motif.viewer import build_manifest
-from motif.viewer.schema import validate_manifest
+from tystio.viewer import build_manifest
+from tystio.viewer.schema import validate_manifest
 
 from my_agent import rag
 
@@ -345,9 +345,9 @@ validate_manifest(manifest)
 
 문서가 schema v1과 맞지 않으면 `validate_manifest`가 `ManifestError`를 올립니다. 다른 도구가 만든 매니페스트도 같은 검사로 지킬 수 있습니다.
 
-### motif-agent와 함께
+### tystio-agent와 함께
 
-[motif-agent](https://github.com/motif-agent/motif-agent)는 모델·도구 호출을 중재하고 정책 검증을 통과한 결과만 내보내는 런타임입니다. motif-viewer에 의존하며, 이 뷰어가 읽을 매니페스트를 스스로 만듭니다. 실행이 실제로 무엇을 했는지는 이 뷰어가 그리지 않습니다. motif-agent가 감사 로그에 남기고, OpenTelemetry 브리지를 통해 span으로도 남기므로 추적 백엔드에서 `trace_id`로 엽니다. 페이지에 실행 버튼을 두려는 런타임은 `motif.viewer.server`의 `RunCommand`로 실행 경로를 붙입니다(아래 참조의 실행 경로 항목). 런타임, 감사 로그, 이 뷰어를 쓰는 방법은 [motif 개발자 문서](https://motif-agent.github.io/motif-doc)에 있습니다.
+[tystio-agent](https://github.com/tystio/tystio-agent)는 모델·도구 호출을 중재하고 정책 검증을 통과한 결과만 내보내는 런타임입니다. tystio-viewer에 의존하며, 이 뷰어가 읽을 매니페스트를 스스로 만듭니다. 실행이 실제로 무엇을 했는지는 이 뷰어가 그리지 않습니다. tystio-agent가 감사 로그에 남기고, OpenTelemetry 브리지를 통해 span으로도 남기므로 추적 백엔드에서 `trace_id`로 엽니다. 페이지에 실행 버튼을 두려는 런타임은 `tystio.viewer.server`의 `RunCommand`로 실행 경로를 붙입니다(아래 참조의 실행 경로 항목). 런타임, 감사 로그, 이 뷰어를 쓰는 방법은 [tystio 개발자 문서](https://tystio.github.io/tystio-agent)에 있습니다.
 
 <br>
 
@@ -355,7 +355,7 @@ validate_manifest(manifest)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/architecture-dark.svg">
-  <img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/architecture.svg" alt="아키텍처: 데코레이터를 붙인 Python 함수를 정적 분석(marks.py, analysis.py, manifest.py, schema.py)이 읽어 schema v1 manifest.json을 만들고, 단일 파일 뷰어가 이를 그립니다. CLI는 manifest, dev, page 세 가지 방법으로 엽니다." width="100%">
+  <img src="https://raw.githubusercontent.com/tystio/tystio-viewer/main/.github/assets/architecture.svg" alt="아키텍처: 데코레이터를 붙인 Python 함수를 정적 분석(marks.py, analysis.py, manifest.py, schema.py)이 읽어 schema v1 manifest.json을 만들고, 단일 파일 뷰어가 이를 그립니다. CLI는 manifest, dev, page 세 가지 방법으로 엽니다." width="100%">
 </picture>
 
 | 모듈 | 역할 |
@@ -376,9 +376,9 @@ validate_manifest(manifest)
 
 ## 비교
 
-에이전트 구조를 이해하는 다른 방법과 motif viewer의 관계입니다. 특정 제품이 아니라 접근 방식의 비교이며, 각각 쓰임새가 있습니다.
+에이전트 구조를 이해하는 다른 방법과 tystio viewer의 관계입니다. 특정 제품이 아니라 접근 방식의 비교이며, 각각 쓰임새가 있습니다.
 
-| | 손으로 그린 다이어그램 | 프레임워크 그래프 내보내기 | 런타임 추적 | **motif viewer** |
+| | 손으로 그린 다이어그램 | 프레임워크 그래프 내보내기 | 런타임 추적 | **tystio viewer** |
 |---|:---:|:---:|:---:|:---:|
 | 일반 Python 함수에 쓸 수 있음 | 예 | 해당 프레임워크 그래프만 | 대개 가능, 계측 필요 | **예** |
 | 에이전트를 실행해야 함 | 아니요 | 대개 아니요 | 예 | **아니요** |
@@ -387,7 +387,7 @@ validate_manifest(manifest)
 | *실제로 일어난* 호출 표시 | 아니요 | 아니요 | 예 | **아니요, 추적 도구로** |
 | 추가 의존성·서비스 | 없음 | 해당 프레임워크 | SDK, 흔히 백엔드 | **없음** |
 
-motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보완합니다. 코드가 무엇을 할 수 있는지는 motif viewer로, 한 번의 실행이 실제로 무엇을 했는지는 OpenTelemetry 백엔드 같은 추적 도구로 봅니다.
+tystio viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보완합니다. 코드가 무엇을 할 수 있는지는 tystio viewer로, 한 번의 실행이 실제로 무엇을 했는지는 OpenTelemetry 백엔드 같은 추적 도구로 봅니다.
 
 <br>
 
@@ -404,8 +404,9 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 - [x] 뷰어에서 노드의 버튼으로 그 노드가 부르는 것을 접고, 상세 패널에서 그 노드가 닿는 곳만 보며, 그래프 위에 에이전트부터의 경로를 표시합니다
 - [x] 뷰어가 교차를 줄인 계층 배치로 그래프를 그리고, 노드의 종류를 아이콘으로, 상태를 배지로 표시하며, 고른 노드의 간선을 강조하고, 넓은 그래프를 패널 너비에 맞출 수 있습니다
 
-**0.2.1에서 바뀜**
+**0.3.0에서 바뀜**
 
+- [x] 프로젝트 이름을 motif-viewer에서 tystio-viewer로 바꿨습니다: `tystio-viewer`를 설치하고, `tystio.viewer`를 import하고, `tystio-viewer`를 실행하고, 워크플로에서는 `tystio/tystio-viewer`를 씁니다. 표시 속성은 `__tystio_viewer_mark__`, 실행 토큰 헤더는 `X-Tystio-Run-Token`이고 Action의 변수는 `TYSTIO_`로 시작합니다. 0.2가 쓴 매니페스트는 그대로 읽고 비교합니다
 - [x] `--all-functions`: 표시 없는 프로젝트 함수를 `function` 노드로 그려, 데코레이터를 붙이기 전에도 기존 코드의 그래프를 볼 수 있습니다
 - [x] LangChain, OpenAI Agents SDK, MCP, PydanticAI, CrewAI 데코레이터로 선언한 도구를 `tool` 노드로 그립니다
 - [x] OpenAI Agents SDK, CrewAI, PydanticAI의 에이전트 객체를 도구·handoff와 함께 진입점으로 쓸 수 있습니다
@@ -416,7 +417,7 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 
 - [x] 감사 로그 실행 오버레이와 `page --audit`를 없앴습니다. 실행은 추적 백엔드에서 봅니다
 - [x] 매니페스트의 선택 필드 `agents[].inputs`와 실행 경로 계약(`validate_run_request`, `validate_run_response`)
-- [x] `motif.viewer.server` 공개: `ManifestSource`는 생성 명령을 받고, `RunCommand`가 `/run`을 처리합니다
+- [x] `tystio.viewer.server` 공개: `ManifestSource`는 생성 명령을 받고, `RunCommand`가 `/run`을 처리합니다
 
 **0.1.0에 포함됨**
 
@@ -427,7 +428,7 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 - [x] 노드 상세와 진단을 갖춘 단일 파일 뷰어
 - [x] Trusted Publishing을 통한 PyPI 배포
 
-0.2.1 이후의 공개 계획은 아직 없습니다. 아이디어와 요청은 [Issues](https://github.com/motif-agent/motif-viewer/issues)에서 다룹니다. 공개 이름을 바꿀 때는 이에 의존하는 motif-agent와 버전을 함께 맞춥니다.
+0.3.0 이후의 공개 계획은 아직 없습니다. 아이디어와 요청은 [Issues](https://github.com/tystio/tystio-viewer/issues)에서 다룹니다. 공개 이름을 바꿀 때는 이에 의존하는 tystio-agent와 버전을 함께 맞춥니다.
 
 <br>
 
@@ -436,8 +437,8 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 오타 수정부터 분석 규칙까지 어떤 기여든 환영합니다. 이 프로젝트는 [uv](https://docs.astral.sh/uv/)를 씁니다.
 
 ```bash
-git clone https://github.com/motif-agent/motif-viewer.git
-cd motif-viewer
+git clone https://github.com/tystio/tystio-viewer.git
+cd tystio-viewer
 uv sync
 make quality
 ```
@@ -447,14 +448,14 @@ make quality
 PR을 열기 전에 다음 규칙을 확인해 주세요.
 
 - **표준 라이브러리만.** `[project] dependencies`는 비어 있어야 하며 `tests/test_dependencies.py`가 이를 고정합니다.
-- **한 방향 의존.** `motif.agent`는 `motif.viewer`를 가져올 수 있지만 반대는 안 됩니다. 시험도 마찬가지입니다.
-- **공용 네임스페이스.** `motif`는 PEP 420 네임스페이스 패키지이므로 `src/motif/__init__.py`를 두지 않습니다.
+- **한 방향 의존.** `tystio.agent`는 `tystio.viewer`를 가져올 수 있지만 반대는 안 됩니다. 시험도 마찬가지입니다.
+- **공용 네임스페이스.** `tystio`는 PEP 420 네임스페이스 패키지이므로 `src/tystio/__init__.py`를 두지 않습니다.
 - **고정된 공개 표면.** 공개 이름은 각 모듈의 `__all__`이 정하며 `tests/test_public_surface.py`가 고정합니다.
-- **주석 대신 이름.** 코드에는 주석과 docstring을 쓰지 않습니다. 오류 메시지는 `motif/viewer/<module>.py: <대상>: <이유>` 형식입니다.
+- **주석 대신 이름.** 코드에는 주석과 docstring을 쓰지 않습니다. 오류 메시지는 `tystio/viewer/<module>.py: <대상>: <이유>` 형식입니다.
 
-버그나 잘못 풀리는 분석 사례를 찾았다면 최소 코드 조각과 그 코드가 만든 매니페스트를 담아 [이슈를 열어](https://github.com/motif-agent/motif-viewer/issues/new) 주세요. 대개 그것만으로 시험 하나를 만들 수 있습니다.
+버그나 잘못 풀리는 분석 사례를 찾았다면 최소 코드 조각과 그 코드가 만든 매니페스트를 담아 [이슈를 열어](https://github.com/tystio/tystio-viewer/issues/new) 주세요. 대개 그것만으로 시험 하나를 만들 수 있습니다.
 
-참여하면 [행동 강령](https://github.com/motif-agent/motif-viewer/blob/main/CODE_OF_CONDUCT.md)을 따르는 것으로 봅니다. 보안 문제는 이슈가 아니라 [SECURITY.md](https://github.com/motif-agent/motif-viewer/blob/main/SECURITY.md)에 따라 비공개로 알려 주세요.
+참여하면 [행동 강령](https://github.com/tystio/tystio-viewer/blob/main/CODE_OF_CONDUCT.md)을 따르는 것으로 봅니다. 보안 문제는 이슈가 아니라 [SECURITY.md](https://github.com/tystio/tystio-viewer/blob/main/SECURITY.md)에 따라 비공개로 알려 주세요.
 
 <br>
 
@@ -466,17 +467,17 @@ PR을 열기 전에 다음 규칙을 확인해 주세요.
 <br>
 
 ```text
-motif-viewer manifest my_agent:rag [module:attribute ...] [-o manifest.json] [--format json|mermaid] [--version V] [--all-functions]
-motif-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOST ...] [--version V] [--all-functions]
-motif-viewer page -o viewer_dir [--manifest manifest.json]
-motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit-code]
+tystio-viewer manifest my_agent:rag [module:attribute ...] [-o manifest.json] [--format json|mermaid] [--version V] [--all-functions]
+tystio-viewer dev my_agent:rag [--host 127.0.0.1] [--port 8000] [--allow-host HOST ...] [--version V] [--all-functions]
+tystio-viewer page -o viewer_dir [--manifest manifest.json]
+tystio-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit-code]
 ```
 
-`python -m motif.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다. 뷰어 화면은 영어로 표시합니다.
+`python -m tystio.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다. 뷰어 화면은 영어로 표시합니다.
 
-- `module:attribute`는 에이전트 함수나 프레임워크 에이전트 객체 하나, 또는 그 리스트·튜플을 가리킵니다. 모듈은 현재 작업 디렉터리에서도 찾습니다(`motif.viewer.loader.load_reference`). import 중에 난 예외는 `loading raised <종류>: <메시지>`로 알립니다. 성공은 `0`, 사용법 오류는 `2`, 실패는 `1`입니다.
+- `module:attribute`는 에이전트 함수나 프레임워크 에이전트 객체 하나, 또는 그 리스트·튜플을 가리킵니다. 모듈은 현재 작업 디렉터리에서도 찾습니다(`tystio.viewer.loader.load_reference`). import 중에 난 예외는 `loading raised <종류>: <메시지>`로 알립니다. 성공은 `0`, 사용법 오류는 `2`, 실패는 `1`입니다.
 - `manifest`는 매니페스트 JSON을 표준 출력이나 `-o` 파일에 씁니다. `--format mermaid`를 주면 Mermaid flowchart를 씁니다.
-- `diff`는 두 매니페스트를 검증한 뒤 노드(종류, 이름, 설명, 인터페이스), 간선과 그 확실성, 진단, 각 에이전트가 닿는 도구와 모델을 비교합니다. 진단 메시지의 줄 번호는 무시하므로 코드를 옮기기만 한 것은 변경이 아닙니다. 한쪽 매니페스트에만 있는 에이전트는 추가되거나 사라진 노드로 나타납니다. `--format markdown` 출력은 `<!-- motif-viewer:structure-diff -->`로 시작하므로 봇이 자기 코멘트를 다시 찾을 수 있습니다. 파일이 없으면 사용법 오류(`2`), 올바른 매니페스트가 아니면 실패(`1`)입니다.
+- `diff`는 두 매니페스트를 검증한 뒤 노드(종류, 이름, 설명, 인터페이스), 간선과 그 확실성, 진단, 각 에이전트가 닿는 도구와 모델을 비교합니다. 진단 메시지의 줄 번호는 무시하므로 코드를 옮기기만 한 것은 변경이 아닙니다. 한쪽 매니페스트에만 있는 에이전트는 추가되거나 사라진 노드로 나타납니다. `--format markdown` 출력은 `<!-- tystio-viewer:structure-diff -->`로 시작하므로 봇이 자기 코멘트를 다시 찾을 수 있습니다. 파일이 없으면 사용법 오류(`2`), 올바른 매니페스트가 아니면 실패(`1`)입니다.
 - `--all-functions`(`manifest`·`dev`)를 주면 분석이 닿는 표시 없는 프로젝트 함수를 지나쳐 가지 않고 `function` 노드로 그립니다.
 - `dev`는 로컬 서버를 띄우고 `http://<host>:<port>/index.html?manifest=manifest.json&watch=1` 주소를 출력합니다. `/index.html`(뷰어)과 `/manifest.json` 말고는 404이며, `dev`에는 실행 경로가 없습니다. `/manifest.json`을 요청할 때마다 현재 작업 디렉터리의 `.py` 파일 수정 시각과 크기를 보고, 바뀌었으면 별도 프로세스로 매니페스트를 다시 만듭니다. DNS 리바인딩을 막으려고 허용하지 않은 `Host` 헤더는 403으로 거절하며, `--host`가 loopback이 아니면 stderr에 경고를 냅니다.
 - `page`는 이미 만든 매니페스트 JSON(예: 본체 패키지의 매니페스트 명령 출력)을 보는 정적 페이지를 만듭니다. 디렉터리에 `index.html`을 쓰고 매니페스트를 그 옆에 복사한 뒤, 열 주소와 `python -m http.server --bind 127.0.0.1` 명령을 출력합니다. 입력 파일이 없거나 이름이 겹치거나 출력 위치가 심볼릭 링크면 아무것도 쓰지 않고 사용법 오류(`2`)입니다.
@@ -499,7 +500,7 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 
 <br>
 
-`build_manifest(agents, *, version=None, root=None, generated_at=None, all_functions=False)`가 schema v1 매니페스트를 `dict`로 만듭니다. 상수와 검증은 `motif.viewer.schema`가 소유하며, 이 뷰어가 읽는 형태의 단일 정의입니다.
+`build_manifest(agents, *, version=None, root=None, generated_at=None, all_functions=False)`가 schema v1 매니페스트를 `dict`로 만듭니다. 상수와 검증은 `tystio.viewer.schema`가 소유하며, 이 뷰어가 읽는 형태의 단일 정의입니다.
 
 - **최상위 키:** `schema_version`(`"1"`), `generated_at`, `version`, `agents`, `nodes`, `slots`, `edges`, `diagnostics`. 이 패키지가 만드는 매니페스트의 `slots`는 빈 목록입니다. 뷰어는 `policy`·`catalog`가 있으면 읽고, 없어도 동작합니다.
 - **에이전트:** `{"id", "node_id", "entrypoint", "requires"}`와 선택 필드 `inputs`. `inputs`는 실행이 받는 인자를 적은 `{"name", "annotation", "default"}`(`AGENT_INPUT_FIELDS`) 목록입니다. `annotation`과 `default`는 소스 텍스트이거나 `null`이고, `default`가 `null`이면 필수 입력입니다. 이 패키지는 `inputs`를 채우지 않습니다. 어떤 파라미터가 런타임 자신의 것(예: 컨텍스트 인자)인지 아는 런타임이 채웁니다.
@@ -508,7 +509,7 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 - **진단:** `{"level", "code", "message", "node_id"}`. `level`은 `error`·`warning`·`info`이고 이 순서(`LEVEL_RANK`), 그다음 `code`·`node_id`·`message` 순으로 정렬합니다(`Diagnostic`).
 - `validate_manifest(manifest)`는 최상위 키, 목록 형식, 에이전트 항목과 `inputs`, 노드 필드, 간선 확실성, 진단 수준을 확인하고 어긋나면 `ManifestError`를 올립니다.
 
-다른 도구가 같은 스키마의 매니페스트를 만들어 이 뷰어로 보려면 `motif.viewer.schema`의 계약을 따르면 됩니다.
+다른 도구가 같은 스키마의 매니페스트를 만들어 이 뷰어로 보려면 `tystio.viewer.schema`의 계약을 따르면 됩니다.
 
 </details>
 
@@ -538,11 +539,11 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 
 | 모듈 | 공개 이름 |
 |---|---|
-| `motif.viewer` | `agent`, `step`, `tool`, `model`, `mark_of`, `NodeKind`, `NodeMark`, `build_manifest`, `ManifestError`, `viewer_html` |
-| `motif.viewer.schema` | `MANIFEST_SCHEMA_VERSION`, `UNRESOLVED_TARGET_PREFIX`, `LEVEL_RANK`, `NODE_FIELDS`, `AGENT_INPUT_FIELDS`, `RUN_RESPONSE_FIELDS`, `RUN_STATUSES`, `Diagnostic`, `ManifestError`, `RunContractError`, `node_record`, `strengthen_edge`, `validate_manifest`, `validate_run_request`, `validate_run_response` |
-| `motif.viewer.server` | `LOOPBACK_NAMES`, `RUN_TOKEN_HEADER`, `ManifestSource`, `RunCommand`, `make_server`, `manifest_command`, `viewer_url` |
-| `motif.viewer.analysis` | `Certainty`, `FunctionNode`, `conditional_calls`, `definition_of`, `display_path`, `dotted_path`, `find_function`, `first_line_of`, `interface_of`, `is_local`, `resolve` |
-| `motif.viewer.loader` | `load_reference`, `ReferenceLoadError` |
+| `tystio.viewer` | `agent`, `step`, `tool`, `model`, `mark_of`, `NodeKind`, `NodeMark`, `build_manifest`, `ManifestError`, `viewer_html` |
+| `tystio.viewer.schema` | `MANIFEST_SCHEMA_VERSION`, `UNRESOLVED_TARGET_PREFIX`, `LEVEL_RANK`, `NODE_FIELDS`, `AGENT_INPUT_FIELDS`, `RUN_RESPONSE_FIELDS`, `RUN_STATUSES`, `Diagnostic`, `ManifestError`, `RunContractError`, `node_record`, `strengthen_edge`, `validate_manifest`, `validate_run_request`, `validate_run_response` |
+| `tystio.viewer.server` | `LOOPBACK_NAMES`, `RUN_TOKEN_HEADER`, `ManifestSource`, `RunCommand`, `make_server`, `manifest_command`, `viewer_url` |
+| `tystio.viewer.analysis` | `Certainty`, `FunctionNode`, `conditional_calls`, `definition_of`, `display_path`, `dotted_path`, `find_function`, `first_line_of`, `interface_of`, `is_local`, `resolve` |
+| `tystio.viewer.loader` | `load_reference`, `ReferenceLoadError` |
 
 `viewer_html()`은 뷰어 페이지 HTML 문자열을 돌려줍니다.
 
@@ -557,7 +558,7 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 
 - **요청:** `POST /run`, 본문은 `{"agent": <agents[].id>, "input": {<인자>: <값>}}`(`validate_run_request`)입니다. 서버는 이 JSON을 명령의 표준 입력으로 넘깁니다.
 - **응답:** 명령은 표준 출력에 JSON 객체 하나를 씁니다. 필드는 `run_id`, `status`(`ok` 또는 `error`), `outcome`, `reason`, `output`, `diagnostics`(텍스트 목록), `trace_id`, `message`입니다(`RUN_RESPONSE_FIELDS`, `validate_run_response`). 텍스트 필드는 `null`일 수 있습니다. 응답이 올바르면 종료 코드와 관계없이 그대로 전달하고, 아니면 종료 코드와 표준 오류 끝부분을 담아 502로 답합니다.
-- **검사:** `dev`와 같은 `Host` 검사에 더해, `Origin`이 이 서버여야 하고, `X-Motif-Run-Token` 헤더(`RUN_TOKEN_HEADER`)가 시작할 때 만든 토큰과 같아야 하며, `Content-Type`은 `application/json`, 본문 길이는 1 MiB 이하로 밝혀야 합니다. 실행은 한 번에 하나만 하고(두 번째는 409), 시간 제한을 넘으면 504, 응답이 4 MiB를 넘으면 502입니다.
+- **검사:** `dev`와 같은 `Host` 검사에 더해, `Origin`이 이 서버여야 하고, `X-Tystio-Run-Token` 헤더(`RUN_TOKEN_HEADER`)가 시작할 때 만든 토큰과 같아야 하며, `Content-Type`은 `application/json`, 본문 길이는 1 MiB 이하로 밝혀야 합니다. 실행은 한 번에 하나만 하고(두 번째는 409), 시간 제한을 넘으면 504, 응답이 4 MiB를 넘으면 502입니다.
 - `ManifestSource(command, root)`는 `.py` 파일이 바뀌면 `root`에서 `command`를 실행해 `/manifest.json`을 다시 만듭니다. `dev`가 쓰는 명령은 `manifest_command(references, version, *, all_functions=False)`입니다.
 
 </details>
@@ -567,7 +568,7 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 
 <br>
 
-`motif`는 여러 배포본이 함께 쓰는 네임스페이스 패키지(PEP 420)입니다. 이 배포본은 `motif/viewer`만 담고 `motif/__init__.py`를 두지 않습니다. 그래서 `motif-agent`(`motif.agent`)와 함께 설치해도 두 패키지가 같은 `motif` 아래에서 함께 import됩니다.
+`tystio`는 여러 배포본이 함께 쓰는 네임스페이스 패키지(PEP 420)입니다. 이 배포본은 `tystio/viewer`만 담고 `tystio/__init__.py`를 두지 않습니다. 그래서 `tystio-agent`(`tystio.agent`)와 함께 설치해도 두 패키지가 같은 `tystio` 아래에서 함께 import됩니다.
 
 </details>
 
@@ -576,10 +577,10 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 
 <br>
 
-- 시험은 `motif.agent`를 가져오지 않으며, `site-packages` 없이 소스만으로 `manifest` 명령이 동작하는지 하위 프로세스로 확인합니다(`tests/test_isolation.py`). 패키지가 표준 라이브러리와 자기 자신만 가져오는지, 의존성이 비어 있는지, 공용 네임스페이스 `src/motif`에 `__init__.py`가 없는지는 `tests/test_dependencies.py`가 고정합니다.
+- 시험은 `tystio.agent`를 가져오지 않으며, `site-packages` 없이 소스만으로 `manifest` 명령이 동작하는지 하위 프로세스로 확인합니다(`tests/test_isolation.py`). 패키지가 표준 라이브러리와 자기 자신만 가져오는지, 의존성이 비어 있는지, 공용 네임스페이스 `src/tystio`에 `__init__.py`가 없는지는 `tests/test_dependencies.py`가 고정합니다.
 - `.github/workflows/ci.yml`은 PR과 `main` 푸시마다 Python 3.12·3.13·3.14에서 `make quality`를 실행하고, `structure` job은 이 저장소의 GitHub Action을 `tests/sample_agents.py`에 돌려 봅니다.
 - `.github/workflows/publish.yml`은 `v*` 태그를 푸시하면 `make quality`와 `uv build`를 거쳐 TestPyPI, PyPI 순서로 올립니다. 토큰 없이 Trusted Publishing을 쓰므로 PyPI·TestPyPI에 이 저장소와 `publish.yml`, 환경 이름(`testpypi`, `pypi`)을 신뢰 게시자로 먼저 등록해야 합니다.
-- sdist에는 `src/motif`, `tests`, `README.md`, `LICENSE`, `pyproject.toml`만 들어가고, wheel에는 `motif/viewer`만 들어갑니다.
+- sdist에는 `src/tystio`, `tests`, `README.md`, `LICENSE`, `pyproject.toml`만 들어가고, wheel에는 `tystio/viewer`만 들어갑니다.
 
 </details>
 
@@ -587,28 +588,28 @@ motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit
 
 ## 라이선스
 
-[Apache License 2.0](https://github.com/motif-agent/motif-viewer/blob/main/LICENSE)
+[Apache License 2.0](https://github.com/tystio/tystio-viewer/blob/main/LICENSE)
 
 <br>
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/logo.svg" alt="motif viewer 로고" width="56">
+<img src="https://raw.githubusercontent.com/tystio/tystio-viewer/main/.github/assets/logo.svg" alt="tystio viewer 로고" width="56">
 
 <p><b>See the shape of your agent.</b></p>
 
-<p><sub>motif viewer가 에이전트를 이해하는 데 도움이 되었다면, Star 하나가 다른 개발자들이 이 프로젝트를 찾는 데 도움이 됩니다.</sub></p>
+<p><sub>tystio viewer가 에이전트를 이해하는 데 도움이 되었다면, Star 하나가 다른 개발자들이 이 프로젝트를 찾는 데 도움이 됩니다.</sub></p>
 
 <p>
-<a href="https://github.com/motif-agent/motif-viewer"><b>GitHub에서 Star 누르기</b></a>
+<a href="https://github.com/tystio/tystio-viewer"><b>GitHub에서 Star 누르기</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://motif-agent.github.io/motif-doc">문서</a>
+<a href="https://tystio.github.io/tystio-agent">문서</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://pypi.org/project/motif-viewer/">PyPI</a>
+<a href="https://pypi.org/project/tystio-viewer/">PyPI</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://github.com/motif-agent/motif-viewer/issues">Issues</a>
+<a href="https://github.com/tystio/tystio-viewer/issues">Issues</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://github.com/motif-agent/motif-agent">motif-agent</a>
+<a href="https://github.com/tystio/tystio-agent">tystio-agent</a>
 </p>
 
 </div>
