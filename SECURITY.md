@@ -15,4 +15,4 @@ Report privately on GitHub: open the [Security tab](https://github.com/motif-age
 
 The maintainers acknowledge a report within 7 days and confirm or reject it within 30 days. A confirmed issue is fixed on a private branch and released with a GitHub security advisory; you are credited unless you ask not to be.
 
-The project's governance and the tystio-agent security policy are in the [tystio-agent repository](https://github.com/tystio/tystio-agent/blob/main/SECURITY.md).
+The project's governance and the tystio-agent security policy are in the [tystio-agent repository](https://github.com/motif-agent/motif-agent/blob/main/SECURITY.md).

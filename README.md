@@ -28,11 +28,11 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="#usage"><b>Usage</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://tystio.github.io/tystio-agent"><b>Documentation</b></a>
+<a href="https://motif-agent.github.io/motif-agent"><b>Documentation</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="#reference"><b>Reference</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://github.com/tystio/tystio-agent"><b>tystio-agent</b></a>
+<a href="https://github.com/motif-agent/motif-agent"><b>tystio-agent</b></a>
 </p>
 
 </div>
@@ -347,7 +347,7 @@ validate_manifest(manifest)
 
 ### With tystio-agent
 
-[tystio-agent](https://github.com/tystio/tystio-agent) is a runtime that mediates model and tool calls and releases only results that pass policy checks. It depends on tystio-viewer and builds its own manifest for this viewer. What a run actually did is not drawn here: tystio-agent records it in its audit log and, through its OpenTelemetry bridge, as spans you open in a tracing backend by `trace_id`. A runtime that wants a run button on the page serves it through `tystio.viewer.server` with a `RunCommand` (see the run endpoint reference below). The [tystio developer docs](https://tystio.github.io/tystio-agent) cover the runtime, its audit log and how it uses this viewer.
+[tystio-agent](https://github.com/motif-agent/motif-agent) is a runtime that mediates model and tool calls and releases only results that pass policy checks. It depends on tystio-viewer and builds its own manifest for this viewer. What a run actually did is not drawn here: tystio-agent records it in its audit log and, through its OpenTelemetry bridge, as spans you open in a tracing backend by `trace_id`. A runtime that wants a run button on the page serves it through `tystio.viewer.server` with a `RunCommand` (see the run endpoint reference below). The [tystio developer docs](https://motif-agent.github.io/motif-agent) cover the runtime, its audit log and how it uses this viewer.
 
 <br>
 
@@ -406,7 +406,7 @@ tystio viewer is a static map. It complements tracing rather than replacing it: 
 
 **Changed in 0.3.0**
 
-- [x] The project is renamed from motif-viewer to tystio-viewer: install `tystio-viewer`, import `tystio.viewer`, run `tystio-viewer`, and use `motif-agent/motif-viewer` in a workflow. The marker attribute is `__tystio_viewer_mark__`, the run token header is `X-Tystio-Run-Token`, and the Action's variables start with `TYSTIO_`. Manifests written by 0.2 still load and diff
+- [x] The project is renamed from motif-viewer to tystio-viewer: install `tystio-viewer`, import `tystio.viewer`, and run `tystio-viewer`. The repository and the Action reference stay `motif-agent/motif-viewer`. The marker attribute is `__tystio_viewer_mark__`, the run token header is `X-Tystio-Run-Token`, and the Action's variables start with `TYSTIO_`. Manifests written by 0.2 still load and diff
 - [x] `--all-functions` draws unmarked project functions as `function` nodes, so existing code shows a graph before any decorator is added
 - [x] Tools declared with LangChain, OpenAI Agents SDK, MCP, PydanticAI and CrewAI decorators are drawn as `tool` nodes
 - [x] OpenAI Agents SDK, CrewAI and PydanticAI agent objects can be entries, with their tools and handoffs
@@ -438,7 +438,7 @@ Contributions are welcome, from typo fixes to analysis rules. The project uses [
 
 ```bash
 git clone https://github.com/motif-agent/motif-viewer.git
-cd tystio-viewer
+cd motif-viewer
 uv sync
 make quality
 ```
@@ -603,13 +603,13 @@ The viewer never runs an agent. A runtime can serve the page with `make_server(s
 <p>
 <a href="https://github.com/motif-agent/motif-viewer"><b>Star on GitHub</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://tystio.github.io/tystio-agent">Docs</a>
+<a href="https://motif-agent.github.io/motif-agent">Docs</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://pypi.org/project/tystio-viewer/">PyPI</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://github.com/motif-agent/motif-viewer/issues">Issues</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://github.com/tystio/tystio-agent">tystio-agent</a>
+<a href="https://github.com/motif-agent/motif-agent">tystio-agent</a>
 </p>
 
 </div>

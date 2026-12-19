@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/motif-agent/motif-viewer/security/advisories/new
     about: Report vulnerabilities privately, never in a public issue.
   - name: Runtime questions
-    url: https://github.com/tystio/tystio-agent/issues
+    url: https://github.com/motif-agent/motif-agent/issues
     about: Questions about the Tystio runtime belong in the tystio-agent repository.
