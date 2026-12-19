@@ -44,7 +44,7 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 <div align="center">
 <img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/demo.gif" alt="The motif viewer page in dark mode: a small support agent's call graph with a confirmed, a possible and an unresolved edge, then the detail panels of a step, of the unresolved dispatch target and of a tool, with the diagnostics below." width="100%">
 <br>
-<sub>The bundled viewer on a small support agent. Add <code>?lang=ko</code> for the Korean UI.</sub>
+<sub>The bundled viewer on a small support agent.</sub>
 </div>
 
 <br>
@@ -370,7 +370,7 @@ validate_manifest(manifest)
 | `diff.py` | Compares two manifests and reports the change as text or Markdown. |
 | `cli.py` | The `manifest`, `dev`, `page` and `diff` commands. |
 | `action.yml`, `action/structure_diff.sh` | The GitHub Action that reports structure changes on pull requests. |
-| `index.html` | The viewer: graph with folding and focus, details, diagnostics and, when served with a run endpoint, the run panel, in one file, in English and Korean. |
+| `index.html` | The viewer: graph with folding and focus, details, diagnostics and, when served with a run endpoint, the run panel, in one file. |
 
 <br>
 
@@ -410,7 +410,7 @@ motif viewer is a static map. It complements tracing rather than replacing it: u
 - [x] Tools declared with LangChain, OpenAI Agents SDK, MCP, PydanticAI and CrewAI decorators are drawn as `tool` nodes
 - [x] OpenAI Agents SDK, CrewAI and PydanticAI agent objects can be entries, with their tools and handoffs
 - [x] A module that fails while importing is reported with the exception type and message
-- [x] The viewer speaks English and Korean: `?lang=en` or `?lang=ko`, otherwise the browser language. CLI output and manifest diagnostics are in English
+- [x] The viewer, CLI output and manifest diagnostics are in English
 
 **Changed in 0.2.0**
 
@@ -472,7 +472,7 @@ motif-viewer page -o viewer_dir [--manifest manifest.json]
 motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit-code]
 ```
 
-`python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download. The page shows English or Korean: add `lang=en` or `lang=ko` to its query, otherwise it follows the browser language.
+`python -m motif.viewer` works as well. The viewer page (`index.html`) ships inside the package, so there is nothing else to download. The page is in English.
 
 - `module:attribute` names one agent function or framework agent object, or a list or tuple of them. Modules are also looked up in the current working directory (`motif.viewer.loader.load_reference`). An exception raised while importing is reported as `loading raised <type>: <message>`. Exit codes: `0` success, `2` usage error, `1` failure.
 - `manifest` writes the manifest JSON to stdout, or to the file given with `-o`. With `--format mermaid` it writes a Mermaid flowchart instead.

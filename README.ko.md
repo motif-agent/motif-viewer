@@ -44,7 +44,7 @@
 <div align="center">
 <img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/demo.gif" alt="다크 모드의 motif viewer 화면: 확정·가능·미해결 간선이 있는 작은 고객 지원 에이전트의 호출 그래프, 이어서 스텝, 미해결 디스패치 대상, 도구의 상세 패널과 아래쪽 진단 목록." width="100%">
 <br>
-<sub>작은 고객 지원 에이전트를 내장 뷰어로 연 영어 화면입니다. 브라우저 언어가 한국어거나 <code>?lang=ko</code>를 붙이면 한국어로 열립니다.</sub>
+<sub>작은 고객 지원 에이전트를 내장 뷰어로 연 화면입니다.</sub>
 </div>
 
 <br>
@@ -370,7 +370,7 @@ validate_manifest(manifest)
 | `diff.py` | 두 매니페스트를 비교해 텍스트나 Markdown으로 알립니다. |
 | `cli.py` | `manifest`, `dev`, `page`, `diff` 명령. |
 | `action.yml`, `action/structure_diff.sh` | PR의 구조 변경을 알리는 GitHub Action. |
-| `index.html` | 접기·초점 보기를 지원하는 그래프, 상세, 진단, 그리고 실행 경로가 있을 때의 실행 패널을 담은 단일 파일 뷰어. 영어와 한국어를 지원합니다. |
+| `index.html` | 접기·초점 보기를 지원하는 그래프, 상세, 진단, 그리고 실행 경로가 있을 때의 실행 패널을 담은 단일 파일 뷰어. |
 
 <br>
 
@@ -410,7 +410,7 @@ motif viewer는 정적 지도입니다. 추적 도구를 대신하지 않고 보
 - [x] LangChain, OpenAI Agents SDK, MCP, PydanticAI, CrewAI 데코레이터로 선언한 도구를 `tool` 노드로 그립니다
 - [x] OpenAI Agents SDK, CrewAI, PydanticAI의 에이전트 객체를 도구·handoff와 함께 진입점으로 쓸 수 있습니다
 - [x] import 중에 실패한 모듈은 예외 종류와 메시지로 알립니다
-- [x] 뷰어가 영어와 한국어를 지원합니다. `?lang=en`·`?lang=ko`로 고르고, 없으면 브라우저 언어를 따릅니다. CLI 출력과 매니페스트 진단 메시지는 영어입니다
+- [x] 뷰어 화면, CLI 출력, 매니페스트 진단 메시지는 영어입니다
 
 **0.2.0에서 바뀜**
 
@@ -472,7 +472,7 @@ motif-viewer page -o viewer_dir [--manifest manifest.json]
 motif-viewer diff old.json new.json [--format text|markdown] [-o report] [--exit-code]
 ```
 
-`python -m motif.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다. 뷰어 페이지는 쿼리에 `lang=en`이나 `lang=ko`를 붙이면 그 언어로, 없으면 브라우저 언어에 따라 영어나 한국어로 표시합니다.
+`python -m motif.viewer`로도 실행합니다. 설치 파일에는 뷰어 페이지(`index.html`)가 들어 있어 따로 받을 것이 없습니다. 뷰어 화면은 영어로 표시합니다.
 
 - `module:attribute`는 에이전트 함수나 프레임워크 에이전트 객체 하나, 또는 그 리스트·튜플을 가리킵니다. 모듈은 현재 작업 디렉터리에서도 찾습니다(`motif.viewer.loader.load_reference`). import 중에 난 예외는 `loading raised <종류>: <메시지>`로 알립니다. 성공은 `0`, 사용법 오류는 `2`, 실패는 `1`입니다.
 - `manifest`는 매니페스트 JSON을 표준 출력이나 `-o` 파일에 씁니다. `--format mermaid`를 주면 Mermaid flowchart를 씁니다.
