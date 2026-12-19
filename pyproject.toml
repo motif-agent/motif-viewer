@@ -19,7 +19,7 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/tystio/tystio-viewer"
+Repository = "https://github.com/motif-agent/motif-viewer"
 
 [project.scripts]
 tystio-viewer = "tystio.viewer.cli:main"

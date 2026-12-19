@@ -11,7 +11,7 @@ tystio-viewer imports the modules you name to find their entries, analyzes their
 
 ## Report a vulnerability
 
-Report privately on GitHub: open the [Security tab](https://github.com/tystio/tystio-viewer/security) and choose **Report a vulnerability**. Do not open a public issue or pull request for a vulnerability. Include the version, the Python version, a minimal reproduction and the impact you see.
+Report privately on GitHub: open the [Security tab](https://github.com/motif-agent/motif-viewer/security) and choose **Report a vulnerability**. Do not open a public issue or pull request for a vulnerability. Include the version, the Python version, a minimal reproduction and the impact you see.
 
 The maintainers acknowledge a report within 7 days and confirm or reject it within 30 days. A confirmed issue is fixed on a private branch and released with a GitHub security advisory; you are credited unless you ask not to be.
 

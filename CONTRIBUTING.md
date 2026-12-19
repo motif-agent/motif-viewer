@@ -3,7 +3,7 @@
 The setup, the checks and the project rules are in the [Contributing section of the README](README.md#contributing). In short:
 
 ```bash
-git clone https://github.com/tystio/tystio-viewer.git
+git clone https://github.com/motif-agent/motif-viewer.git
 cd tystio-viewer
 uv sync --frozen
 make quality

@@ -3,7 +3,7 @@
 개발 환경, 검사, 프로젝트 규칙은 [README의 기여하기 절](README.ko.md#기여하기)에 있습니다. 요약하면 다음과 같습니다.
 
 ```bash
-git clone https://github.com/tystio/tystio-viewer.git
+git clone https://github.com/motif-agent/motif-viewer.git
 cd tystio-viewer
 uv sync --frozen
 make quality
