@@ -91,6 +91,13 @@ def test_the_page_is_the_packaged_viewer(served: tuple[str, Path]) -> None:
     assert body == viewer_html()
 
 
+def test_the_page_refuses_to_be_framed(served: tuple[str, Path]) -> None:
+    base, _ = served
+    with urllib.request.urlopen(f"{base}/index.html", timeout=30) as response:
+        assert response.headers["Content-Security-Policy"] == "frame-ancestors 'none'"
+        assert response.headers["X-Frame-Options"] == "DENY"
+
+
 def test_the_manifest_is_rebuilt_after_a_source_file_changes(served: tuple[str, Path]) -> None:
     base, directory = served
     assert '"served_app.first"' in fetch(f"{base}/manifest.json")[2]
