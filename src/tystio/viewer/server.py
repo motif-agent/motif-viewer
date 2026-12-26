@@ -205,7 +205,6 @@ def make_server(
 ) -> ThreadingHTTPServer:
     page = viewer_html().encode("utf-8")
     names = allowed_host_names(host, allowed_hosts)
-    landing = viewer_url(runner)
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
@@ -214,7 +213,7 @@ def make_server(
             path = self.path.split("?", 1)[0]
             if path == "/":
                 self.send_response(HTTPStatus.FOUND)
-                self.send_header("Location", landing)
+                self.send_header("Location", VIEWER_URL)
                 self.send_header("Content-Length", "0")
                 self.end_headers()
             elif path == PAGE_PATH:

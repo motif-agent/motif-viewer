@@ -554,7 +554,7 @@ tystio-viewer diff old.json new.json [--format text|markdown] [-o report] [--exi
 
 <br>
 
-뷰어는 에이전트를 실행하지 않습니다. 런타임이 `make_server(source, host, port, allowed_hosts=(), runner=RunCommand(command, root, timeout=300))`로 페이지를 띄우면 `viewer_url(runner)`가 `index.html?manifest=manifest.json&watch=1&run=run&token=<토큰>`이 되고, 페이지는 `agents`에 있는 에이전트마다 실행 패널을 보여 줍니다.
+뷰어는 에이전트를 실행하지 않습니다. 런타임이 `make_server(source, host, port, allowed_hosts=(), runner=RunCommand(command, root, timeout=300))`로 페이지를 띄우면 `viewer_url(runner)`가 `index.html?manifest=manifest.json&watch=1&run=run&token=<토큰>`이 되고, 페이지는 `agents`에 있는 에이전트마다 실행 패널을 보여 줍니다. 토큰은 런타임이 터미널에 출력하는 이 주소에만 들어갑니다. `/`는 언제나 토큰 없는 `viewer_url()`로 보내므로, `/`로 연 페이지에는 실행 패널이 나오지 않습니다.
 
 - **요청:** `POST /run`, 본문은 `{"agent": <agents[].id>, "input": {<인자>: <값>}}`(`validate_run_request`)입니다. 서버는 이 JSON을 명령의 표준 입력으로 넘깁니다.
 - **응답:** 명령은 표준 출력에 JSON 객체 하나를 씁니다. 필드는 `run_id`, `status`(`ok` 또는 `error`), `outcome`, `reason`, `output`, `diagnostics`(텍스트 목록), `trace_id`, `message`입니다(`RUN_RESPONSE_FIELDS`, `validate_run_response`). 텍스트 필드는 `null`일 수 있습니다. 응답이 올바르면 종료 코드와 관계없이 그대로 전달하고, 아니면 종료 코드와 표준 오류 끝부분을 담아 502로 답합니다.
@@ -580,7 +580,7 @@ tystio-viewer diff old.json new.json [--format text|markdown] [-o report] [--exi
 
 - 시험은 `tystio.agent`를 가져오지 않으며, `site-packages` 없이 소스만으로 `manifest` 명령이 동작하는지 하위 프로세스로 확인합니다(`tests/test_isolation.py`). 패키지가 표준 라이브러리와 자기 자신만 가져오는지, 의존성이 비어 있는지, 공용 네임스페이스 `src/tystio`에 `__init__.py`가 없는지는 `tests/test_dependencies.py`가 고정합니다.
 - `.github/workflows/ci.yml`은 PR과 `main` 푸시마다 Python 3.12·3.13·3.14에서 `make quality`를 실행하고, `structure` job은 이 저장소의 GitHub Action을 `tests/sample_agents.py`에 돌려 봅니다.
-- `.github/workflows/publish.yml`은 `v*` 태그를 푸시하면 `make quality`와 `uv build`를 거쳐 TestPyPI, PyPI 순서로 올립니다. 이 워크플로의 액션은 모두 커밋으로 고정합니다. 토큰 없이 Trusted Publishing을 쓰므로 PyPI·TestPyPI에 이 저장소와 `publish.yml`, 환경 이름(`testpypi`, `pypi`)을 신뢰 게시자로 먼저 등록해야 합니다. `tystio-viewer` 0.3.0처럼 새 프로젝트 이름으로 처음 올릴 때는 프로젝트가 아직 없으므로 대기 중인 게시자(pending publisher)로 등록합니다.
+- `.github/workflows/publish.yml`은 `v*` 태그를 푸시하면 돕니다. 태그가 `pyproject.toml`의 버전과 같고 태그한 커밋이 `main`에 있을 때만 `make quality`와 `uv build`를 거쳐 TestPyPI, PyPI 순서로 올립니다. 이 워크플로의 액션은 모두 커밋으로 고정합니다. 토큰 없이 Trusted Publishing을 쓰므로 PyPI·TestPyPI에 이 저장소와 `publish.yml`, 환경 이름(`testpypi`, `pypi`)을 신뢰 게시자로 먼저 등록해야 합니다. `tystio-viewer` 0.3.0처럼 새 프로젝트 이름으로 처음 올릴 때는 프로젝트가 아직 없으므로 대기 중인 게시자(pending publisher)로 등록합니다.
 - sdist에는 `src/tystio`, `tests`, `README.md`, `LICENSE`, `pyproject.toml`만 들어가고, wheel에는 `tystio/viewer`만 들어갑니다.
 
 </details>
