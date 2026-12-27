@@ -6,8 +6,8 @@ tystio-viewer imports the modules you name to find their entries, analyzes their
 
 | Version | Security fixes |
 |---|---|
-| 0.2.x | Yes |
-| 0.1.x | No |
+| 0.3.x | Yes |
+| 0.2.x and earlier | No |
 
 ## Report a vulnerability
 

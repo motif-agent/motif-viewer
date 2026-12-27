@@ -291,13 +291,21 @@ def request_body(mode: str = "ok", agent: str = "rag") -> bytes:
     return json.dumps({"agent": agent, "input": {"mode": mode}}).encode()
 
 
-def test_the_root_of_a_running_server_carries_the_run_path_and_token(
+def test_the_run_url_carries_the_run_path_and_token(
+    running: tuple[str, RunCommand],
+) -> None:
+    _, runner = running
+    assert viewer_url() == VIEWER_URL
+    assert viewer_url(runner) == f"{VIEWER_URL}&run=run&token={runner.token}"
+
+
+def test_the_root_of_a_running_server_never_hands_out_the_token(
     running: tuple[str, RunCommand],
 ) -> None:
     base, runner = running
-    assert viewer_url() == VIEWER_URL
-    assert viewer_url(runner) == f"{VIEWER_URL}&run=run&token={runner.token}"
-    assert fetch(f"{base}/") == (HTTPStatus.FOUND, viewer_url(runner), "")
+    status, location, body = fetch(f"{base}/")
+    assert (status, location, body) == (HTTPStatus.FOUND, VIEWER_URL, "")
+    assert runner.token not in location
 
 
 def test_a_run_passes_the_request_to_the_command_and_returns_its_response(

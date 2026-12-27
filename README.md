@@ -554,7 +554,7 @@ Public names are each module's `__all__`, pinned by `tests/test_public_surface.p
 
 <br>
 
-The viewer never runs an agent. A runtime can serve the page with `make_server(source, host, port, allowed_hosts=(), runner=RunCommand(command, root, timeout=300))`; `viewer_url(runner)` is then `index.html?manifest=manifest.json&watch=1&run=run&token=<token>`, and the page shows a run panel on each agent listed in `agents`.
+The viewer never runs an agent. A runtime can serve the page with `make_server(source, host, port, allowed_hosts=(), runner=RunCommand(command, root, timeout=300))`; `viewer_url(runner)` is then `index.html?manifest=manifest.json&watch=1&run=run&token=<token>`, and the page shows a run panel on each agent listed in `agents`. The token is only in that address, which the runtime prints to the terminal: `/` always redirects to `viewer_url()` without the token, so a page opened from `/` shows no run panel.
 
 - **Request:** `POST /run` with `{"agent": <agents[].id>, "input": {<argument>: <value>}}` (`validate_run_request`). The server writes this JSON to the command's standard input.
 - **Response:** the command writes one JSON object to standard output with the fields `run_id`, `status` (`ok` or `error`), `outcome`, `reason`, `output`, `diagnostics` (a list of text), `trace_id` and `message` (`RUN_RESPONSE_FIELDS`, `validate_run_response`). Text fields may be `null`. The response is relayed when it is valid, whatever the exit code; otherwise the browser gets 502 with the exit code and the end of standard error.
@@ -580,7 +580,7 @@ The viewer never runs an agent. A runtime can serve the page with `make_server(s
 
 - Tests never import `tystio.agent`. A subprocess test checks that the `manifest` command works from the source tree alone, without `site-packages` (`tests/test_isolation.py`). `tests/test_dependencies.py` pins that the package imports only the standard library and itself, that its dependencies are empty, and that the shared namespace `src/tystio` has no `__init__.py`.
 - `.github/workflows/ci.yml` runs `make quality` on Python 3.12, 3.13 and 3.14 for every pull request and every push to `main`, and its `structure` job runs this repository's GitHub Action on `tests/sample_agents.py`.
-- `.github/workflows/publish.yml` runs on `v*` tags: `make quality`, `uv build`, then uploads to TestPyPI and PyPI. Every action in it is pinned to a commit. It uses Trusted Publishing without tokens, so this repository, `publish.yml` and the environment names (`testpypi`, `pypi`) must first be registered as trusted publishers on PyPI and TestPyPI. Before the first release of a project name, such as `tystio-viewer` 0.3.0, it is registered as a pending publisher, because the project does not exist yet.
+- `.github/workflows/publish.yml` runs on `v*` tags. It stops unless the tag matches the version in `pyproject.toml` and the tagged commit is on `main`, then runs `make quality` and `uv build` and uploads to TestPyPI and PyPI. Every action in it is pinned to a commit. It uses Trusted Publishing without tokens, so this repository, `publish.yml` and the environment names (`testpypi`, `pypi`) must first be registered as trusted publishers on PyPI and TestPyPI. Before the first release of a project name, such as `tystio-viewer` 0.3.0, it is registered as a pending publisher, because the project does not exist yet.
 - The sdist contains only `src/tystio`, `tests`, `README.md`, `LICENSE` and `pyproject.toml`. The wheel contains only `tystio/viewer`.
 
 </details>
