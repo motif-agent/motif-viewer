@@ -365,7 +365,7 @@ validate_manifest(manifest)
 | `manifest.py` | Walks `agent` and `step` bodies from each entry point and builds nodes, edges and diagnostics. |
 | `schema.py` | Owns the schema v1 constants, field defaults and `validate_manifest`. |
 | `loader.py` | Imports `module:attribute` references, also from the current directory. |
-| `server.py` | The local server: the page, the manifest rebuilt in a subprocess on file changes, an optional `/run` endpoint that hands requests to a command, `Host`, `Origin` and token checks. |
+| `server.py` | The local server: the page, the manifest rebuilt in a subprocess on file changes, an optional `/run` endpoint that hands requests to a command, `Host`, `Origin` and token checks, and headers that keep other pages from framing the viewer. |
 | `mermaid.py` | Writes a manifest as a Mermaid flowchart. |
 | `diff.py` | Compares two manifests and reports the change as text or Markdown. |
 | `cli.py` | The `manifest`, `dev`, `page` and `diff` commands. |
@@ -559,6 +559,7 @@ The viewer never runs an agent. A runtime can serve the page with `make_server(s
 - **Request:** `POST /run` with `{"agent": <agents[].id>, "input": {<argument>: <value>}}` (`validate_run_request`). The server writes this JSON to the command's standard input.
 - **Response:** the command writes one JSON object to standard output with the fields `run_id`, `status` (`ok` or `error`), `outcome`, `reason`, `output`, `diagnostics` (a list of text), `trace_id` and `message` (`RUN_RESPONSE_FIELDS`, `validate_run_response`). Text fields may be `null`. The response is relayed when it is valid, whatever the exit code; otherwise the browser gets 502 with the exit code and the end of standard error.
 - **Checks:** the `Host` check of `dev`, then `Origin` must be this server, the `X-Tystio-Run-Token` header (`RUN_TOKEN_HEADER`) must match the token made at start, `Content-Type` must be `application/json`, and the body must declare a length of at most 1 MiB. One run happens at a time (a second gets 409), a run that exceeds the timeout gets 504, and a response larger than 4 MiB gets 502.
+- **Framing:** the server sends the page with `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`, so no web page can embed the viewer and lure a click on the run button. The HTML from `viewer_html()` carries no such limit when another server hosts it.
 - `ManifestSource(command, root)` regenerates `/manifest.json` by running `command` in `root` when a `.py` file changes. `manifest_command(references, version, *, all_functions=False)` is the command `dev` uses.
 
 </details>
@@ -579,7 +580,7 @@ The viewer never runs an agent. A runtime can serve the page with `make_server(s
 
 - Tests never import `tystio.agent`. A subprocess test checks that the `manifest` command works from the source tree alone, without `site-packages` (`tests/test_isolation.py`). `tests/test_dependencies.py` pins that the package imports only the standard library and itself, that its dependencies are empty, and that the shared namespace `src/tystio` has no `__init__.py`.
 - `.github/workflows/ci.yml` runs `make quality` on Python 3.12, 3.13 and 3.14 for every pull request and every push to `main`, and its `structure` job runs this repository's GitHub Action on `tests/sample_agents.py`.
-- `.github/workflows/publish.yml` runs on `v*` tags: `make quality`, `uv build`, then uploads to TestPyPI and PyPI. It uses Trusted Publishing without tokens, so this repository, `publish.yml` and the environment names (`testpypi`, `pypi`) must first be registered as trusted publishers on PyPI and TestPyPI. Before the first release of a project name, such as `tystio-viewer` 0.3.0, it is registered as a pending publisher, because the project does not exist yet.
+- `.github/workflows/publish.yml` runs on `v*` tags: `make quality`, `uv build`, then uploads to TestPyPI and PyPI. Every action in it is pinned to a commit. It uses Trusted Publishing without tokens, so this repository, `publish.yml` and the environment names (`testpypi`, `pypi`) must first be registered as trusted publishers on PyPI and TestPyPI. Before the first release of a project name, such as `tystio-viewer` 0.3.0, it is registered as a pending publisher, because the project does not exist yet.
 - The sdist contains only `src/tystio`, `tests`, `README.md`, `LICENSE` and `pyproject.toml`. The wheel contains only `tystio/viewer`.
 
 </details>
