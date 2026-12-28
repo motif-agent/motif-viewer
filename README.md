@@ -1,8 +1,8 @@
-<p align="right"><b>English</b> · <a href="https://github.com/motif-agent/motif-viewer/blob/main/README.ko.md">한국어</a></p>
+<p align="right"><b>English</b> · <a href="https://github.com/tystio/tystio-viewer/blob/main/README.ko.md">한국어</a></p>
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/banner.svg" alt="tystio viewer: See the shape of your agent. Decorate plain Python functions and get a live call graph in your browser." width="100%">
+<img src="https://raw.githubusercontent.com/tystio/tystio-viewer/main/.github/assets/banner.svg" alt="tystio viewer: See the shape of your agent. Decorate plain Python functions and get a live call graph in your browser." width="100%">
 
 <br>
 <br>
@@ -13,12 +13,12 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 </p>
 
 <p>
-<a href="https://github.com/motif-agent/motif-viewer/actions/workflows/ci.yml"><img src="https://github.com/motif-agent/motif-viewer/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+<a href="https://github.com/tystio/tystio-viewer/actions/workflows/ci.yml"><img src="https://github.com/tystio/tystio-viewer/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
 <a href="https://pypi.org/project/tystio-viewer/"><img src="https://img.shields.io/pypi/v/tystio-viewer?style=flat-square&label=pypi&labelColor=0A0C10&color=3DDC97" alt="PyPI version"></a>
 <a href="https://pypi.org/project/tystio-viewer/"><img src="https://img.shields.io/pypi/pyversions/tystio-viewer?style=flat-square&label=python&labelColor=0A0C10&color=3DDC97" alt="Python versions"></a>
 <a href="#zero-dependencies"><img src="https://img.shields.io/badge/dependencies-0-3DDC97?style=flat-square&labelColor=0A0C10" alt="Zero dependencies"></a>
 <a href="https://pypi.org/project/tystio-viewer/"><img src="https://img.shields.io/badge/platform-OS%20independent-3DDC97?style=flat-square&labelColor=0A0C10" alt="Platform: OS independent"></a>
-<a href="https://github.com/motif-agent/motif-viewer/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/tystio-viewer?style=flat-square&label=license&labelColor=0A0C10&color=3DDC97" alt="License"></a>
+<a href="https://github.com/tystio/tystio-viewer/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/tystio-viewer?style=flat-square&label=license&labelColor=0A0C10&color=3DDC97" alt="License"></a>
 </p>
 
 <p>
@@ -28,11 +28,11 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="#usage"><b>Usage</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://motif-agent.github.io/motif-agent"><b>Documentation</b></a>
+<a href="https://tystio.github.io/motif-agent"><b>Documentation</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="#reference"><b>Reference</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://github.com/motif-agent/motif-agent"><b>tystio-agent</b></a>
+<a href="https://github.com/tystio/motif-agent"><b>tystio-agent</b></a>
 </p>
 
 </div>
@@ -42,7 +42,7 @@ Mark functions with <code>@agent</code>, <code>@step</code>, <code>@tool</code> 
 ## Preview
 
 <div align="center">
-<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/demo.gif" alt="The tystio viewer page in dark mode: a small support agent's call graph with a confirmed, a possible and an unresolved edge, then the detail panels of a step, of the unresolved dispatch target and of a tool, with the diagnostics below." width="100%">
+<img src="https://raw.githubusercontent.com/tystio/tystio-viewer/main/.github/assets/demo.gif" alt="The tystio viewer page in dark mode: a small support agent's call graph with a confirmed, a possible and an unresolved edge, then the detail panels of a step, of the unresolved dispatch target and of a tool, with the diagnostics below." width="100%">
 <br>
 <sub>The bundled viewer on a small support agent.</sub>
 </div>
@@ -293,7 +293,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - uses: motif-agent/motif-viewer@main
+      - uses: tystio/tystio-viewer@main
         with:
           agents: my_agent:rag my_agent:triage
 ```
@@ -347,7 +347,7 @@ validate_manifest(manifest)
 
 ### With tystio-agent
 
-[tystio-agent](https://github.com/motif-agent/motif-agent) is a runtime that mediates model and tool calls and releases only results that pass policy checks. It depends on tystio-viewer and builds its own manifest for this viewer. What a run actually did is not drawn here: tystio-agent records it in its audit log and, through its OpenTelemetry bridge, as spans you open in a tracing backend by `trace_id`. A runtime that wants a run button on the page serves it through `tystio.viewer.server` with a `RunCommand` (see the run endpoint reference below). The [tystio developer docs](https://motif-agent.github.io/motif-agent) cover the runtime, its audit log and how it uses this viewer.
+[tystio-agent](https://github.com/tystio/motif-agent) is a runtime that mediates model and tool calls and releases only results that pass policy checks. It depends on tystio-viewer and builds its own manifest for this viewer. What a run actually did is not drawn here: tystio-agent records it in its audit log and, through its OpenTelemetry bridge, as spans you open in a tracing backend by `trace_id`. A runtime that wants a run button on the page serves it through `tystio.viewer.server` with a `RunCommand` (see the run endpoint reference below). The [tystio developer docs](https://tystio.github.io/motif-agent) cover the runtime, its audit log and how it uses this viewer.
 
 <br>
 
@@ -355,7 +355,7 @@ validate_manifest(manifest)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/architecture-dark.svg">
-  <img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/architecture.svg" alt="Architecture: decorated Python functions are read by static analysis (marks.py, analysis.py, manifest.py, schema.py) into a schema v1 manifest.json, which the single-file viewer renders. The CLI opens it three ways: manifest, dev and page." width="100%">
+  <img src="https://raw.githubusercontent.com/tystio/tystio-viewer/main/.github/assets/architecture.svg" alt="Architecture: decorated Python functions are read by static analysis (marks.py, analysis.py, manifest.py, schema.py) into a schema v1 manifest.json, which the single-file viewer renders. The CLI opens it three ways: manifest, dev and page." width="100%">
 </picture>
 
 | Module | Responsibility |
@@ -406,7 +406,7 @@ tystio viewer is a static map. It complements tracing rather than replacing it: 
 
 **Changed in 0.3.0**
 
-- [x] The project is renamed from motif-viewer to tystio-viewer: install `tystio-viewer`, import `tystio.viewer`, and run `tystio-viewer`. 0.3.0 is the first release of `tystio-viewer`; the previous release on PyPI is `motif-viewer` 0.2.0, which the new distribution does not replace, so uninstall it with `python -m pip uninstall motif-viewer`. The repository and the Action reference stay `motif-agent/motif-viewer`. The marker attribute is `__tystio_viewer_mark__`, the run token header is `X-Tystio-Run-Token`, and the Action's variables start with `TYSTIO_`. Manifests written by 0.2 still load and diff
+- [x] The project is renamed from motif-viewer to tystio-viewer: install `tystio-viewer`, import `tystio.viewer`, and run `tystio-viewer`. 0.3.0 is the first release of `tystio-viewer`; the previous release on PyPI is `motif-viewer` 0.2.0, which the new distribution does not replace, so uninstall it with `python -m pip uninstall motif-viewer`. The repository and the Action reference moved from `motif-agent/motif-viewer` to `tystio/tystio-viewer`. The marker attribute is `__tystio_viewer_mark__`, the run token header is `X-Tystio-Run-Token`, and the Action's variables start with `TYSTIO_`. Manifests written by 0.2 still load and diff
 - [x] `--all-functions` draws unmarked project functions as `function` nodes, so existing code shows a graph before any decorator is added
 - [x] Tools declared with LangChain, OpenAI Agents SDK, MCP, PydanticAI and CrewAI decorators are drawn as `tool` nodes
 - [x] OpenAI Agents SDK, CrewAI and PydanticAI agent objects can be entries, with their tools and handoffs
@@ -428,7 +428,7 @@ tystio viewer is a static map. It complements tracing rather than replacing it: 
 - [x] Single-file viewer with node details and diagnostics
 - [x] Releases to PyPI through Trusted Publishing
 
-There is no published plan beyond 0.3.0 yet. Ideas and requests are tracked in [Issues](https://github.com/motif-agent/motif-viewer/issues). Changes to the public names are coordinated with tystio-agent, which depends on them.
+There is no published plan beyond 0.3.0 yet. Ideas and requests are tracked in [Issues](https://github.com/tystio/tystio-viewer/issues). Changes to the public names are coordinated with tystio-agent, which depends on them.
 
 <br>
 
@@ -437,8 +437,8 @@ There is no published plan beyond 0.3.0 yet. Ideas and requests are tracked in [
 Contributions are welcome, from typo fixes to analysis rules. The project uses [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/motif-agent/motif-viewer.git
-cd motif-viewer
+git clone https://github.com/tystio/tystio-viewer.git
+cd tystio-viewer
 uv sync
 make quality
 ```
@@ -453,9 +453,9 @@ Before you open a pull request, please keep these project rules in mind:
 - **Stable public surface.** Public names come from each module's `__all__` and are pinned by `tests/test_public_surface.py`.
 - **Names over comments.** Code carries no comments or docstrings. Error messages use the form `tystio/viewer/<module>.py: <subject>: <reason>`.
 
-Found a bug or an analysis case that resolves wrongly? [Open an issue](https://github.com/motif-agent/motif-viewer/issues/new) with a minimal snippet and the manifest it produced. That is often all that is needed to turn it into a test.
+Found a bug or an analysis case that resolves wrongly? [Open an issue](https://github.com/tystio/tystio-viewer/issues/new) with a minimal snippet and the manifest it produced. That is often all that is needed to turn it into a test.
 
-By taking part you agree to the [Code of Conduct](https://github.com/motif-agent/motif-viewer/blob/main/CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](https://github.com/motif-agent/motif-viewer/blob/main/SECURITY.md), not in an issue.
+By taking part you agree to the [Code of Conduct](https://github.com/tystio/tystio-viewer/blob/main/CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](https://github.com/tystio/tystio-viewer/blob/main/SECURITY.md), not in an issue.
 
 <br>
 
@@ -589,28 +589,28 @@ The viewer never runs an agent. A runtime can serve the page with `make_server(s
 
 ## License
 
-[Apache License 2.0](https://github.com/motif-agent/motif-viewer/blob/main/LICENSE)
+[Apache License 2.0](https://github.com/tystio/tystio-viewer/blob/main/LICENSE)
 
 <br>
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/motif-agent/motif-viewer/main/.github/assets/logo.svg" alt="tystio viewer logo" width="56">
+<img src="https://raw.githubusercontent.com/tystio/tystio-viewer/main/.github/assets/logo.svg" alt="tystio viewer logo" width="56">
 
 <p><b>See the shape of your agent.</b></p>
 
 <p><sub>If tystio viewer helped you understand an agent, a star helps other developers find it.</sub></p>
 
 <p>
-<a href="https://github.com/motif-agent/motif-viewer"><b>Star on GitHub</b></a>
+<a href="https://github.com/tystio/tystio-viewer"><b>Star on GitHub</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://motif-agent.github.io/motif-agent">Docs</a>
+<a href="https://tystio.github.io/motif-agent">Docs</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://pypi.org/project/tystio-viewer/">PyPI</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://github.com/motif-agent/motif-viewer/issues">Issues</a>
+<a href="https://github.com/tystio/tystio-viewer/issues">Issues</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://github.com/motif-agent/motif-agent">tystio-agent</a>
+<a href="https://github.com/tystio/motif-agent">tystio-agent</a>
 </p>
 
 </div>

@@ -3,8 +3,8 @@
 The setup, the checks and the project rules are in the [Contributing section of the README](README.md#contributing). In short:
 
 ```bash
-git clone https://github.com/motif-agent/motif-viewer.git
-cd motif-viewer
+git clone https://github.com/tystio/tystio-viewer.git
+cd tystio-viewer
 uv sync --frozen
 make quality
 ```
@@ -20,4 +20,4 @@ make quality
 - A public name change updates `tests/test_public_surface.py` and is coordinated with tystio-agent, which depends on these names.
 - A wrongly resolved call is best reported with the smallest snippet and the manifest it produced; it becomes a test.
 
-By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Project-wide governance is in [tystio-agent's GOVERNANCE.md](https://github.com/motif-agent/motif-agent/blob/main/GOVERNANCE.md).
+By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Project-wide governance is in [tystio-agent's GOVERNANCE.md](https://github.com/tystio/motif-agent/blob/main/GOVERNANCE.md).
